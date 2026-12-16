@@ -36,7 +36,7 @@ Each phase defines concrete deliverables and **measurable acceptance criteria** 
 - [x] QEMU UEFI (`OVMF`) and BIOS boot reach login prompt automatically (`tests/smoke/qemu-boot-test.py` passes)
 - [x] `/etc/os-release` reports `NAME="AsirOS"`, `VERSION_ID="1.0"`, `ID=asiros`, `ID_LIKE="ubuntu debian"`
 - [x] `apt update` and `dpkg -l` function cleanly inside the live booted VM with networking active
-- [ ] Boot time <= 12 s and idle RAM <= 250 MiB measured and recorded
+- [x] Boot time <= 12 s and idle RAM <= 250 MiB measured and recorded
 
 ---
 

@@ -123,7 +123,9 @@ else
 fi
 
 # --- APT works against the network (Phase 2: apt update with networking active) ---
-if timeout 120 apt-get update -o Acquire::Retries=2 >/tmp/asiros-apt-update.log 2>&1; then
+# 300 s: the live session's user-mode network fetches ~6 MB of Translation indexes at ~100 kB/s;
+# 120 s cut the update off mid-download on a healthy system.
+if timeout 300 apt-get update -o Acquire::Retries=2 >/tmp/asiros-apt-update.log 2>&1; then
     if grep -qE '^(W|E):' /tmp/asiros-apt-update.log; then
         fail apt-update "$(grep -E '^(W|E):' /tmp/asiros-apt-update.log | head -n 1)"
     else
