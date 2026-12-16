@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080" role="img" aria-label="Asir Night Wallpaper">
+  <defs>
+    <linearGradient id="nightBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#070B14"/>
+      <stop offset="55%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#13223F"/>
+    </linearGradient>
+    <radialGradient id="nightGlow" cx="68%" cy="30%" r="45%">
+      <stop offset="0%" stop-color="#4C8DFF" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#4C8DFF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#nightBg)"/>
+  <rect width="1920" height="1080" fill="url(#nightGlow)"/>
+  <path d="M0 780 Q460 620 960 720 T1920 640 L1920 1080 L0 1080 Z" fill="#4C8DFF" fill-opacity="0.14"/>
+  <path d="M0 890 Q540 770 1120 850 T1920 800 L1920 1080 L0 1080 Z" fill="#38BDF8" fill-opacity="0.10"/>
+</svg>

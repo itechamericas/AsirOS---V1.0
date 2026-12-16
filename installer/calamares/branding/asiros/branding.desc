@@ -1,0 +1,30 @@
+---
+componentName: asiros
+welcomeStyleCalamares: false
+welcomeExpandingLogo: true
+windowExpanding: normal
+windowSize: 1024px,640px
+windowPlacement: center
+
+strings:
+  productName: AsirOS
+  shortProductName: AsirOS
+  version: 1.0 (Dawn)
+  shortVersion: "1.0"
+  versionedName: AsirOS 1.0 (Dawn)
+  shortVersionedName: AsirOS 1.0
+  bootloaderEntryName: AsirOS
+  productUrl: https://asiros.org/
+  supportUrl: https://asiros.org/support
+  knownIssuesUrl: https://github.com/itechamericas/AsirOS---V1.0/issues
+
+images:
+  productLogo: "/usr/share/pixmaps/asiros-logo-dark.svg"
+  productIcon: "/usr/share/pixmaps/asiros-logo-dark.svg"
+  productWelcome: "/usr/share/backgrounds/asiros/asir-night.svg"
+
+style:
+  sidebarBackground: "#0B101B"
+  sidebarText: "#F1F5F9"
+  sidebarTextCurrent: "#FFFFFF"
+  sidebarBackgroundCurrent: "#1D63ED"

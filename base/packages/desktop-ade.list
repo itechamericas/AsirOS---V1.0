@@ -1,0 +1,46 @@
+# AsirOS 1.0 — Asir Desktop Environment (ADE) Graphical Stack Manifest (Phase 4+)
+# Target suite: Ubuntu 26.04 LTS (resolute) for native Qt 6.8+ and KWin 6 Wayland
+# Runtime packages only (build-time *-dev headers belong on the build host, not the end-user ISO).
+
+# Wayland compositor & display manager
+kwin-wayland
+xwayland
+sddm
+libqt6core6t64
+libqt6gui6t64
+libqt6quick6
+libqt6quickcontrols2-6
+qml6-module-qtquick
+qml6-module-qtquick-controls
+qml6-module-qtquick-layouts
+qml6-module-qtquick-window
+qml6-module-qtquick-effects
+
+# Graphics & portals
+mesa-vulkan-drivers
+libgl1-mesa-dri
+xdg-desktop-portal
+xdg-desktop-portal-kde
+xdg-utils
+
+# Multimedia (PipeWire)
+pipewire
+pipewire-audio
+pipewire-pulse
+wireplumber
+
+# Universal app support & fonts (Latin + Persian/Dari + Arabic)
+flatpak
+fonts-inter
+fonts-noto-core
+fonts-noto-ui-core
+fonts-noto-color-emoji
+fonts-jetbrains-mono
+fonts-vazirmatn
+
+# Power, hardware & boot splash
+upower
+power-profiles-daemon
+bluez
+plymouth
+plymouth-themes

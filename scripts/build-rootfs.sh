@@ -1,0 +1,282 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# AsirOS 1.0 — Isolated Root Filesystem Builder (Phase 2 Milestone 1 & Beyond)
+# Constructs a clean Ubuntu LTS-derived AsirOS rootfs inside ${ASIROS_BUILD_ROOT}/rootfs.
+# STRICT ISOLATION: Never modifies the host OS; validates all inputs and paths before execution.
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+# shellcheck disable=SC1091
+source "${REPO_ROOT}/base/config/asir-release.env"
+
+log() { printf '[build-rootfs] %s\n' "$*"; }
+die() { printf '[build-rootfs] ERROR: %s\n' "$*" >&2; exit 1; }
+
+[[ "$(uname -s)" == "Linux" ]] || die "Must run inside an isolated Linux environment."
+[[ "${EUID}" -eq 0 ]] || die "Please run with sudo: sudo ./scripts/build-rootfs.sh"
+
+# Strict input validation (blocks command/sed/shell injection from env or CI inputs)
+[[ "${ASIROS_UBUNTU_SUITE}" =~ ^(noble|resolute)$ ]] || die "Invalid ASIROS_UBUNTU_SUITE='${ASIROS_UBUNTU_SUITE}'."
+[[ "${ASIROS_PROFILE}" =~ ^(minimal|desktop)$ ]] || die "Invalid ASIROS_PROFILE='${ASIROS_PROFILE}'."
+[[ "${ASIROS_LIVE_USER}" =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] || die "Invalid ASIROS_LIVE_USER='${ASIROS_LIVE_USER}'."
+[[ "${ASIROS_HOSTNAME}" =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$ ]] || die "Invalid ASIROS_HOSTNAME='${ASIROS_HOSTNAME}'."
+[[ "${ASIROS_UBUNTU_MIRROR}" =~ ^https?://[A-Za-z0-9._:/-]+$ ]] || die "Invalid ASIROS_UBUNTU_MIRROR."
+[[ "${ASIROS_UBUNTU_SECURITY_MIRROR}" =~ ^https?://[A-Za-z0-9._:/-]+$ ]] || die "Invalid ASIROS_UBUNTU_SECURITY_MIRROR."
+
+if [[ "${ASIROS_PROFILE}" == "desktop" && "${ASIROS_UBUNTU_SUITE}" == "noble" ]]; then
+    die "ASIROS_PROFILE=desktop requires ASIROS_UBUNTU_SUITE=resolute (Qt 6.8 + KWin 6). See docs/adr/0001-ubuntu-lts-baseline.md."
+fi
+
+# Canonicalize & enforce safe isolated build root (reject '/' and core OS trees)
+BUILD_ROOT_CANON="$(realpath -m "${ASIROS_BUILD_ROOT}")"
+case "${BUILD_ROOT_CANON}" in
+    ""|"/"|"/bin"|"/boot"|"/dev"|"/etc"|"/home"|"/lib"|"/lib64"|"/proc"|"/root"|"/run"|"/sbin"|"/sys"|"/usr"|"/var")
+        die "Refusing unsafe ASIROS_BUILD_ROOT='${BUILD_ROOT_CANON}'."
+        ;;
+esac
+
+ROOTFS="${BUILD_ROOT_CANON}/rootfs"
+OUT_DIR="${BUILD_ROOT_CANON}/out"
+DEBS_DIR="${BUILD_ROOT_CANON}/debs"
+
+mkdir -p "${BUILD_ROOT_CANON}" "${OUT_DIR}"
+FSTYPE="$(df -PT "${BUILD_ROOT_CANON}" | awk 'NR==2 {print $2}')"
+case "${FSTYPE}" in
+    ntfs|fuseblk|drvfs|9p|cifs|vfat)
+        die "Refusing to build rootfs on non-POSIX filesystem '${FSTYPE}' (${BUILD_ROOT_CANON})."
+        ;;
+esac
+
+# Strict unmount handler — never allow rm -rf if any chroot mount remains active
+unmount_chroot() {
+    set +e
+    rm -f "${ROOTFS}/usr/sbin/policy-rc.d" 2>/dev/null || true
+    for mnt in dev/pts dev proc sys run; do
+        if mountpoint -q "${ROOTFS}/${mnt}" 2>/dev/null; then
+            if command -v fuser >/dev/null 2>&1; then
+                fuser -km "${ROOTFS}/${mnt}" >/dev/null 2>&1 || true
+            fi
+            umount "${ROOTFS}/${mnt}" 2>/dev/null || true
+        fi
+    done
+}
+trap unmount_chroot EXIT INT TERM
+
+assert_no_active_mounts() {
+    if [[ -d "${ROOTFS}" ]] && findmnt -R "${ROOTFS}" >/dev/null 2>&1; then
+        die "Active mounts still remain under ${ROOTFS}. Refusing rm -rf to protect host filesystems."
+    fi
+}
+
+mount_chroot() {
+    mount --bind /dev "${ROOTFS}/dev"
+    mount --bind /dev/pts "${ROOTFS}/dev/pts"
+    mount -t proc proc "${ROOTFS}/proc"
+    mount -t sysfs sysfs "${ROOTFS}/sys"
+    mount -t tmpfs tmpfs "${ROOTFS}/run"
+}
+
+read_pkg_list() {
+    local list_file="$1"
+    grep -Ev '^\s*(#|$)' "${list_file}"
+}
+
+log "Profile: ${ASIROS_PROFILE} | Ubuntu Suite: ${ASIROS_UBUNTU_SUITE} | Arch: ${ASIROS_ARCH}"
+log "Preparing fresh isolated rootfs at ${ROOTFS}..."
+unmount_chroot
+assert_no_active_mounts
+rm -rf --one-file-system "${ROOTFS}"
+mkdir -p "${ROOTFS}"
+
+UBUNTU_KEYRING="/usr/share/keyrings/ubuntu-archive-keyring.gpg"
+[[ -f "${UBUNTU_KEYRING}" ]] || die "Ubuntu archive keyring missing: ${UBUNTU_KEYRING}"
+
+# 1. Bootstrap base Ubuntu LTS rootfs with explicit keyring binding
+if command -v mmdebstrap >/dev/null 2>&1; then
+    log "Bootstrapping with mmdebstrap (${ASIROS_UBUNTU_SUITE})..."
+    mmdebstrap \
+        --arch="${ASIROS_ARCH}" \
+        --variant=minbase \
+        --keyring="${UBUNTU_KEYRING}" \
+        --components="main,restricted,universe,multiverse" \
+        "${ASIROS_UBUNTU_SUITE}" \
+        "${ROOTFS}" \
+        "${ASIROS_UBUNTU_MIRROR}"
+elif command -v debootstrap >/dev/null 2>&1; then
+    log "Bootstrapping with debootstrap (${ASIROS_UBUNTU_SUITE})..."
+    DEBOOTSTRAP_SCRIPT=""
+    if [[ ! -f "/usr/share/debootstrap/scripts/${ASIROS_UBUNTU_SUITE}" ]]; then
+        DEBOOTSTRAP_SCRIPT="/usr/share/debootstrap/scripts/gutsy"
+    fi
+    debootstrap \
+        --arch="${ASIROS_ARCH}" \
+        --variant=minbase \
+        --keyring="${UBUNTU_KEYRING}" \
+        --components="main,restricted,universe,multiverse" \
+        "${ASIROS_UBUNTU_SUITE}" \
+        "${ROOTFS}" \
+        "${ASIROS_UBUNTU_MIRROR}" \
+        ${DEBOOTSTRAP_SCRIPT:+${DEBOOTSTRAP_SCRIPT}}
+else
+    die "Neither mmdebstrap nor debootstrap is installed. Run sudo ./scripts/setup-dev-env.sh."
+fi
+
+# 2. Configure DEB822 official Ubuntu LTS APT sources via safe literal substitution
+log "Configuring official Ubuntu LTS APT repositories..."
+rm -f "${ROOTFS}/etc/apt/sources.list"
+mkdir -p "${ROOTFS}/etc/apt/sources.list.d"
+python3 - \
+    "${REPO_ROOT}/base/apt/ubuntu.sources.template" \
+    "${ROOTFS}/etc/apt/sources.list.d/ubuntu.sources" \
+    "${ASIROS_UBUNTU_SUITE}" \
+    "${ASIROS_UBUNTU_MIRROR}" \
+    "${ASIROS_UBUNTU_SECURITY_MIRROR}" <<'PYEOF'
+import sys
+src, dst, suite, mirror, sec_mirror = sys.argv[1:6]
+text = open(src, "r", encoding="utf-8").read()
+text = (
+    text.replace("__UBUNTU_SUITE__", suite)
+        .replace("__UBUNTU_MIRROR__", mirror)
+        .replace("__UBUNTU_SECURITY_MIRROR__", sec_mirror)
+)
+open(dst, "w", encoding="utf-8").write(text)
+PYEOF
+
+# Prevent daemons from starting inside chroot during package installation
+cat > "${ROOTFS}/usr/sbin/policy-rc.d" <<'EOF'
+#!/bin/sh
+exit 101
+EOF
+chmod 0755 "${ROOTFS}/usr/sbin/policy-rc.d"
+
+# Temporary DNS resolution for chroot build ONLY (replaced by systemd-resolved stub symlink before packaging)
+if [[ -r /etc/resolv.conf ]]; then
+    cp -L /etc/resolv.conf "${ROOTFS}/etc/resolv.conf"
+fi
+
+mount_chroot
+
+# 3. Install package manifests
+mapfile -t PKGS < <(read_pkg_list "${REPO_ROOT}/base/packages/minimal.list")
+if [[ "${ASIROS_PROFILE}" == "desktop" ]]; then
+    mapfile -t SEC_PKGS < <(read_pkg_list "${REPO_ROOT}/base/packages/security.list")
+    mapfile -t ADE_PKGS < <(read_pkg_list "${REPO_ROOT}/base/packages/desktop-ade.list")
+    PKGS+=("${SEC_PKGS[@]}" "${ADE_PKGS[@]}")
+fi
+
+log "Installing ${#PKGS[@]} packages inside chroot..."
+chroot "${ROOTFS}" /usr/bin/env DEBIAN_FRONTEND=noninteractive apt-get update
+chroot "${ROOTFS}" /usr/bin/env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "${PKGS[@]}"
+
+# 4. Install allowlisted, SHA-256 verified native AsirOS .deb packages
+if [[ -f "${DEBS_DIR}/SHA256SUMS" ]]; then
+    log "Verifying & installing allowlisted native AsirOS packages from ${DEBS_DIR}..."
+    (cd "${DEBS_DIR}" && sha256sum -c SHA256SUMS)
+    mkdir -p "${ROOTFS}/tmp/asir-debs"
+    cp "${DEBS_DIR}"/asir-base_*.deb "${DEBS_DIR}"/asir-branding_*.deb "${ROOTFS}/tmp/asir-debs/"
+    chroot "${ROOTFS}" /usr/bin/env DEBIAN_FRONTEND=noninteractive bash -c 'apt-get install -y /tmp/asir-debs/asir-base_*.deb /tmp/asir-debs/asir-branding_*.deb'
+    rm -rf "${ROOTFS}/tmp/asir-debs"
+else
+    die "Prebuilt native packages (SHA256SUMS + asir-base + asir-branding) missing in ${DEBS_DIR}. Run ./scripts/build-packages.sh first."
+fi
+
+# 5. Apply security, kernel, networking, and locale configurations
+log "Applying AsirOS security hardening & networking overlays..."
+install -Dm0644 "${REPO_ROOT}/security/nftables/nftables.conf" "${ROOTFS}/etc/nftables.conf"
+install -Dm0644 "${REPO_ROOT}/security/sysctl/99-asiros-hardening.conf" "${ROOTFS}/etc/sysctl.d/99-asiros-hardening.conf"
+install -Dm0644 "${REPO_ROOT}/kernel/modprobe/asiros-blacklist.conf" "${ROOTFS}/etc/modprobe.d/asiros-blacklist.conf"
+install -Dm0644 "${REPO_ROOT}/security/apparmor/usr.libexec.asiros-firstboot" "${ROOTFS}/etc/apparmor.d/usr.libexec.asiros-firstboot"
+install -Dm0644 "${REPO_ROOT}/security/pam/asiros-pwquality.conf" "${ROOTFS}/etc/security/pwquality.conf.d/99-asiros.conf"
+install -Dm0644 "${REPO_ROOT}/security/polkit/10-asiros-admin.rules" "${ROOTFS}/etc/polkit-1/rules.d/10-asiros-admin.rules"
+install -Dm0644 "${REPO_ROOT}/networking/NetworkManager/10-asiros-privacy.conf" "${ROOTFS}/etc/NetworkManager/conf.d/10-asiros-privacy.conf"
+install -Dm0644 "${REPO_ROOT}/networking/NetworkManager/10-globally-managed-devices.conf" "${ROOTFS}/etc/NetworkManager/conf.d/10-globally-managed-devices.conf"
+install -Dm0644 "${REPO_ROOT}/networking/resolved/10-asiros-dns.conf" "${ROOTFS}/etc/systemd/resolved.conf.d/10-asiros-dns.conf"
+install -Dm0644 "${REPO_ROOT}/configurations/i18n/locale.conf" "${ROOTFS}/etc/locale.conf"
+install -Dm0644 "${REPO_ROOT}/configurations/i18n/locale.conf" "${ROOTFS}/etc/default/locale"
+install -Dm0644 "${REPO_ROOT}/base/config/lsb-release" "${ROOTFS}/etc/lsb-release"
+install -Dm0644 "${REPO_ROOT}/base/config/issue" "${ROOTFS}/etc/issue"
+
+# Hostname & loopback /etc/hosts
+printf '%s\n' "${ASIROS_HOSTNAME}" > "${ROOTFS}/etc/hostname"
+cat > "${ROOTFS}/etc/hosts" <<EOF
+127.0.0.1 localhost
+127.0.1.1 ${ASIROS_HOSTNAME}
+::1       localhost ip6-localhost ip6-loopback
+EOF
+
+# Generate UTF-8 locales (English, Persian/Dari, Arabic)
+log "Generating UTF-8 locales (en_US, fa_IR, ar_SA)..."
+chroot "${ROOTFS}" bash -c '
+    sed -i -E "s/^# (en_US\.UTF-8|fa_IR\.UTF-8|ar_SA\.UTF-8)/\1/" /etc/locale.gen
+    locale-gen en_US.UTF-8 fa_IR.UTF-8 ar_SA.UTF-8
+'
+
+# 6. Live session account setup — ZERO hardcoded passwords!
+# Root password is locked; ephemeral live user autologins on local TTY1 only.
+# Serial autologin is gated strictly on kernel cmdline 'asiros.serial_autologin=1' (QEMU test entry only).
+log "Configuring passwordless local live console session (root locked, SSH disabled)..."
+chroot "${ROOTFS}" bash -c '
+    set -euo pipefail
+    live_user="$1"
+    passwd -l root
+    if ! id -u "${live_user}" >/dev/null 2>&1; then
+        useradd -m -s /bin/bash -G sudo,adm,netdev "${live_user}"
+    fi
+    passwd -l "${live_user}"
+' _ "${ASIROS_LIVE_USER}"
+
+mkdir -p "${ROOTFS}/etc/sudoers.d"
+printf '%s ALL=(ALL:ALL) NOPASSWD: ALL\n' "${ASIROS_LIVE_USER}" > "${ROOTFS}/etc/sudoers.d/90-asiros-live"
+chmod 0440 "${ROOTFS}/etc/sudoers.d/90-asiros-live"
+
+mkdir -p "${ROOTFS}/etc/systemd/system/getty@tty1.service.d"
+cat > "${ROOTFS}/etc/systemd/system/getty@tty1.service.d/autologin.conf" <<EOF
+[Service]
+ExecStart=
+ExecStart=-/sbin/agetty --autologin ${ASIROS_LIVE_USER} --noclear %I \$TERM
+EOF
+
+mkdir -p "${ROOTFS}/etc/systemd/system/serial-getty@ttyS0.service.d"
+cat > "${ROOTFS}/etc/systemd/system/serial-getty@ttyS0.service.d/autologin.conf" <<EOF
+[Unit]
+ConditionKernelCommandLine=asiros.serial_autologin=1
+
+[Service]
+ExecStart=
+ExecStart=-/sbin/agetty --autologin ${ASIROS_LIVE_USER} --keep-baud 115200,57600,38400,9600 %I \$TERM
+EOF
+
+# Apply systemd presets cleanly (fail hard if critical security services cannot be enabled)
+chroot "${ROOTFS}" systemctl preset-all
+chroot "${ROOTFS}" systemctl enable \
+    NetworkManager.service \
+    systemd-resolved.service \
+    systemd-timesyncd.service \
+    nftables.service \
+    apparmor.service \
+    asiros-firstboot.service \
+    serial-getty@ttyS0.service
+
+# 7. Rebuild initramfs with live-boot & verify DPKG integrity
+log "Updating initramfs and verifying DPKG/APT integrity..."
+chroot "${ROOTFS}" update-initramfs -u -k all
+chroot "${ROOTFS}" dpkg --audit
+
+# Record complete package manifest for SBOM & reproducibility
+chroot "${ROOTFS}" dpkg-query -W -f='${Package}\t${Version}\t${Architecture}\n' | sort > "${OUT_DIR}/AsirOS-${ASIROS_VERSION}-${ASIROS_ARCH}.manifest"
+
+# Clean APT caches, restore systemd-resolved stub symlink, and mark machine-id uninitialized for firstboot
+chroot "${ROOTFS}" apt-get clean
+rm -rf "${ROOTFS}/var/lib/apt/lists/"* "${ROOTFS}/tmp/"* "${ROOTFS}/var/tmp/"*
+rm -f "${ROOTFS}/etc/resolv.conf"
+ln -s ../run/systemd/resolve/stub-resolv.conf "${ROOTFS}/etc/resolv.conf"
+printf 'uninitialized\n' > "${ROOTFS}/etc/machine-id"
+rm -f "${ROOTFS}/var/lib/dbus/machine-id"
+
+unmount_chroot
+assert_no_active_mounts
+trap - EXIT INT TERM
+
+log "AsirOS rootfs built cleanly at: ${ROOTFS}"
+log "Package manifest written to: ${OUT_DIR}/AsirOS-${ASIROS_VERSION}-${ASIROS_ARCH}.manifest"

@@ -1,0 +1,87 @@
+name: AsirOS 1.0 CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      build_iso:
+        description: "Build Milestone 1 CLI ISO and run verification"
+        type: boolean
+        default: false
+      ubuntu_suite:
+        description: "Ubuntu LTS suite"
+        type: choice
+        options:
+          - noble
+          - resolute
+        default: "noble"
+
+permissions:
+  contents: read
+
+jobs:
+  verify-and-lint:
+    name: Repository Verification, Unit Tests, ShellCheck & Firewall Syntax
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Verify repository integrity & security policies
+        run: python3 scripts/verify-repo.py
+
+      - name: Run unit test suite
+        run: python3 -m unittest discover -s tests/unit -v
+
+      - name: Run ShellCheck on automation scripts
+        run: shellcheck scripts/*.sh packages/asir-base/files/usr/libexec/asiros-firstboot
+
+      - name: Validate nftables ruleset syntax
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends nftables
+          sudo nft -c -f security/nftables/nftables.conf
+
+  build-milestone1-iso:
+    name: Isolated Milestone 1 ISO Build & Package Check
+    if: github.event_name == 'workflow_dispatch' && inputs.build_iso == true
+    needs: verify-and-lint
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install AsirOS build toolchain
+        run: sudo ./scripts/setup-dev-env.sh
+
+      - name: Build native AsirOS Debian packages
+        env:
+          ASIROS_UBUNTU_SUITE: ${{ inputs.ubuntu_suite }}
+        run: ./scripts/build-packages.sh
+
+      - name: Build isolated AsirOS root filesystem
+        env:
+          ASIROS_UBUNTU_SUITE: ${{ inputs.ubuntu_suite }}
+        run: sudo --preserve-env=ASIROS_UBUNTU_SUITE,ASIROS_PROFILE,ASIROS_BUILD_ROOT ./scripts/build-rootfs.sh
+
+      - name: Assemble hybrid UEFI/BIOS AsirOS-1.0-amd64.iso
+        env:
+          ASIROS_UBUNTU_SUITE: ${{ inputs.ubuntu_suite }}
+        run: sudo --preserve-env=ASIROS_UBUNTU_SUITE,ASIROS_PROFILE,ASIROS_BUILD_ROOT ./scripts/build-iso.sh
+
+      - name: Upload checksums, manifest, buildinfo & SBOM
+        uses: actions/upload-artifact@v4
+        with:
+          name: asiros-1.0-build-metadata
+          path: |
+            /var/lib/asiros-build/out/*.sha256
+            /var/lib/asiros-build/out/*.manifest
+            /var/lib/asiros-build/out/*.buildinfo
+            /var/lib/asiros-build/out/*.sbom.cdx.json

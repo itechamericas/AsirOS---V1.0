@@ -1,0 +1,10 @@
+# reprepro configuration for AsirOS 1.0 signed APT repository
+# SignWith must be set to your offline/HSM GPG key fingerprint at release time (never commit private keys).
+Origin: AsirOS
+Label: AsirOS 1.0 Repository
+Codename: dawn
+Architectures: amd64 source
+Components: main
+Description: Official AsirOS 1.0 native packages (base, branding, ADE, applications)
+Tracking: keepincludechanges
+Log: reprepro.log

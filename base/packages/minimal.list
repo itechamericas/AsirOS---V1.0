@@ -1,0 +1,52 @@
+# AsirOS 1.0 — Minimal CLI Bootable RootFS Package Manifest (Milestone 1 / Phase 2)
+# Lines starting with '#' and blank lines are ignored by scripts/build-rootfs.sh.
+
+# Core init, kernel, and live-boot runtime
+linux-image-generic
+systemd
+systemd-sysv
+systemd-resolved
+systemd-timesyncd
+dbus
+live-boot
+initramfs-tools
+
+# APT / DPKG & archive verification
+apt
+apt-utils
+ca-certificates
+gnupg
+ubuntu-keyring
+
+# Networking & diagnostics
+network-manager
+iproute2
+iputils-ping
+curl
+dnsutils
+netcat-openbsd
+
+# Security & privilege foundation
+apparmor
+apparmor-utils
+nftables
+sudo
+polkitd
+libpam-pwquality
+cracklib-runtime
+wamerican
+
+# Essential system & CLI utilities
+bash-completion
+locales
+tzdata
+less
+nano
+vim-tiny
+pciutils
+usbutils
+util-linux
+kmod
+udev
+eject
+zstd

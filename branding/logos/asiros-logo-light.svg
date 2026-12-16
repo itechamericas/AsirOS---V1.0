@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="AsirOS Logo Light">
+  <defs>
+    <linearGradient id="asirGradLight" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1D63ED"/>
+      <stop offset="100%" stop-color="#0EA5E9"/>
+    </linearGradient>
+  </defs>
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="#FFFFFF" stroke="#D8E0EC" stroke-width="6"/>
+  <path d="M128 52 L192 188 H162 L147 154 H109 L94 188 H64 L128 52 Z M128 96 L117 128 H139 L128 96 Z" fill="url(#asirGradLight)"/>
+  <circle cx="128" cy="188" r="8" fill="#1D63ED"/>
+</svg>

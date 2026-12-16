@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Asir Welcome
+Name[fa]=خوش‌آمدید AsirOS
+Name[ar]=مرحباً بك في AsirOS
+Comment=First-run setup and orientation for AsirOS 1.0
+Exec=asir-welcome
+Icon=asiros-logo-dark
+Terminal=false
+Categories=System;Settings;Qt;
+StartupNotify=true

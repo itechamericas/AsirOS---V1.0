@@ -1,0 +1,6 @@
+// AsirOS 1.0 — Polkit Least-Privilege Policy
+// Ensures administrative actions require explicit authentication from users in the sudo group.
+
+polkit.addAdminRule(function(action, subject) {
+    return ["unix-group:sudo"];
+});

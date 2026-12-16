@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080" role="img" aria-label="Asir Dawn Wallpaper">
+  <defs>
+    <linearGradient id="dawnBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#EEF4FF"/>
+      <stop offset="50%" stop-color="#DCEAFF"/>
+      <stop offset="100%" stop-color="#F6F9FC"/>
+    </linearGradient>
+    <radialGradient id="dawnGlow" cx="72%" cy="28%" r="48%">
+      <stop offset="0%" stop-color="#60A5FA" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#60A5FA" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#dawnBg)"/>
+  <rect width="1920" height="1080" fill="url(#dawnGlow)"/>
+  <path d="M0 780 Q460 620 960 720 T1920 640 L1920 1080 L0 1080 Z" fill="#1D63ED" fill-opacity="0.09"/>
+  <path d="M0 880 Q540 760 1120 840 T1920 790 L1920 1080 L0 1080 Z" fill="#0EA5E9" fill-opacity="0.12"/>
+</svg>

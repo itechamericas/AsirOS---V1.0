@@ -1,0 +1,9 @@
+======================================================================
+  Welcome to AsirOS 1.0 (Dawn) — Ubuntu LTS Foundation
+  Security by Design | Native APT/DPKG | Asir Desktop Environment
+======================================================================
+  Docs & Issues: https://github.com/itechamericas/AsirOS---V1.0
+  Check OS identity:   cat /etc/os-release
+  Check package tools: apt --version && dpkg --version
+  Check firewall:      sudo nft list ruleset
+======================================================================

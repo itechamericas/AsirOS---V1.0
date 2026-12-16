@@ -1,0 +1,60 @@
+# AsirOS 1.0 Build & Development Ignores
+
+# Never commit rootfs trees, ISOs, disk images, or chroot artifacts
+build/out/
+build/work/
+build/rootfs/
+build/iso-staging/
+build/debs/
+*.iso
+*.img
+*.qcow2
+*.vdi
+*.vhdx
+*.squashfs
+*.tar.gz
+*.tar.xz
+*.tar.zst
+*.deb
+*.dsc
+*.buildinfo
+*.changes
+*.udeb
+
+# Checksums & release artifacts generated locally
+releases/*.iso
+releases/*.sha256
+releases/*.sig
+releases/*.sbom.json
+
+# Signing keys and secrets — NEVER commit private keys
+*.gpg
+*.key
+*.pem
+*.p12
+*.pfx
+*.priv
+secrets/
+.env
+.env.local
+
+# CMake / C++ / Qt build directories
+**/build-qt/
+**/CMakeFiles/
+**/CMakeCache.txt
+**/cmake_install.cmake
+**/*.o
+**/*.so
+**/*.a
+
+# Python / Node / OS noise
+__pycache__/
+*.py[cod]
+.venv/
+node_modules/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*~

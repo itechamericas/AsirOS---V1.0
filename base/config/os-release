@@ -1,0 +1,13 @@
+PRETTY_NAME="AsirOS 1.0 (Dawn)"
+NAME="AsirOS"
+VERSION_ID="1.0"
+VERSION="1.0 (Dawn)"
+VERSION_CODENAME=dawn
+ID=asiros
+ID_LIKE="ubuntu debian"
+HOME_URL="https://asiros.org/"
+SUPPORT_URL="https://asiros.org/support"
+BUG_REPORT_URL="https://github.com/itechamericas/AsirOS---V1.0/issues"
+PRIVACY_POLICY_URL="https://asiros.org/privacy"
+UBUNTU_CODENAME=noble
+LOGO=asiros-logo

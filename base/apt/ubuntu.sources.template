@@ -1,0 +1,15 @@
+# AsirOS 1.0 — Official Ubuntu LTS DEB822 APT Sources Template
+# Tokens __UBUNTU_SUITE__, __UBUNTU_MIRROR__, __UBUNTU_SECURITY_MIRROR__
+# are substituted by scripts/build-rootfs.sh.
+
+Types: deb
+URIs: __UBUNTU_MIRROR__
+Suites: __UBUNTU_SUITE__ __UBUNTU_SUITE__-updates __UBUNTU_SUITE__-backports
+Components: main restricted universe multiverse
+Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
+
+Types: deb
+URIs: __UBUNTU_SECURITY_MIRROR__
+Suites: __UBUNTU_SUITE__-security
+Components: main restricted universe multiverse
+Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg

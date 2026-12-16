@@ -1,0 +1,28 @@
+Source: asir-desktop-meta
+Section: metapackages
+Priority: optional
+Maintainer: AsirOS Release Engineering <release@asiros.org>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.6.2
+Homepage: https://asiros.org/
+
+Package: asir-desktop-meta
+Architecture: amd64
+Depends: ${misc:Depends},
+         asir-base,
+         asir-branding,
+         kwin-wayland,
+         xwayland,
+         sddm,
+         pipewire,
+         pipewire-pulse,
+         wireplumber,
+         mesa-vulkan-drivers,
+         xdg-desktop-portal,
+         xdg-desktop-portal-kde,
+         flatpak,
+         upower,
+         power-profiles-daemon
+Description: AsirOS 1.0 Asir Desktop Environment (ADE) metapackage
+ Pulls in the full Wayland graphical stack, KWin compositor, PipeWire audio,
+ XDG portals, Flatpak runtime, and AsirOS branding for ADE sessions.

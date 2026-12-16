@@ -1,0 +1,14 @@
+# AsirOS 1.0 — AppArmor Profile for /usr/libexec/asiros-firstboot
+abi <abi/4.0>,
+
+include <tunables/global>
+
+profile asiros-firstboot /usr/libexec/asiros-firstboot {
+  include <abstractions/base>
+
+  /usr/libexec/asiros-firstboot r,
+  /usr/bin/bash rix,
+  /etc/os-release r,
+  /usr/lib/os-release r,
+  /etc/machine-id r,
+}

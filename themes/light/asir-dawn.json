@@ -1,0 +1,8 @@
+{
+  "id": "asir-dawn",
+  "name": "Asir Dawn",
+  "mode": "light",
+  "wallpaper": "/usr/share/backgrounds/asiros/asir-dawn.svg",
+  "accent": "sapphire",
+  "designTokens": "/usr/share/asiros/design-system/tokens.json"
+}

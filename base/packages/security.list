@@ -1,0 +1,11 @@
+# AsirOS 1.0 — Security Hardening & Encryption Package Manifest (Phase 3+)
+apparmor-profiles
+apparmor-profiles-extra
+cryptsetup
+cryptsetup-initramfs
+tpm2-tools
+unattended-upgrades
+auditd
+audispd-plugins
+libpam-pwquality
+needrestart

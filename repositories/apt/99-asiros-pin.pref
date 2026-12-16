@@ -1,0 +1,11 @@
+# AsirOS 1.0 — APT Repository Pin Priorities
+# Strict allowlist: ONLY AsirOS-native packages (asir-*) may be installed from o=AsirOS.
+# All other packages from o=AsirOS are pinned to -1 so Ubuntu LTS security updates are never shadowed.
+
+Package: asir-*
+Pin: release o=AsirOS
+Pin-Priority: 600
+
+Package: *
+Pin: release o=AsirOS
+Pin-Priority: -1

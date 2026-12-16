@@ -1,0 +1,8 @@
+files/usr/lib/os-release usr/lib/
+files/usr/share/asiros/lsb-release usr/share/asiros/
+files/usr/share/asiros/issue usr/share/asiros/
+files/etc/motd etc/
+files/etc/apt/preferences.d/99-asiros-pin.pref etc/apt/preferences.d/
+files/usr/lib/systemd/system-preset/10-asiros.preset usr/lib/systemd/system-preset/
+files/usr/lib/systemd/system/asiros-firstboot.service usr/lib/systemd/system/
+files/usr/libexec/asiros-firstboot usr/libexec/

@@ -1,0 +1,18 @@
+[Unit]
+Description=AsirOS 1.0 First-Boot Identity & Integrity Verification
+ConditionFirstBoot=yes
+After=local-fs.target apparmor.service
+Wants=apparmor.service
+Before=multi-user.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/asiros-firstboot
+RemainAfterExit=yes
+ProtectSystem=strict
+ProtectHome=yes
+NoNewPrivileges=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

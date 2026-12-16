@@ -1,0 +1,11 @@
+#!/bin/sh
+set -e
+
+# Divert only non-conffile /usr/lib/os-release per Debian Policy
+if [ "$1" = "install" ] || [ "$1" = "upgrade" ]; then
+    dpkg-divert --package asir-base --add --rename \
+        --divert /usr/lib/os-release.ubuntu /usr/lib/os-release
+fi
+
+#DEBHELPER#
+exit 0

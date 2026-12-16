@@ -1,0 +1,15 @@
+Source: asir-branding
+Section: misc
+Priority: optional
+Maintainer: AsirOS Release Engineering <release@asiros.org>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.6.2
+Homepage: https://asiros.org/
+
+Package: asir-branding
+Architecture: all
+Depends: ${misc:Depends}
+Description: AsirOS 1.0 visual identity, logos, wallpapers, and design tokens
+ Ships the official AsirOS vector logos (light and dark variants), default
+ wallpapers (Asir Dawn and Asir Night), Plymouth theme configuration, and
+ Asir Design System JSON tokens.

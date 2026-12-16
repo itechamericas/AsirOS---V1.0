@@ -1,0 +1,10 @@
+# AsirOS 1.0 — Hardware Firmware & Hypervisor Support Manifest (Phase 3+ / 8)
+linux-firmware
+intel-microcode
+amd64-microcode
+thermald
+acpid
+qemu-guest-agent
+spice-vdagent
+cups
+sane-utils

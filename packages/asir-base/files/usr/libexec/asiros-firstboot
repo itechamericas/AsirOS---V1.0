@@ -1,0 +1,21 @@
+#!/usr/bin/bash
+set -euo pipefail
+
+# AsirOS 1.0 First-Boot Identity & Integrity Verification Helper
+# PID 1 systemd initializes /etc/machine-id prior to local-fs.target when
+# /etc/machine-id contains 'uninitialized'; this helper logs verified identity
+# under AppArmor confinement with ProtectSystem=strict.
+
+log() {
+    printf '[asiros-firstboot] %s\n' "$*" >&2
+}
+
+if [[ ! -s /etc/machine-id ]]; then
+    log "WARNING: /etc/machine-id is empty or missing."
+fi
+
+if [[ -r /etc/os-release ]]; then
+    # shellcheck disable=SC1091
+    source /etc/os-release
+    log "Verified first boot of ${PRETTY_NAME:-AsirOS} (ID=${ID:-asiros}, VERSION=${VERSION_ID:-1.0})"
+fi

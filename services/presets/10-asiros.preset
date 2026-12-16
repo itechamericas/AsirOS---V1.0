@@ -1,0 +1,11 @@
+# AsirOS 1.0 — Deterministic systemd Service Presets (priority 10 overrides vendor presets)
+enable NetworkManager.service
+enable systemd-resolved.service
+enable systemd-timesyncd.service
+enable nftables.service
+enable apparmor.service
+enable asiros-firstboot.service
+
+# Never expose SSH by default on desktop/live images; opt-in by user or enterprise policy
+disable ssh.service
+disable ssh.socket
