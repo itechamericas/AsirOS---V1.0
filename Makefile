@@ -26,7 +26,7 @@ test:
 	$(PYTHON) -m unittest discover -s tests/unit -v
 
 lint:
-	shellcheck scripts/*.sh tests/smoke/*.sh packages/asir-base/files/usr/libexec/asiros-firstboot
+	shellcheck scripts/*.sh tests/smoke/*.sh installer/scripts/* packages/asir-base/files/usr/libexec/asiros-firstboot
 
 setup-dev:
 	sudo ./scripts/setup-dev-env.sh

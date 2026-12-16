@@ -1,0 +1,24 @@
+# AsirOS 1.0 — Graphical installer, live-session-only packages (Phase 3.5)
+# Installed into the live rootfs by scripts/build-rootfs.sh. The installer's target-setup step
+# (installer/scripts/asiros-installer-target-setup) purges every package in this list from the
+# installed system, then autoremoves their dependencies.
+# Lines starting with '#' and blank lines are ignored.
+
+# Installer and its kiosk Wayland session (no desktop environment required)
+calamares
+cage
+qtwayland5
+
+# Rendering: Mesa (llvmpipe software fallback for VMs and unknown GPUs)
+libgl1-mesa-dri
+libegl-mesa0
+libgles2
+
+# Installer UI fonts: Latin + Persian/Dari/Arabic
+fonts-dejavu-core
+fonts-vazirmatn
+
+# Used by the installer while copying the system and partitioning
+rsync
+parted
+squashfs-tools
