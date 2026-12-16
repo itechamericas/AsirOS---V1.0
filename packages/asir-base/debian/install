@@ -6,3 +6,6 @@ files/etc/apt/preferences.d/99-asiros-pin.pref etc/apt/preferences.d/
 files/usr/lib/systemd/system-preset/10-asiros.preset usr/lib/systemd/system-preset/
 files/usr/lib/systemd/system/asiros-firstboot.service usr/lib/systemd/system/
 files/usr/libexec/asiros-firstboot usr/libexec/
+files/usr/lib/systemd/system/apparmor.service.d/10-asiros-live.conf usr/lib/systemd/system/apparmor.service.d/
+files/etc/apt/apt.conf.d/21asiros-auto-upgrades etc/apt/apt.conf.d/
+files/etc/apt/apt.conf.d/52unattended-upgrades-asiros etc/apt/apt.conf.d/

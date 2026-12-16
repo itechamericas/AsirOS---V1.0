@@ -34,6 +34,8 @@ mkdir -p \
     "${BASE_SRC}/files/etc/apt/preferences.d" \
     "${BASE_SRC}/files/usr/lib/systemd/system-preset" \
     "${BASE_SRC}/files/usr/lib/systemd/system" \
+    "${BASE_SRC}/files/usr/lib/systemd/system/apparmor.service.d" \
+    "${BASE_SRC}/files/etc/apt/apt.conf.d" \
     "${BASE_SRC}/files/usr/libexec"
 
 python3 - "${REPO_ROOT}/base/config/os-release" "${BASE_SRC}/files/usr/lib/os-release" "${ASIROS_UBUNTU_SUITE}" <<'PYEOF'
@@ -53,6 +55,12 @@ cp "${REPO_ROOT}/base/config/motd" "${BASE_SRC}/files/etc/motd"
 cp "${REPO_ROOT}/repositories/apt/99-asiros-pin.pref" "${BASE_SRC}/files/etc/apt/preferences.d/99-asiros-pin.pref"
 cp "${REPO_ROOT}/services/presets/10-asiros.preset" "${BASE_SRC}/files/usr/lib/systemd/system-preset/10-asiros.preset"
 cp "${REPO_ROOT}/services/systemd/asiros-firstboot.service" "${BASE_SRC}/files/usr/lib/systemd/system/asiros-firstboot.service"
+cp "${REPO_ROOT}/services/systemd/apparmor.service.d/10-asiros-live.conf" "${BASE_SRC}/files/usr/lib/systemd/system/apparmor.service.d/10-asiros-live.conf"
+cp "${REPO_ROOT}/configurations/apt/21asiros-auto-upgrades" "${BASE_SRC}/files/etc/apt/apt.conf.d/21asiros-auto-upgrades"
+# Unattended-upgrades must name the real Ubuntu suite: ${distro_codename} resolves to "dawn" on AsirOS.
+sed "s/__UBUNTU_SUITE__/${ASIROS_UBUNTU_SUITE}/g" \
+    "${REPO_ROOT}/configurations/apt/52unattended-upgrades-asiros.template" \
+    > "${BASE_SRC}/files/etc/apt/apt.conf.d/52unattended-upgrades-asiros"
 chmod 0755 "${BASE_SRC}/files/usr/libexec/asiros-firstboot" "${BASE_SRC}/debian/rules" "${BASE_SRC}/debian/preinst" "${BASE_SRC}/debian/postrm"
 
 log "Building asir-base .deb..."

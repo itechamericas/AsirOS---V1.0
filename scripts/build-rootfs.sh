@@ -190,7 +190,9 @@ fi
 # 5. Apply security, kernel, networking, and locale configurations
 log "Applying AsirOS security hardening & networking overlays..."
 install -Dm0644 "${REPO_ROOT}/security/nftables/nftables.conf" "${ROOTFS}/etc/nftables.conf"
-install -Dm0644 "${REPO_ROOT}/security/sysctl/99-asiros-hardening.conf" "${ROOTFS}/etc/sysctl.d/99-asiros-hardening.conf"
+# systemd-sysctl applies files from all sysctl.d dirs sorted by file name; "99-zz-" sorts after
+# Ubuntu's /usr/lib/sysctl.d/99-protect-links.conf, which would otherwise reset fs.protected_fifos=1.
+install -Dm0644 "${REPO_ROOT}/security/sysctl/99-asiros-hardening.conf" "${ROOTFS}/etc/sysctl.d/99-zz-asiros-hardening.conf"
 install -Dm0644 "${REPO_ROOT}/kernel/modprobe/asiros-blacklist.conf" "${ROOTFS}/etc/modprobe.d/asiros-blacklist.conf"
 install -Dm0644 "${REPO_ROOT}/security/apparmor/usr.libexec.asiros-firstboot" "${ROOTFS}/etc/apparmor.d/usr.libexec.asiros-firstboot"
 install -Dm0644 "${REPO_ROOT}/security/pam/asiros-pwquality.conf" "${ROOTFS}/etc/security/pwquality.conf.d/99-asiros.conf"

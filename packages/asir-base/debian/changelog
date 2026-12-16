@@ -1,3 +1,12 @@
+asir-base (1.0.0~alpha2) dawn; urgency=medium
+
+  * Load AppArmor profiles on the live ISO: drop-in for apparmor.service resets
+    Ubuntu's live-media ConditionPathExists checks.
+  * Ship unattended-upgrades policy with explicit Ubuntu -security origins
+    (${distro_id} resolves to AsirOS and would match no archive).
+
+ -- AsirOS Release Engineering <release@asiros.org>  Wed, 16 Dec 2026 10:00:00 -0800
+
 asir-base (1.0.0~alpha1) dawn; urgency=medium
 
   * Initial AsirOS 1.0 core system package with os-release diversion,

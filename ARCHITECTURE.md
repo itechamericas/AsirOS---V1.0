@@ -61,7 +61,7 @@
 - **Kernel**: Ubuntu LTS signed generic/HWE kernel (`linux-image-generic` / `linux-image-generic-hwe-*`) preserving Secure Boot shim chain and canonical security patching.
 - **Bootloader**: Hybrid GRUB2 supporting both **UEFI (`x86_64-efi`, Secure Boot compatible via `shim-signed`)** and **Legacy BIOS (`i386-pc`)** on live ISO media (`xorriso`) and installed disks.
 - **Boot Splash**: Plymouth with an original minimal AsirOS theme supporting smooth flicker-free modesetting (`quiet splash`) and LUKS2 passphrase prompts.
-- **Kernel Hardening**: Managed via `/etc/sysctl.d/99-asiros-hardening.conf` and `/etc/modprobe.d/asiros-blacklist.conf` (disabling legacy/uncommon network protocols and unsafe kernel exposure without breaking desktop or container workloads).
+- **Kernel Hardening**: Managed via `/etc/sysctl.d/99-zz-asiros-hardening.conf` and `/etc/modprobe.d/asiros-blacklist.conf` (disabling legacy/uncommon network protocols and unsafe kernel exposure without breaking desktop or container workloads).
 
 ### 3.3 Security Architecture (`security/`)
 - Full architecture in [`security/SECURITY_ARCHITECTURE.md`](security/SECURITY_ARCHITECTURE.md) and STRIDE analysis in [`security/THREAT_MODEL.md`](security/THREAT_MODEL.md).

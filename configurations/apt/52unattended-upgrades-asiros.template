@@ -1,0 +1,23 @@
+// AsirOS 1.0 — Unattended security upgrades (Phase 3)
+// Installed by asir-base to /etc/apt/apt.conf.d/52unattended-upgrades-asiros, __UBUNTU_SUITE__
+// substituted by scripts/build-packages.sh with the Ubuntu LTS suite (noble | resolute).
+//
+// Why explicit origins: Ubuntu's stock 50unattended-upgrades allows
+// "${distro_id}:${distro_codename}-security", and unattended-upgrade resolves those
+// variables with `lsb_release -i/-c`. On AsirOS that yields "AsirOS:dawn-security",
+// which matches no archive, so Ubuntu security fixes would silently never install.
+// Pinning the real Ubuntu origin/suite here keeps upstream security updates flowing.
+
+Unattended-Upgrade::Origins-Pattern {
+    "origin=Ubuntu,archive=__UBUNTU_SUITE__-security,label=Ubuntu";
+    "origin=UbuntuESM,archive=__UBUNTU_SUITE__-infra-security";
+    "origin=UbuntuESMApps,archive=__UBUNTU_SUITE__-apps-security";
+    // AsirOS-native packages (asir-*) from the signed AsirOS repository.
+    "origin=AsirOS,codename=dawn";
+};
+
+// Never reboot on its own: a desktop/workstation user decides when to restart.
+Unattended-Upgrade::Automatic-Reboot "false";
+Unattended-Upgrade::Remove-Unused-Kernel-Packages "true";
+Unattended-Upgrade::Remove-New-Unused-Dependencies "true";
+Unattended-Upgrade::SyslogEnable "true";
