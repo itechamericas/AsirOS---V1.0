@@ -257,6 +257,11 @@ ExecStart=
 ExecStart=-/sbin/agetty --autologin ${ASIROS_LIVE_USER} --keep-baud 115200,57600,38400,9600 %I \$TERM
 EOF
 
+# Live session only: unattended-upgrades.service is a shutdown-hook daemon (~20 MiB RSS) that
+# does nothing useful on a live session, and it pushes idle RAM past the 250 MiB Milestone 1
+# target. Masking it here leaves the package and its APT policy in place for installed systems.
+ln -sfn /dev/null "${ROOTFS}/etc/systemd/system/unattended-upgrades.service"
+
 # Apply systemd presets cleanly (fail hard if critical security services cannot be enabled)
 chroot "${ROOTFS}" systemctl preset-all
 chroot "${ROOTFS}" systemctl enable \
