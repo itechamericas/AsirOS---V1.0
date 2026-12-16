@@ -50,6 +50,9 @@ esac
 
 # Strict unmount handler — never allow rm -rf if any chroot mount remains active
 unmount_chroot() {
+    # Cleanup is best-effort; restore errexit afterwards so the rest of the build still fails fast.
+    local restore_errexit=0
+    [[ $- == *e* ]] && restore_errexit=1
     set +e
     rm -f "${ROOTFS}/usr/sbin/policy-rc.d" 2>/dev/null || true
     for mnt in dev/pts dev proc sys run; do
@@ -60,6 +63,9 @@ unmount_chroot() {
             umount "${ROOTFS}/${mnt}" 2>/dev/null || true
         fi
     done
+    if (( restore_errexit )); then
+        set -e
+    fi
 }
 trap unmount_chroot EXIT INT TERM
 
@@ -220,11 +226,13 @@ chroot "${ROOTFS}" bash -c '
     set -euo pipefail
     live_user="$1"
     passwd -l root
+    getent group netdev >/dev/null 2>&1 || groupadd --system netdev
     if ! id -u "${live_user}" >/dev/null 2>&1; then
         useradd -m -s /bin/bash -G sudo,adm,netdev "${live_user}"
     fi
+    id -u "${live_user}" >/dev/null
     passwd -l "${live_user}"
-' _ "${ASIROS_LIVE_USER}"
+' _ "${ASIROS_LIVE_USER}" || die "Failed to create live session user '${ASIROS_LIVE_USER}' in rootfs."
 
 mkdir -p "${ROOTFS}/etc/sudoers.d"
 printf '%s ALL=(ALL:ALL) NOPASSWD: ALL\n' "${ASIROS_LIVE_USER}" > "${ROOTFS}/etc/sudoers.d/90-asiros-live"
