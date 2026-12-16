@@ -39,7 +39,7 @@ jobs:
         run: python3 -m unittest discover -s tests/unit -v
 
       - name: Run ShellCheck on automation scripts
-        run: shellcheck scripts/*.sh packages/asir-base/files/usr/libexec/asiros-firstboot
+        run: shellcheck scripts/*.sh tests/smoke/*.sh packages/asir-base/files/usr/libexec/asiros-firstboot
 
       - name: Validate nftables ruleset syntax
         run: |
@@ -85,3 +85,40 @@ jobs:
             /var/lib/asiros-build/out/*.manifest
             /var/lib/asiros-build/out/*.buildinfo
             /var/lib/asiros-build/out/*.sbom.cdx.json
+
+      # --- Boot verification: GitHub-hosted Linux runners expose /dev/kvm; grant access ---
+      - name: Enable KVM acceleration for QEMU
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-asiros-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
+      - name: Smoke test — direct kernel boot (identity, APT, DPKG, nftables)
+        shell: bash
+        run: python3 tests/smoke/qemu-boot-test.py --boot direct --timeout 600 2>&1 | tee smoke-direct.log
+
+      - name: Runtime acceptance checks (AppArmor, firewall, sysctl, services, apt update)
+        shell: bash
+        run: python3 tests/smoke/qemu-runtime-checks.py --timeout 900 2>&1 | tee runtime-checks.log
+
+      # Firmware paths are informational until the smoke test selects the GRUB serial entry
+      # (default entry 0 has no serial console, so these time out). Drop continue-on-error then.
+      - name: Smoke test — UEFI firmware boot (OVMF + GRUB)
+        continue-on-error: true
+        shell: bash
+        run: python3 tests/smoke/qemu-boot-test.py --boot firmware --mode uefi --timeout 600 2>&1 | tee smoke-uefi.log
+
+      - name: Smoke test — Legacy BIOS firmware boot (SeaBIOS + GRUB)
+        continue-on-error: true
+        shell: bash
+        run: python3 tests/smoke/qemu-boot-test.py --boot firmware --mode bios --timeout 600 2>&1 | tee smoke-bios.log
+
+      - name: Upload boot test logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: asiros-1.0-boot-test-logs
+          path: "*.log"
+          if-no-files-found: ignore

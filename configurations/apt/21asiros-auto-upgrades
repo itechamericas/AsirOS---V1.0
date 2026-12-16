@@ -1,0 +1,6 @@
+// AsirOS 1.0 — enable daily package list refresh and unattended security upgrades.
+// Installed to /etc/apt/apt.conf.d/21asiros-auto-upgrades by asir-base. Sorted after the
+// unattended-upgrades package's debconf-managed 20auto-upgrades so these values win.
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+APT::Periodic::AutocleanInterval "7";

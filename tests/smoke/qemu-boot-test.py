@@ -18,6 +18,7 @@ Two boot paths:
 from __future__ import annotations
 
 import argparse
+import fcntl
 import os
 import select
 import shutil
@@ -102,6 +103,24 @@ def drain_until_eof(fd: int, deadline: float, buf: list[str]) -> None:
         if not chunk:
             return
         buf.append(chunk.decode("utf-8", errors="replace"))
+
+
+QEMU_LOCK_PATH = os.environ.get("ASIROS_QEMU_LOCK", "/tmp/asiros-qemu.lock")
+
+
+def acquire_qemu_lock() -> int:
+    """Serialize QEMU test VMs on the host; returns an fd that holds the lock until closed/exit.
+
+    Concurrent guests (e.g. UEFI + BIOS runs at 2-3 GiB each) can exhaust a small build VM
+    and get OOM-killed mid-boot, which looks like a boot failure.
+    """
+    fd = os.open(QEMU_LOCK_PATH, os.O_RDWR | os.O_CREAT, 0o666)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        print(f"[smoke-test] Another QEMU test holds {QEMU_LOCK_PATH}; waiting...", flush=True)
+        fcntl.flock(fd, fcntl.LOCK_EX)
+    return fd
 
 
 def extract_live_boot_files(iso: Path, workdir: Path) -> tuple[Path, Path]:
@@ -252,6 +271,7 @@ def main() -> int:
         return 1
 
     temp_files: list[Path] = []
+    lock_fd = acquire_qemu_lock()
     try:
         with tempfile.TemporaryDirectory(prefix="asiros-smoke-") as workdir_str:
             workdir = Path(workdir_str)
@@ -291,6 +311,7 @@ def main() -> int:
     finally:
         for path in temp_files:
             path.unlink(missing_ok=True)
+        os.close(lock_fd)
 
 
 if __name__ == "__main__":

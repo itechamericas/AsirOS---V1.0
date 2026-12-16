@@ -28,6 +28,7 @@ netcat-openbsd
 
 # Security & privilege foundation
 apparmor
+unattended-upgrades
 apparmor-utils
 nftables
 sudo
