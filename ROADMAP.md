@@ -53,6 +53,48 @@ Each phase defines concrete deliverables and **measurable acceptance criteria** 
 
 ---
 
+## Phase 3.5 — Graphical Installer MVP (Install to Disk from the ISO)
+
+**Objectives:** Make AsirOS installable the same way as other Linux distributions. The user boots the ISO and a graphical installer opens. They choose language, keyboard, timezone and target disk, and create their own account: full name, username, password and computer name. The installer then writes a bootable AsirOS system to disk. This brings the core of the Phase 7 installer forward, so AsirOS can be installed and tested on real VMs and PCs before the desktop exists.
+
+**Scope boundary:** The installer runs in a minimal graphical kiosk session on the live ISO and does not depend on ADE (Phase 4). Until Phase 4 lands, the installed system boots to a text login for the account created in the installer. Phase 7 still owns the polished Asir Installer, recovery mode and snapshot rollback.
+
+**Deliverables:**
+- ADR-0005, which records two choices:
+  - Calamares build: the Ubuntu archive build on the current baseline, or a Qt 6 build.
+  - Installer session: a Wayland kiosk compositor such as `cage`, or a minimal X session.
+- Installer package list: Calamares, a minimal graphical stack (Mesa, the kiosk compositor and fonts), disk tools (`parted`, `dosfstools`, `e2fsprogs`, `btrfs-progs`, `cryptsetup`) and target bootloader packages (`grub-efi-amd64`, `grub-pc`).
+- An "Install AsirOS 1.0" GRUB entry that boots the live system and starts the installer automatically. "Try AsirOS 1.0 (Dawn)" keeps booting to the live console.
+- A complete Calamares flow, built from `installer/calamares/`:
+  - **Welcome:** requirements check for RAM, disk space and power.
+  - **Location and keyboard:** language, timezone and keyboard layout.
+  - **Partitions:** erase disk or manual partitioning; ext4 by default, with Btrfs as an option; an optional LUKS2 encryption checkbox.
+  - **User:** full name, username, password (strength checked with `libpam-pwquality`) and computer name. Automatic login is off by default.
+  - **Install:** summary, progress slideshow with AsirOS branding, and a finished screen that offers a reboot.
+- Live-session cleanup on the installed system:
+  - Remove the live user, `/etc/sudoers.d/90-asiros-live`, the tty1 and serial autologin drop-ins, and `live-boot`.
+  - Regenerate the machine ID and the initramfs.
+- Bootloader installation for UEFI (GPT with an EFI system partition) and BIOS (MBR, or GPT with a BIOS boot partition).
+- An automated QEMU test that:
+  - runs an unattended install onto a blank virtual disk;
+  - removes the ISO and boots from the disk;
+  - verifies login with the account created during the install.
+
+**Acceptance Criteria:**
+- [ ] "Install AsirOS 1.0" opens the graphical installer in QEMU under UEFI and BIOS, and on at least one physical PC
+- [ ] Language, keyboard, timezone, target disk, full name, username, password and computer name can all be set in the GUI, and weak passwords are rejected
+- [ ] Erase-disk installs complete in both UEFI/GPT and BIOS/MBR modes
+- [ ] An optional LUKS2 install prompts for the passphrase at boot and unlocks
+- [ ] The installed system boots from disk with the ISO removed and identifies itself as AsirOS 1.0
+- [ ] On the installed system, only the account created in the installer can log in:
+  - no live user, no autologin and no passwordless `sudo`;
+  - root is locked;
+  - the user is in the `sudo` group, and `sudo` asks for the user's password.
+- [ ] Phase 3 runtime checks (`tests/smoke/guest-runtime-checks.sh`) pass on the installed system
+- [ ] The automated QEMU install-and-boot test passes in CI
+
+---
+
 ## Phase 4 — Graphical Stack & Initial Asir Desktop Environment (ADE)
 
 **Objectives:** Evaluate & finalize Ubuntu 26.04 LTS (`resolute`) promotion gate for native Qt 6.8+ / KWin 6 Wayland stack, integrate SDDM (AsirOS login theme), PipeWire, Mesa, XWayland, and boot directly into an interactive ADE Wayland session.
@@ -95,7 +137,7 @@ Each phase defines concrete deliverables and **measurable acceptance criteria** 
 
 ## Phase 7 — Graphical Installer, Live Environment, Recovery & Updates
 
-**Objectives:** Integrate `Asir Installer` (Calamares Qt 6) with LUKS2 encryption, UEFI/BIOS installation, recovery boot entry, Btrfs snapshot rollback support, and hosted APT repository infrastructure.
+**Objectives:** Turn the Phase 3.5 installer into the polished `Asir Installer` (Calamares Qt 6, ADE-styled) with LUKS2 encryption, UEFI/BIOS installation, recovery boot entry, Btrfs snapshot rollback support, and hosted APT repository infrastructure.
 
 **Acceptance Criteria:**
 - [ ] End-to-end bare-VM installation from `AsirOS-1.0-amd64.iso` succeeds in both UEFI+LUKS2 and standard GPT modes

@@ -5,6 +5,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Sema
 
 ## [Unreleased]
 
+### Planned — Phase 3.5: Graphical Installer MVP
+- New roadmap phase between Phase 3 and Phase 4: install AsirOS to disk from the ISO through a graphical Calamares installer. The user chooses language, keyboard, timezone and disk, and creates their own account and password. Acceptance criteria are in `ROADMAP.md`. Phase 7 now covers polishing this installer.
+
 ### Verified — Phase 2 Milestone 1: Bootable CLI ISO (2026-12-16)
 - `AsirOS-1.0-amd64.iso` builds end to end on the Ubuntu 26.04.1 LTS build VM and boots in QEMU/KVM: live shell verified (OS identity, APT/DPKG, nftables), and UEFI and Legacy BIOS boots reach the AsirOS login prompt.
 - Fixes during Milestone 1: lintian-clean `asir-base` (FHS interpreter path, documented APT pin override); BIOS bootloader built as `i386-pc-eltorito` to fit GRUB's core size limit; rootfs now fails fast when the live user cannot be created (missing `netdev` group, `set -e` leak); smoke test rewritten with direct kernel boot and firmware login checks.
