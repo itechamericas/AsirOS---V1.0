@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# AsirOS 1.0 — ADE Wayland Session Launcher (Phase 4)
+# Starts KWin Wayland with XWayland support and the Asir Desktop Environment shell.
+set -euo pipefail
+
+export XDG_CURRENT_DESKTOP="ADE"
+export XDG_SESSION_TYPE="wayland"
+export QT_QPA_PLATFORM="wayland;xcb"
+export QT_ENABLE_HIGHDPI_SCALING="1"
+export QT_SCALE_FACTOR_ROUNDING_POLICY="PassThrough"
+export MOZ_ENABLE_WAYLAND="1"
+export ELECTRON_OZONE_PLATFORM_HINT="auto"
+
+exec /usr/bin/kwin_wayland --xwayland --exit-with-session="/usr/libexec/asiros-shell"

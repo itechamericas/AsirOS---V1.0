@@ -1,0 +1,13 @@
+[SddmGreeterTheme]
+Name=AsirOS Dawn
+Description=AsirOS 1.0 SDDM login theme with Light and Dark mode support
+Author=AsirOS Engineering
+Copyright=(c) 2026 AsirOS Project
+License=Apache-2.0
+Type=sddm-theme
+Version=1.0
+MainScript=Main.qml
+ConfigFile=theme.conf
+Theme-Id=asiros
+Theme-API=2.0
+QtVersion=6

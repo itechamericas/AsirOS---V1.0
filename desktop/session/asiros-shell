@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# AsirOS 1.0 — ADE QML Shell Launcher (Phase 4)
+set -euo pipefail
+
+export QML_IMPORT_PATH="/usr/lib/x86_64-linux-gnu/qt6/qml:/usr/share/asiros/qml${QML_IMPORT_PATH:+:${QML_IMPORT_PATH}}"
+export QML2_IMPORT_PATH="${QML_IMPORT_PATH}"
+export QT_QPA_PLATFORM="wayland;xcb"
+export QT_ENABLE_HIGHDPI_SCALING="1"
+
+QML_BIN="/usr/lib/qt6/bin/qml"
+if [[ ! -x "${QML_BIN}" ]]; then
+    QML_BIN="$(command -v qml6 || command -v qml || true)"
+fi
+
+if [[ -z "${QML_BIN}" ]]; then
+    echo "[asiros-shell] ERROR: Qt 6 QML runtime (qml) not found." >&2
+    exit 1
+fi
+
+exec "${QML_BIN}" /usr/share/asiros/ade/ShellRoot.qml

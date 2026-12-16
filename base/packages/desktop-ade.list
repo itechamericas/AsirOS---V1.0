@@ -15,6 +15,7 @@ qml6-module-qtquick-controls
 qml6-module-qtquick-layouts
 qml6-module-qtquick-window
 qml6-module-qtquick-effects
+qt6-declarative-dev-tools
 
 # Graphics & portals
 mesa-vulkan-drivers

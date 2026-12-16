@@ -273,6 +273,23 @@ chroot "${ROOTFS}" systemctl enable \
     asiros-firstboot.service \
     serial-getty@ttyS0.service
 
+# Phase 4 desktop profile: install ADE Wayland session, QML shell, KWin defaults, and SDDM branding
+if [[ "${ASIROS_PROFILE}" == "desktop" ]]; then
+    log "Installing Asir Desktop Environment (ADE) session, KWin defaults, and SDDM theme..."
+    install -Dm0755 "${REPO_ROOT}/desktop/session/asiros-session" "${ROOTFS}/usr/libexec/asiros-session"
+    install -Dm0755 "${REPO_ROOT}/desktop/session/asiros-shell" "${ROOTFS}/usr/libexec/asiros-shell"
+    install -Dm0644 "${REPO_ROOT}/desktop/session/asiros-ade.desktop" "${ROOTFS}/usr/share/wayland-sessions/asiros-ade.desktop"
+    install -Dm0644 "${REPO_ROOT}/desktop/shell/qml/ShellRoot.qml" "${ROOTFS}/usr/share/asiros/ade/ShellRoot.qml"
+    install -Dm0644 "${REPO_ROOT}/desktop/compositor/kwinrc.asiros" "${ROOTFS}/etc/xdg/kwinrc"
+    mkdir -p "${ROOTFS}/usr/share/asiros/qml/AsirDesign"
+    cp -a "${REPO_ROOT}/desktop/design-system/qml/AsirDesign/." "${ROOTFS}/usr/share/asiros/qml/AsirDesign/"
+    install -Dm0644 "${REPO_ROOT}/desktop/sddm/10-asiros.conf" "${ROOTFS}/etc/sddm.conf.d/10-asiros.conf"
+    mkdir -p "${ROOTFS}/usr/share/sddm/themes/asiros"
+    cp -a "${REPO_ROOT}/desktop/sddm/theme/." "${ROOTFS}/usr/share/sddm/themes/asiros/"
+    chroot "${ROOTFS}" systemctl enable sddm.service
+    chroot "${ROOTFS}" systemctl set-default graphical.target
+fi
+
 # 7. Rebuild initramfs with live-boot & verify DPKG integrity
 log "Updating initramfs and verifying DPKG/APT integrity..."
 chroot "${ROOTFS}" update-initramfs -u -k all
