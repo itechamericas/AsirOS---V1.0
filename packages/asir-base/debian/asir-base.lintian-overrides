@@ -1,0 +1,8 @@
+# AsirOS 1.0 — intentional lintian overrides for asir-base
+#
+# package-installs-apt-preferences: asir-base ships the AsirOS APT pin policy
+# (repositories/apt/99-asiros-pin.pref). This is the purpose of the package:
+# it pins asir-* packages from o=AsirOS at priority 600 and blocks every other
+# o=AsirOS package (Pin-Priority -1) so Ubuntu LTS security updates are never
+# shadowed. The file is a policy-controlled allowlist, not a user preference.
+asir-base: package-installs-apt-preferences etc/apt/preferences.d/99-asiros-pin.pref
