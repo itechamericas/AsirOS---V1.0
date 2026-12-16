@@ -21,7 +21,7 @@ Each phase defines concrete deliverables and **measurable acceptance criteria** 
 - [x] `python scripts/verify-repo.py` exits `0` with zero errors
 - [x] `python -m unittest discover -s tests/unit -v` passes 100%
 - [x] Architecture and security review completed with zero critical/high unresolved findings
-- [ ] Isolated Ubuntu Server LTS build environment provisioned (WSL2 or Hyper-V VM) and `setup-dev-env.sh` verified
+- [x] Isolated Ubuntu Server LTS build environment provisioned (WSL2 or Hyper-V VM) and `setup-dev-env.sh` verified
 
 ---
 
@@ -45,11 +45,11 @@ Each phase defines concrete deliverables and **measurable acceptance criteria** 
 **Objectives:** Harden the base OS with AppArmor, nftables firewall, systemd-resolved DoT, NetworkManager privacy defaults, signed local APT repository (`reprepro`), and Flatpak support.
 
 **Acceptance Criteria:**
-- [ ] `nft list ruleset` confirms default-deny inbound firewall active at boot
-- [ ] `aa-status` confirms AppArmor active in enforcing mode with zero broken core services
-- [ ] `reprepro` hosts signed AsirOS APT repo and `apt update` verifies GPG signature cleanly
-- [ ] `sysctl` hardening parameters verified active at runtime
-- [ ] Unattended security updates configured against Ubuntu LTS security pockets
+- [x] `nft list ruleset` confirms default-deny inbound firewall active at boot
+- [x] `aa-status` confirms AppArmor active in enforcing mode with zero broken core services
+- [x] `reprepro` hosts signed AsirOS APT repo and `apt update` verifies GPG signature cleanly
+- [x] `sysctl` hardening parameters verified active at runtime
+- [x] Unattended security updates configured against Ubuntu LTS security pockets
 
 ---
 
