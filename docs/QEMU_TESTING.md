@@ -37,7 +37,12 @@ All AsirOS builds must be validated inside isolated virtual machines before any 
 Once the ISO is built inside the Ubuntu environment, run the automated boot verifier:
 
 ```bash
-python3 tests/smoke/qemu-boot-test.py --iso /var/lib/asiros-build/out/AsirOS-1.0-amd64.iso --mode uefi
+# Live shell verification (kernel/initrd booted directly, full serial verification)
+python3 tests/smoke/qemu-boot-test.py --iso /var/lib/asiros-build/out/AsirOS-1.0-amd64.iso --boot direct
+
+# Firmware + GRUB boot verification (reaches the AsirOS login prompt)
+python3 tests/smoke/qemu-boot-test.py --iso /var/lib/asiros-build/out/AsirOS-1.0-amd64.iso --boot firmware --mode uefi
+python3 tests/smoke/qemu-boot-test.py --iso /var/lib/asiros-build/out/AsirOS-1.0-amd64.iso --boot firmware --mode bios
 ```
 
 ### What the Smoke Test Verifies

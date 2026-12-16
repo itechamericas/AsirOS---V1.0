@@ -47,4 +47,4 @@ qemu-bios:
 	./scripts/test-qemu.sh --mode bios
 
 smoke-test:
-	$(PYTHON) tests/smoke/qemu-boot-test.py --mode uefi
+	$(PYTHON) tests/smoke/qemu-boot-test.py --boot direct
