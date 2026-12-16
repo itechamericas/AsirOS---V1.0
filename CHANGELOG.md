@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Sema
 
 ## [Unreleased]
 
+### Verified — Phase 2 Milestone 1: Bootable CLI ISO (2026-12-16)
+- `AsirOS-1.0-amd64.iso` builds end to end on the Ubuntu 26.04.1 LTS build VM and boots in QEMU/KVM: live shell verified (OS identity, APT/DPKG, nftables), and UEFI and Legacy BIOS boots reach the AsirOS login prompt.
+- Fixes during Milestone 1: lintian-clean `asir-base` (FHS interpreter path, documented APT pin override); BIOS bootloader built as `i386-pc-eltorito` to fit GRUB's core size limit; rootfs now fails fast when the live user cannot be created (missing `netdev` group, `set -e` leak); smoke test rewritten with direct kernel boot and firmware login checks.
+
 ### Added — Phase 1: Technical Foundation & Architecture (2026-12-15)
 - Complete AsirOS 1.0 repository structure covering base OS, kernel, boot, ADE desktop, native applications, Debian packages, repositories, installer, security, networking, services, branding, themes, wallpapers, configurations, infrastructure, scripts, tests, and documentation.
 - Core architectural documentation: `ARCHITECTURE.md`, `ROADMAP.md`, `PROJECT_STATUS.md`, `SECURITY.md`, `CONTRIBUTING.md`, `LICENSE`.

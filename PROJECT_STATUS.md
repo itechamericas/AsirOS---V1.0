@@ -70,3 +70,10 @@
   - Hardened `nftables.conf` (table-scoped cleanup preserving Docker/Podman, DHCPv4/v6, RFC 4890 IPv6 NDP/MLD, mDNS, loopback source anti-spoofing), `modprobe` (`install ... /bin/false`), `sysctl` (`rp_filter = 2`), PAM `pwquality` (`enforce_for_root` + `cracklib-runtime`), AppArmor/systemd firstboot ordering, strict APT pinning (`Pin-Priority: -1`), and gated serial autologin on `asiros.serial_autologin=1`.
   - Fixed Qt 6 / QML `LayoutMirroring` on `ColumnLayout`, `AsirDesign` packaging/import paths, `fa_AF` fallback, WCAG 2.1 AA contrast across all 6 accents + muted text + offset keyboard focus rings.
 - **2026-12-15:** `python scripts/verify-repo.py` and `python -m unittest discover -s tests/unit -v` passed 100% with strict LF line endings verified across all Linux artifacts.
+- **2026-12-16:** **Phase 2 Milestone 1 (bootable CLI ISO) verified** on the Ubuntu 26.04.1 LTS build VM (`asiros-v1-0`, KVM available):
+  - `scripts/build-packages.sh`: `asir-base` and `asir-branding` built; `lintian --fail-on error` passes (fixes `099eae4`, `b80579b`).
+  - `scripts/build-rootfs.sh` (noble): completes with the `asir` live user created. Root cause of the earlier missing user: the `netdev` group was absent, and `unmount_chroot` left `set -e` disabled for the rest of the build (fixed in `e07d724`).
+  - `scripts/build-iso.sh`: `AsirOS-1.0-amd64.iso` (1.2 GB) with UEFI and Legacy BIOS El Torito records after the BIOS bootloader fix (`720832a`); SHA-256 verified.
+  - `tests/smoke/qemu-boot-test.py --boot direct` (kernel/initrd extracted from the ISO, 2 GiB guest): **PASS**. Verified `NAME="AsirOS"`, `VERSION_ID="1.0"`, `dpkg`/`apt` versions, and the `asiros_filter` nftables table from the live shell.
+  - Firmware boot through the GRUB Serial Console entry (`--boot firmware`): **UEFI PASS** and **BIOS PASS** (run logs from the build VM, commit `d4e40ff`).
+  - Constraints observed: the 5.3 GiB build VM froze when a rootfs build ran alongside a 3 GiB QEMU guest, and when two QEMU guests ran at once. Run one QEMU guest at a time. The default GRUB entry writes only to the VGA console (`quiet splash`), so serial checks must use the Serial Console entry.
