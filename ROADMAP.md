@@ -30,12 +30,12 @@ Each phase defines concrete deliverables and **measurable acceptance criteria** 
 **Objectives:** Produce the first working bootable `AsirOS-1.0-amd64.iso` (minimal CLI profile) that boots cleanly in QEMU/KVM under both UEFI and Legacy BIOS.
 
 **Acceptance Criteria:**
-- [ ] `scripts/build-packages.sh` produces valid `asir-base` and `asir-branding` `.deb` packages (`lintian` clean for errors)
-- [ ] `scripts/build-rootfs.sh` constructs isolated rootfs in `/var/lib/asiros-build` without touching host
-- [ ] `scripts/build-iso.sh` generates `AsirOS-1.0-amd64.iso`, `.sha256`, `.manifest`, and CycloneDX SBOM
-- [ ] QEMU UEFI (`OVMF`) and BIOS boot reach login prompt automatically (`tests/smoke/qemu-boot-test.py` passes)
-- [ ] `/etc/os-release` reports `NAME="AsirOS"`, `VERSION_ID="1.0"`, `ID=asiros`, `ID_LIKE="ubuntu debian"`
-- [ ] `apt update` and `dpkg -l` function cleanly inside the live booted VM with networking active
+- [x] `scripts/build-packages.sh` produces valid `asir-base` and `asir-branding` `.deb` packages (`lintian` clean for errors)
+- [x] `scripts/build-rootfs.sh` constructs isolated rootfs in `/var/lib/asiros-build` without touching host
+- [x] `scripts/build-iso.sh` generates `AsirOS-1.0-amd64.iso`, `.sha256`, `.manifest`, and CycloneDX SBOM
+- [x] QEMU UEFI (`OVMF`) and BIOS boot reach login prompt automatically (`tests/smoke/qemu-boot-test.py` passes)
+- [x] `/etc/os-release` reports `NAME="AsirOS"`, `VERSION_ID="1.0"`, `ID=asiros`, `ID_LIKE="ubuntu debian"`
+- [x] `apt update` and `dpkg -l` function cleanly inside the live booted VM with networking active
 - [ ] Boot time <= 12 s and idle RAM <= 250 MiB measured and recorded
 
 ---
