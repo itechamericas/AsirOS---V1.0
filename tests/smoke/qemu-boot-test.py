@@ -8,9 +8,11 @@ Two boot paths:
   console is fully observable. Waits for the live shell prompt, then verifies OS
   identity (/etc/os-release), APT/DPKG availability, and the nftables ruleset.
 * ``--boot firmware --mode uefi|bios``: boots the ISO through OVMF (UEFI) or
-  SeaBIOS (BIOS) and the GRUB default entry. Passes once the AsirOS login prompt
-  and identity banner appear on the serial console. This verifies the firmware,
-  bootloader, and boot stack; it does not log in.
+  SeaBIOS (BIOS), selects GRUB's Serial Console entry, and passes once the
+  AsirOS login prompt and identity banner appear on the serial console. This
+  verifies the firmware, bootloader, and boot stack. The Serial Console entry
+  auto-logs in, so this check stops at the login prompt; it does not run the
+  verification commands.
 """
 
 from __future__ import annotations
@@ -32,6 +34,19 @@ DIRECT_CMDLINE = (
 )
 SHELL_PROMPT = "asir@asiros:"
 LOGIN_PROMPT = "asiros login:"
+GRUB_MENU_MARKER = "Try AsirOS 1.0"
+# First kernel line; printed on the serial console only after GRUB boots an entry.
+KERNEL_BOOT_MARKER = "Linux version"
+GRUB_KEY_UP = b"\x1b[A"
+GRUB_KEY_DOWN = b"\x1b[B"
+GRUB_KEY_ENTER = b"\r"
+# Each attempt first moves the highlight to the top (GRUB does not wrap), then
+# selects the third entry (Serial Console). Keys are sent one at a time because
+# a single burst of arrow keys is not reliably read under BIOS.
+GRUB_SERIAL_ENTRY_KEY_SEQUENCE = (
+    [GRUB_KEY_UP] * 4 + [GRUB_KEY_DOWN, GRUB_KEY_DOWN, GRUB_KEY_ENTER]
+)
+GRUB_KEY_GAP_SECONDS = 0.3
 IDENTITY_BANNER = "AsirOS 1.0 (Dawn)"
 DONE_MARKER = "ASIROS_SMOKE_DONE"
 # The done marker is split in the typed command so the shell's echo of the
@@ -167,9 +182,39 @@ def run_direct(proc: subprocess.Popen, deadline: float, chunks: list[str]) -> in
     return 0
 
 
+def select_serial_grub_entry(proc: subprocess.Popen, out_fd: int, deadline: float, buf: list[str]) -> bool:
+    """Choose GRUB's Serial Console entry (third) and wait for the kernel to start.
+
+    GRUB's default entry only writes to the VGA console, so the serial check
+    needs the Serial Console entry. GRUB can drop keystrokes sent before it is
+    reading input, so the key sequence is re-sent every 2 seconds until the
+    kernel prints its version line on the serial console.
+    """
+    if not read_until(out_fd, GRUB_MENU_MARKER, min(deadline, time.monotonic() + 30), buf):
+        return False
+    assert proc.stdin is not None
+    while KERNEL_BOOT_MARKER not in "".join(buf):
+        if time.monotonic() >= deadline:
+            return False
+        try:
+            for key in GRUB_SERIAL_ENTRY_KEY_SEQUENCE:
+                proc.stdin.write(key)
+                proc.stdin.flush()
+                # Keep reading output while waiting so the QEMU pipe never fills up.
+                read_until(out_fd, KERNEL_BOOT_MARKER, min(deadline, time.monotonic() + GRUB_KEY_GAP_SECONDS), buf)
+        except BrokenPipeError:
+            return False
+        read_until(out_fd, KERNEL_BOOT_MARKER, min(deadline, time.monotonic() + 2), buf)
+    return True
+
+
 def run_firmware(proc: subprocess.Popen, deadline: float, chunks: list[str], mode: str) -> int:
     assert proc.stdout is not None
     out_fd = proc.stdout.fileno()
+    if not select_serial_grub_entry(proc, out_fd, deadline, chunks):
+        print(f"[FAIL] {mode.upper()} boot: could not select the Serial Console GRUB entry.", file=sys.stderr)
+        print("[debug] transcript tail:\n" + "".join(chunks)[-3000:], file=sys.stderr)
+        return 1
     if not read_until(out_fd, LOGIN_PROMPT, deadline, chunks):
         print(f"[FAIL] {mode.upper()} boot did not reach the AsirOS login prompt.", file=sys.stderr)
         print("[debug] transcript tail:\n" + "".join(chunks)[-3000:], file=sys.stderr)
