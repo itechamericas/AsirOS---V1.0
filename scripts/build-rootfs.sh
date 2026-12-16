@@ -286,6 +286,9 @@ if [[ "${ASIROS_PROFILE}" == "desktop" ]]; then
     install -Dm0644 "${REPO_ROOT}/desktop/sddm/10-asiros.conf" "${ROOTFS}/etc/sddm.conf.d/10-asiros.conf"
     mkdir -p "${ROOTFS}/usr/share/sddm/themes/asiros"
     cp -a "${REPO_ROOT}/desktop/sddm/theme/." "${ROOTFS}/usr/share/sddm/themes/asiros/"
+    # SDDM owns the first virtual terminal; the live tty1 autologin would block the login screen.
+    rm -f "${ROOTFS}/etc/systemd/system/getty@tty1.service.d/autologin.conf"
+    rmdir --ignore-fail-on-non-empty "${ROOTFS}/etc/systemd/system/getty@tty1.service.d" 2>/dev/null || true
     chroot "${ROOTFS}" systemctl enable sddm.service
     chroot "${ROOTFS}" systemctl set-default graphical.target
 fi
