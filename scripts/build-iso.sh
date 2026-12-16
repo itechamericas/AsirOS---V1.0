@@ -33,7 +33,7 @@ ISO_PATH="${OUT_DIR}/${ASIROS_ISO_FILENAME}"
 
 [[ -d "${ROOTFS}/boot" ]] || die "Rootfs not found at ${ROOTFS}. Run sudo ./scripts/build-rootfs.sh first."
 
-for tool in mksquashfs xorriso grub-mkstandalone mkfs.vfat mmd mcopy sha256sum python3; do
+for tool in mksquashfs xorriso grub-mkstandalone grub-mkimage mkfs.vfat mmd mcopy sha256sum python3; do
     command -v "${tool}" >/dev/null 2>&1 || die "Missing tool: ${tool}. Run sudo ./scripts/setup-dev-env.sh."
 done
 
@@ -94,16 +94,27 @@ mkfs.vfat -F 16 -n "ASIROS_EFI" "${WORK_TMP}/efiboot.img" >/dev/null
 mmd -i "${WORK_TMP}/efiboot.img" ::/EFI ::/EFI/boot
 mcopy -i "${WORK_TMP}/efiboot.img" "${STAGING}/EFI/boot/bootx64.efi" ::/EFI/boot/bootx64.efi
 
-# 5. Build Legacy BIOS El Torito image (i386-pc) with complete module set for hybrid ISO/USB + serial
-log "Generating Legacy BIOS GRUB bootloader (i386-pc)..."
-grub-mkstandalone \
-    --format=i386-pc \
-    --output="${WORK_TMP}/core.img" \
-    --locales="" \
-    --fonts="" \
-    "boot/grub/grub.cfg=${WORK_TMP}/grub-embed.cfg"
+# 5. Build Legacy BIOS El Torito image (i386-pc-eltorito) for CD/DVD and hybrid USB boot.
+# The disk-boot i386-pc core exceeds GRUB's 0x78000 limit once embedded, so use the
+# El Torito format (as grub-mkrescue does) with a fixed, minimal set of built-in modules
+# covering what boot/grub/grub.cfg needs: BIOS/ISO/GPT/MBR access, search, serial, and gfx.
+log "Generating Legacy BIOS GRUB bootloader (i386-pc-eltorito)..."
+GRUB_BIOS_MODULES=(
+    biosdisk iso9660 part_msdos part_gpt
+    search search_fs_file search_label search_fs_uuid
+    configfile normal linux echo test sleep
+    serial terminal terminfo
+    gfxterm all_video font gzio loopback
+)
+grub-mkimage \
+    --format=i386-pc-eltorito \
+    --output="${WORK_TMP}/bios-eltorito.img" \
+    --prefix=/boot/grub \
+    --config="${WORK_TMP}/grub-embed.cfg" \
+    --compression=xz \
+    "${GRUB_BIOS_MODULES[@]}"
 
-cat /usr/lib/grub/i386-pc/cdboot.img "${WORK_TMP}/core.img" > "${STAGING}/boot/grub/bios.img"
+cp "${WORK_TMP}/bios-eltorito.img" "${STAGING}/boot/grub/bios.img"
 
 # 6. Assemble hybrid UEFI + BIOS ISO with xorriso
 log "Assembling hybrid ISO: ${ISO_PATH}"
