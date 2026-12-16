@@ -116,6 +116,11 @@ grub-mkimage \
 
 cp "${WORK_TMP}/bios-eltorito.img" "${STAGING}/boot/grub/bios.img"
 
+# Ship the i386-pc module directory so any `insmod` beyond the built-in set above resolves at
+# runtime from $prefix=/boot/grub/i386-pc (UEFI embeds every module in its memdisk instead).
+mkdir -p "${STAGING}/boot/grub/i386-pc"
+cp /usr/lib/grub/i386-pc/*.mod /usr/lib/grub/i386-pc/*.lst "${STAGING}/boot/grub/i386-pc/"
+
 # 6. Assemble hybrid UEFI + BIOS ISO with xorriso
 log "Assembling hybrid ISO: ${ISO_PATH}"
 xorriso \
@@ -159,7 +164,8 @@ SBOM_PATH="${OUT_DIR}/AsirOS-${ASIROS_VERSION}-${ASIROS_ARCH}.sbom.cdx.json"
 
 if command -v syft >/dev/null 2>&1; then
     syft "dir:${ROOTFS}" -o "cyclonedx-json=${SBOM_PATH}"
-elif [[ -f "${MANIFEST_PATH}" ]]; then
+else
+    [[ -f "${MANIFEST_PATH}" ]] || die "No SBOM source: syft is not installed and ${MANIFEST_PATH} is missing (run build-rootfs.sh)."
     python3 - "${MANIFEST_PATH}" "${SBOM_PATH}" "${ASIROS_VERSION}" <<'PYEOF'
 import datetime, json, sys, urllib.parse, uuid
 manifest, out_path, version = sys.argv[1], sys.argv[2], sys.argv[3]
