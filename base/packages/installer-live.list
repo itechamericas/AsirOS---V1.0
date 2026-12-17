@@ -8,6 +8,8 @@
 calamares
 cage
 qtwayland5
+# QtQuick runtime for the branding slideshow (show.qml); calamares does not depend on it
+qml-module-qtquick2
 
 # Rendering: Mesa (llvmpipe software fallback for VMs and unknown GPUs)
 libgl1-mesa-dri

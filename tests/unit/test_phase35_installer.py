@@ -64,8 +64,9 @@ class CalamaresConfigTests(unittest.TestCase):
         settings = _load(CAL / "settings.conf")
         exec_steps = [m for step in settings["sequence"] for k, mods in step.items() if k == "exec" for m in mods]
         order = {name: i for i, name in enumerate(exec_steps)}
-        self.assertLess(order["unpackfs"], order["users"])
-        self.assertLess(order["users"], order["removeuser"])
+        # The live account goes first, so the first real account gets uid 1000.
+        self.assertLess(order["unpackfs"], order["removeuser"])
+        self.assertLess(order["removeuser"], order["users"])
         self.assertLess(order["initramfscfg"], order["shellprocess@target-setup"])
         self.assertLess(order["shellprocess@target-setup"], order["grubcfg"])
         self.assertLess(order["grubcfg"], order["bootloader"])
@@ -141,7 +142,7 @@ class InstallerIntegrationTests(unittest.TestCase):
             "live-boot",
             "passwd -l root",
             "update-initramfs",
-            "--no-download",
+            "dpkg -i \"${grub_debs[0]}\"",
         ):
             with self.subTest(needle=needle):
                 self.assertIn(needle, text)

@@ -93,6 +93,8 @@ Each phase defines concrete deliverables and **measurable acceptance criteria** 
 - [ ] Phase 3 runtime checks (`tests/smoke/guest-runtime-checks.sh`) pass on the installed system
 - [ ] The automated QEMU install-and-boot test passes in CI
 
+**Progress (2026-12-16):** implemented; design in `docs/adr/0005-graphical-installer-mvp.md`. In QEMU/KVM under UEFI, a manual GUI erase-disk install and the automated `make install-test` install both completed, booted from disk without the ISO, and logged in as the account created in the installer. On the manual install, the account checks above held and the Phase 3 runtime checks passed 17/17. Still open: the automated post-login checks, BIOS, LUKS2, a physical PC and CI.
+
 ---
 
 ## Phase 4 — Graphical Stack & Initial Asir Desktop Environment (ADE)
