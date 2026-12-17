@@ -1,15 +1,13 @@
-
 #include <QCoreApplication>
 #include <QDir>
 #include <QGuiApplication>
-#include <QJsonDocument>
 #include <QProcess>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QRegularExpression>
 #include <QUrl>
 
-static QString runCmd(const QString &program, const QStringList &args, int timeoutMs = 8000)
+static QString runCmd(const QString &program, const QStringList &args, int timeoutMs = 20000)
 {
     QProcess proc;
     proc.start(program, args);
@@ -19,8 +17,6 @@ static QString runCmd(const QString &program, const QStringList &args, int timeo
     }
     const QString out = QString::fromUtf8(proc.readAllStandardOutput());
     const QString err = QString::fromUtf8(proc.readAllStandardError());
-    if (proc.exitCode() != 0 && out.trimmed().isEmpty())
-        return err.trimmed().isEmpty() ? QStringLiteral("command failed") : err.trimmed();
     return out.isEmpty() ? err : out;
 }
 
@@ -35,10 +31,12 @@ class StoreBackend : public QObject
     Q_OBJECT
     Q_PROPERTY(QString results READ results NOTIFY changed)
     Q_PROPERTY(QString status READ status NOTIFY changed)
+
 public:
-    explicit StoreBackend(QObject *parent = nullptr) : QObject(parent) {}
+    explicit StoreBackend(QObject *parent = nullptr) : QObject(parent) { installed(); }
     QString results() const { return m_results; }
     QString status() const { return m_status; }
+
     Q_INVOKABLE void search(const QString &query)
     {
         const QString q = query.trimmed();
@@ -47,29 +45,44 @@ public:
             emit changed();
             return;
         }
-        m_results = runCmd(QStringLiteral("apt-cache"), {QStringLiteral("search"), q.isEmpty() ? QStringLiteral("asiros") : q}, 20000);
-        m_status = QStringLiteral("Search finished");
+        m_results = runCmd(QStringLiteral("apt-cache"), {QStringLiteral("search"), q.isEmpty() ? QStringLiteral("asiros") : q});
+        m_status = QStringLiteral("APT search finished");
         emit changed();
     }
+
+    Q_INVOKABLE void installed()
+    {
+        m_results = runCmd(QStringLiteral("dpkg-query"), {QStringLiteral("-W"), QStringLiteral("-f=${Package}\t${Version}\n")});
+        m_status = QStringLiteral("Installed packages");
+        emit changed();
+    }
+
     Q_INVOKABLE void install(const QString &packageName)
     {
-        if (!safeToken(packageName)) {
-            m_status = QStringLiteral("Refused package name");
-            emit changed();
-            return;
-        }
+        if (!safeToken(packageName)) { m_status = QStringLiteral("Refused package name"); emit changed(); return; }
         QProcess::startDetached(QStringLiteral("pkexec"), {QStringLiteral("apt-get"), QStringLiteral("install"), QStringLiteral("-y"), packageName});
-        m_status = QStringLiteral("Install requested. Approve the password prompt.");
+        m_status = QStringLiteral("Install requested for ") + packageName;
         emit changed();
     }
+
+    Q_INVOKABLE void remove(const QString &packageName)
+    {
+        if (!safeToken(packageName)) { m_status = QStringLiteral("Refused package name"); emit changed(); return; }
+        QProcess::startDetached(QStringLiteral("pkexec"), {QStringLiteral("apt-get"), QStringLiteral("remove"), QStringLiteral("-y"), packageName});
+        m_status = QStringLiteral("Removal requested for ") + packageName;
+        emit changed();
+    }
+
     Q_INVOKABLE void flatpaks()
     {
         m_results = runCmd(QStringLiteral("flatpak"), {QStringLiteral("list")});
-        m_status = QStringLiteral("Flatpak list");
+        m_status = QStringLiteral("Installed Flatpaks");
         emit changed();
     }
+
 signals:
     void changed();
+
 private:
     QString m_results;
     QString m_status;

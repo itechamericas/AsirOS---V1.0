@@ -14,10 +14,14 @@ ApplicationWindow {
     color: AsirTheme.canvas
 
     readonly property var checks: [
-        { key: "firewall",  title: "nftables Firewall",   desc: "Default-deny inbound packet filtering (nftables.service)" },
-        { key: "apparmor",  title: "AppArmor MAC",        desc: "Mandatory Access Control kernel enforcement" },
-        { key: "hardening", title: "Kernel Sysctl Hardening", desc: "AsirOS sysctl profile with kptr_restrict=2" },
-        { key: "wayland",   title: "Wayland Isolation",   desc: "Per-client input and framebuffer isolation" }
+        { section: "security",   key: "firewall",           title: "nftables Firewall (OWASP)",        desc: "Default-deny inbound packet filtering (nftables.service)" },
+        { section: "security",   key: "apparmor",           title: "AppArmor MAC (OWASP)",             desc: "Mandatory Access Control kernel enforcement" },
+        { section: "security",   key: "hardening",          title: "Kernel Sysctl Hardening (OWASP)",  desc: "AsirOS sysctl profile with kptr_restrict=2" },
+        { section: "security",   key: "wayland",            title: "Wayland Isolation (OWASP)",        desc: "Per-client input and framebuffer isolation" },
+        { section: "compliance", key: "zeroTelemetry",      title: "Zero Telemetry (GDPR)",            desc: "No analytics, phone-home, or tracking in ADE or installer" },
+        { section: "compliance", key: "luksEncryption",     title: "LUKS2 Disk Encryption (GDPR)",     desc: "Full-disk encryption at rest (crypto_LUKS)" },
+        { section: "compliance", key: "auditd",             title: "Security Audit Log (SOC 2)",       desc: "auditd kernel and privilege event logging" },
+        { section: "compliance", key: "unattendedUpgrades", title: "Automated Patching (SOC 2)",       desc: "unattended-upgrades security update service" }
     ]
 
     ColumnLayout {
@@ -63,7 +67,7 @@ ApplicationWindow {
                 model: win.checks
                 delegate: AsirSurface {
                     required property var modelData
-                    readonly property bool ok: sec.available && sec.security[modelData.key] === true
+                    readonly property bool ok: sec.available && (modelData.section === "compliance" ? sec.compliance[modelData.key] : sec.security[modelData.key]) === true
                     Layout.fillWidth: true
                     implicitHeight: 74
                     elevated: true

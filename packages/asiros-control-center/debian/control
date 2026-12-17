@@ -1,0 +1,13 @@
+Source: asiros-control-center
+Section: x11
+Priority: optional
+Maintainer: AsirOS Release Engineering <release@asiros.org>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.6.2
+Homepage: https://asiros.org/
+
+Package: asiros-control-center
+Architecture: all
+Depends: ${misc:Depends}, asiros-design-system
+Description: AsirOS 1.0 ADE Command Center component
+ Quick toggles, audio, network, power, and Focus/Edge/Flow controls for ADE.

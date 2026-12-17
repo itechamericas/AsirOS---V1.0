@@ -130,7 +130,23 @@ chmod 0755 "${SHELL_SRC}/debian/rules"
 log "Building asiros-shell .deb..."
 (cd "${SHELL_SRC}" && dpkg-buildpackage -us -uc -b)
 
-# --- 6. Stage & Build asiros-desktop metapackage ---
+# --- 6. Stage & Build modular ADE component & asset packages (ADE.md §12) ---
+MODULAR_ADE_PKGS=(
+    asiros-wallpapers asiros-icons asiros-themes
+    asiros-settings asiros-files asiros-terminal
+    asiros-store asiros-monitor asiros-security
+    asiros-notifications asiros-launcher asiros-control-center
+)
+for pkg in "${MODULAR_ADE_PKGS[@]}"; do
+    log "Staging ${pkg}..."
+    PKG_SRC="${WORK_DIR}/${pkg}"
+    cp -a "${REPO_ROOT}/packages/${pkg}" "${PKG_SRC}"
+    chmod 0755 "${PKG_SRC}/debian/rules"
+    log "Building ${pkg} .deb..."
+    (cd "${PKG_SRC}" && dpkg-buildpackage -us -uc -b)
+done
+
+# --- 7. Stage & Build asiros-desktop metapackage ---
 log "Staging asiros-desktop..."
 META_SRC="${WORK_DIR}/asiros-desktop"
 cp -a "${REPO_ROOT}/packages/asiros-desktop" "${META_SRC}"
@@ -140,14 +156,12 @@ log "Building asiros-desktop .deb..."
 
 # Remove stale package versions before publishing fresh builds + SHA256SUMS manifest
 rm -f "${DEB_OUT_DIR}"/asir-base_*.deb "${DEB_OUT_DIR}"/asir-branding_*.deb \
-      "${DEB_OUT_DIR}"/asiros-design-system_*.deb "${DEB_OUT_DIR}"/asiros-session_*.deb \
-      "${DEB_OUT_DIR}"/asiros-shell_*.deb "${DEB_OUT_DIR}"/asiros-desktop_*.deb \
+      "${DEB_OUT_DIR}"/asiros-*.deb \
       "${DEB_OUT_DIR}/SHA256SUMS"
 cp -f "${WORK_DIR}"/asir-base_*.deb "${WORK_DIR}"/asir-branding_*.deb \
-      "${WORK_DIR}"/asiros-design-system_*.deb "${WORK_DIR}"/asiros-session_*.deb \
-      "${WORK_DIR}"/asiros-shell_*.deb "${WORK_DIR}"/asiros-desktop_*.deb \
+      "${WORK_DIR}"/asiros-*.deb \
       "${DEB_OUT_DIR}/"
-(cd "${DEB_OUT_DIR}" && sha256sum asir-base_*.deb asir-branding_*.deb asiros-design-system_*.deb asiros-session_*.deb asiros-shell_*.deb asiros-desktop_*.deb > SHA256SUMS)
+(cd "${DEB_OUT_DIR}" && sha256sum asir-base_*.deb asir-branding_*.deb asiros-*.deb > SHA256SUMS)
 
 log "Built packages in ${DEB_OUT_DIR}:"
 ls -lh "${DEB_OUT_DIR}"/*.deb
@@ -155,8 +169,7 @@ ls -lh "${DEB_OUT_DIR}"/*.deb
 if command -v lintian >/dev/null 2>&1; then
     log "Running lintian quality gate (errors fail build)..."
     for deb in "${DEB_OUT_DIR}"/asir-base_*.deb "${DEB_OUT_DIR}"/asir-branding_*.deb \
-               "${DEB_OUT_DIR}"/asiros-design-system_*.deb "${DEB_OUT_DIR}"/asiros-session_*.deb \
-               "${DEB_OUT_DIR}"/asiros-shell_*.deb "${DEB_OUT_DIR}"/asiros-desktop_*.deb; do
+               "${DEB_OUT_DIR}"/asiros-*.deb; do
         lintian --fail-on error "${deb}"
     done
 fi

@@ -1,8 +1,8 @@
 # AsirOS 1.0 — Project Status & Continuity Tracker
 
 **Last Updated:** 2026-12-17  
-**Current Phase:** Phases 1–3 Complete & Verified; Phase 3.5 Installer UEFI Verified; Phase 4 ADE Merged to `main` (Phase 5/7/8/10 tooling in progress)  
-**Next Milestone:** Full Phase 4 Desktop ISO VM Verification (`kwinrulesrc` z-order, native Qt 6 apps, XWayland, PipeWire) & Phase 3.5 BIOS/LUKS2  
+**Current Phase:** Phases 1–4 & 6 Native App Suite Built; Desktop ISO (`AsirOS-1.0-amd64.iso`) Assembled on Ubuntu 26.04 LTS (`resolute`)  
+**Next Milestone:** QEMU Graphical Boot Verification of Latest Desktop ISO (PR #17+), Phase 4 Acceptance (XWayland, PipeWire, HiDPI), UEFI GRUB Default Boot, and Phase 3.5 BIOS/LUKS2  
 
 ---
 
