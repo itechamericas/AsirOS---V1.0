@@ -7,7 +7,7 @@ kwin-wayland
 xwayland
 sddm
 libqt6core6t64
-libqt6gui6t64
+libqt6gui6
 libqt6quick6
 libqt6quickcontrols2-6
 qml6-module-qtquick
@@ -15,6 +15,11 @@ qml6-module-qtquick-controls
 qml6-module-qtquick-layouts
 qml6-module-qtquick-window
 qml6-module-qtquick-effects
+qml-qt6
+qt6-wayland
+breeze
+breeze-cursor-theme
+breeze-icon-theme
 
 # Graphics & portals
 mesa-vulkan-drivers

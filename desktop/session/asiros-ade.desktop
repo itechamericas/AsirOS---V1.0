@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Asir Desktop Environment (Wayland)
+Comment=AsirOS 1.0 native Qt 6 / QML / KWin Wayland session
+Exec=/usr/libexec/asiros-session
+Type=Application
+DesktopNames=ADE;KDE
