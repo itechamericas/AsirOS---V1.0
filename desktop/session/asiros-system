@@ -10,6 +10,7 @@
 #
 # Actions run with the session user's own rights; anything privileged (reboot, power off) is
 # decided by systemd-logind and polkit exactly as for the same command in a terminal.
+import functools
 import json
 import os
 import re
@@ -144,6 +145,53 @@ def window_manager():
     }
 
 
+@functools.lru_cache(maxsize=1)
+def virtualization():
+    """systemd-detect-virt prints 'none' (and exits 1) on bare metal; a missing tool means unknown."""
+    try:
+        res = subprocess.run(["systemd-detect-virt"], capture_output=True, text=True,
+                             timeout=3, check=False)
+    except (OSError, subprocess.TimeoutExpired):
+        return "unknown"
+    return res.stdout.strip() or "unknown"
+
+
+def graphics_capability(dri_dir="/dev/dri", drm_dir="/sys/class/drm", virt=None):
+    """Classify the display path so the shell only turns on effects the hardware can run.
+
+    full      a DRM render node exists: OpenGL/EGL can use the GPU (or virgl/virtio-gpu).
+    software  a KMS card exists but no render node (Hyper-V hyperv_drm, bochs, simpledrm):
+              Qt Quick must use its software backend and effects stay off.
+    minimal   no DRM device at all: the compositor cannot start; reported for diagnostics.
+    """
+    names_dri = os.listdir(dri_dir) if os.path.isdir(dri_dir) else []
+    names_drm = os.listdir(drm_dir) if os.path.isdir(drm_dir) else []
+    render_node = any(re.fullmatch(r"renderD\d+", n) for n in names_dri)
+    drm_card = any(re.fullmatch(r"card\d+", n) for n in names_drm)
+    if render_node:
+        tier = "full"
+    elif drm_card:
+        tier = "software"
+    else:
+        tier = "minimal"
+    return {
+        "tier": tier,
+        "virt": virt if virt is not None else virtualization(),
+        "renderNode": render_node,
+        "drmCard": drm_card,
+        "softwareRendering": tier != "full",
+    }
+
+
+def graphics_env_lines(cap):
+    """Shell assignments the session launcher evaluates before it starts KWin and the shell."""
+    lines = [f"ASIROS_GRAPHICS_TIER={cap['tier']}"]
+    if cap["softwareRendering"]:
+        lines.append("QT_QUICK_BACKEND=software")
+        lines.append("ASIROS_LOW_RESOURCE=1")
+    return lines
+
+
 def snapshot():
     state = {"ts": int(time.time()), "os": os_info()}
     state.update(cpu_mem_disk())
@@ -154,6 +202,7 @@ def snapshot():
         "security": security(),
         "powerProfile": power_profile(),
         "wm": window_manager(),
+        "graphics": graphics_capability(),
     })
     return state
 
@@ -235,7 +284,11 @@ def main(argv):
     if len(argv) == 2 and argv[1] == "--once":
         print(json.dumps(snapshot(), indent=2))
         return 0
-    print("usage: asiros-system state <file> | action <asiros-system:url> | --once", file=sys.stderr)
+    if len(argv) == 2 and argv[1] == "graphics-env":
+        print("\n".join(graphics_env_lines(graphics_capability())))
+        return 0
+    print("usage: asiros-system state <file> | action <asiros-system:url> | --once | graphics-env",
+          file=sys.stderr)
     return 64
 
 

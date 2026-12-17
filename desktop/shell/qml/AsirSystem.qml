@@ -40,6 +40,11 @@ Item {
     // KWin virtual desktops. A click shows the new desktop at once (pendingDesktop) and the
     // bridge confirms it on its next read.
     readonly property var wm: section("wm")
+    // Display path from asiros-system: "full" (GPU render node), "software" (no render node,
+    // effects must stay off) or "minimal" (no DRM device). Shells gate blur and motion on it.
+    readonly property var graphics: section("graphics")
+    readonly property string graphicsTier: graphics.tier || "unknown"
+    readonly property bool lowResource: graphics.softwareRendering === true
     property int pendingDesktop: 0
     readonly property int desktop: pendingDesktop > 0 ? pendingDesktop : (wm.desktop || 1)
     readonly property int desktops: wm.desktops || 4

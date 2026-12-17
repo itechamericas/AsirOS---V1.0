@@ -70,5 +70,17 @@ else
     fail "snapd unexpectedly installed"
 fi
 
+# 8. Display path detected; without a GPU render node the shell must use the software backend
+GRAPHICS_ENV="$(/usr/libexec/asiros-system graphics-env 2>/dev/null || true)"
+TIER="$(sed -n 's/^ASIROS_GRAPHICS_TIER=//p' <<<"${GRAPHICS_ENV}")"
+if [[ -z "${TIER}" ]]; then
+    fail "asiros-system graphics-env reported no ASIROS_GRAPHICS_TIER"
+elif [[ "${TIER}" == "software" || "${TIER}" == "minimal" ]] && \
+     ! grep -q '^QT_QUICK_BACKEND=software$' <<<"${GRAPHICS_ENV}"; then
+    fail "tier ${TIER} without QT_QUICK_BACKEND=software"
+else
+    pass "graphics tier ${TIER} detected (render node: $([[ -e /dev/dri/renderD128 ]] && echo yes || echo no))"
+fi
+
 echo "ASIROS_DESKTOP_RESULT pass=${PASS} fail=${FAIL} skip=${SKIP}"
 [[ "${FAIL}" -eq 0 ]]

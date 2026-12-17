@@ -11,4 +11,9 @@ export QT_SCALE_FACTOR_ROUNDING_POLICY="PassThrough"
 export MOZ_ENABLE_WAYLAND="1"
 export ELECTRON_OZONE_PLATFORM_HINT="auto"
 
+# Detect the display path before any effects are chosen: ASIROS_GRAPHICS_TIER (full|software|minimal)
+# and, without a GPU render node (e.g. Hyper-V hyperv_drm), QT_QUICK_BACKEND=software.
+# A detection failure must never stop the session, so this falls back to the defaults.
+eval "$(/usr/libexec/asiros-system graphics-env 2>/dev/null || true)"
+
 exec /usr/bin/kwin_wayland --xwayland --exit-with-session="/usr/libexec/asiros-shell"
