@@ -43,6 +43,10 @@ fonts-noto-color-emoji
 fonts-jetbrains-mono
 fonts-vazirmatn
 
+# Default desktop applications (dock/launcher: Terminal, Files)
+konsole
+dolphin
+
 # Power, hardware & boot splash
 upower
 power-profiles-daemon
@@ -53,7 +57,6 @@ plymouth-themes
 # Terminal and App Store (Phase 4). Discover installs from the Ubuntu archive through PackageKit
 # (the same apt sources as the command line) and from Flatpak remotes; Flathub is opt-in
 # (docs/PACKAGE_COMPATIBILITY.md). Snap stays optional: not installed by default.
-konsole
 plasma-discover
 plasma-discover-backend-flatpak
 packagekit

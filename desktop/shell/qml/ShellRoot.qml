@@ -39,6 +39,13 @@ Window {
         }
     }
 
+    // Launch an installed application through its freedesktop .desktop entry.
+    // Routed through asiros-launch: xdg-open on a file:// .desktop URL opens the file rather
+    // than running the application. asiros-launch accepts "name" or "name.desktop".
+    function launchDesktop(entryName) {
+        launchApp(entryName);
+    }
+
     function closePopovers() {
         launcherOpen = false;
         quickSettingsOpen = false;
@@ -553,7 +560,8 @@ Window {
                     model: [
                         { id: "launcher", name: "Launcher", glyph: "❖", tint: "#3B82F6", active: shellWindow.launcherOpen },
                         { id: "welcome",  name: "Welcome",  glyph: "✦", tint: "#8B5CF6", active: shellWindow.welcomeOpen },
-                        { id: "terminal", name: "Terminal", glyph: "❯_", tint: "#64748B", active: false, app: "org.kde.konsole" },
+                        { id: "terminal", name: "Terminal", glyph: "⌨", tint: "#22C55E", active: false, app: "org.kde.konsole" },
+                        { id: "files",    name: "Files",    glyph: "▤", tint: "#F97316", active: false, app: "org.kde.dolphin" },
                         { id: "store",    name: "App Store", glyph: "🛍", tint: "#EC4899", active: false, app: "org.kde.discover" },
                         { id: "settings", name: "Settings", glyph: "⚙", tint: "#06B6D4", active: shellWindow.settingsOpen },
                         { id: "security", name: "Security", glyph: "🛡", tint: "#10B981", active: shellWindow.securityOpen },
@@ -650,6 +658,10 @@ Window {
                                     shellWindow.welcomeOpen = !shellWindow.welcomeOpen;
                                 } else if (dockItem.modelData.id === "security") {
                                     shellWindow.securityOpen = !shellWindow.securityOpen;
+                                } else if (dockItem.modelData.id === "terminal") {
+                                    shellWindow.launchDesktop("org.kde.konsole.desktop");
+                                } else if (dockItem.modelData.id === "files") {
+                                    shellWindow.launchDesktop("org.kde.dolphin.desktop");
                                 } else if (dockItem.modelData.id === "theme") {
                                     AsirTheme.darkMode = !AsirTheme.darkMode;
                                 } else if (dockItem.modelData.app) {
@@ -718,7 +730,8 @@ Window {
 
                     Repeater {
                         model: [
-                            { id: "terminal", title: "Terminal",     sub: "Konsole",         glyph: "❯_", app: "org.kde.konsole" },
+                            { id: "terminal", title: "Terminal",     sub: "Konsole",         glyph: "⌨", app: "org.kde.konsole" },
+                            { id: "files",    title: "Files",        sub: "Dolphin",         glyph: "▤", app: "org.kde.dolphin" },
                             { id: "store",    title: "App Store",    sub: "Install apps",    glyph: "🛍", app: "org.kde.discover" },
                             { id: "welcome",  title: "Asir Welcome", sub: "Getting Started", glyph: "✦" },
                             { id: "settings", title: "Settings",     sub: "Theme & Glass",   glyph: "⚙" },
