@@ -3,6 +3,7 @@ import QtQuick.Window
 import QtQuick.Controls
 import QtQuick.Layouts
 import AsirDesign 1.0
+import AsirOS 1.0
 
 Window {
     id: shellWindow
@@ -14,6 +15,16 @@ Window {
     title: "AsirOS 1.0 — Dawn"
     color: AsirTheme.canvas
 
+    // Live Ubuntu session facts (real /proc, /sys and network data).
+    SystemStatus {
+        id: sys
+    }
+
+    // Real login shell (bash) on a pseudo-terminal, shared with the Terminal window.
+    TerminalSession {
+        id: term
+    }
+
     property int currentDesktop: 1
     property bool launcherOpen: false
     property bool quickSettingsOpen: false
@@ -21,6 +32,7 @@ Window {
     property bool settingsOpen: false
     property bool welcomeOpen: false
     property bool securityOpen: false
+    property bool terminalOpen: false
     // Real system state from Ubuntu's own tools, via /usr/libexec/asiros-system (AsirSystem.qml).
     readonly property real volumeLevel: sys.volume
     property real brightnessLevel: 0.88
@@ -47,6 +59,11 @@ Window {
     // than running the application. asiros-launch accepts "name" or "name.desktop".
     function launchDesktop(entryName) {
         launchApp(entryName);
+    }
+
+    function toggleTerminal() {
+        shellWindow.closePopovers();
+        shellWindow.terminalOpen = !shellWindow.terminalOpen;
     }
 
     function closePopovers() {
@@ -79,7 +96,7 @@ Window {
             onClicked: shellWindow.closePopovers()
         }
 
-        // 2. KDE Plasma 6-Style Floating Glass Top Panel
+        // 2. Floating Glass Top Panel (KDE Plasma 6 style)
         AsirGlass {
             id: topPanel
             anchors.top: parent.top
@@ -117,7 +134,6 @@ Window {
                         anchors.centerIn: parent
                         spacing: 7
 
-                        // Glowing AsirOS Emblem
                         Rectangle {
                             width: 16
                             height: 16
@@ -157,14 +173,13 @@ Window {
                     }
                 }
 
-                // Subtle separator
                 Rectangle {
                     width: 1
                     height: 18
                     color: AsirTheme.glassBorderSubtle
                 }
 
-                // Virtual Desktop Switcher (Plasma 6 Pager Pills)
+                // Workspace pager (visual only; virtual desktops are not implemented yet)
                 Row {
                     spacing: 5
                     Repeater {
@@ -205,17 +220,9 @@ Window {
                     }
                 }
 
-                Text {
-                    text: "Dawn Desktop " + shellWindow.currentDesktop
-                    font.family: AsirTheme.fontFamily
-                    font.pixelSize: 12
-                    color: AsirTheme.textMuted
-                    Layout.leftMargin: 6
-                }
-
                 Item { Layout.fillWidth: true }
 
-                // Center Clock Pill
+                // Clock pill: opens the calendar popover
                 Rectangle {
                     Layout.preferredHeight: 30
                     Layout.preferredWidth: clockLabel.implicitWidth + 24
@@ -251,7 +258,7 @@ Window {
 
                 Item { Layout.fillWidth: true }
 
-                // Quick Dark/Light Pill
+                // Light / Dark toggle
                 Rectangle {
                     Layout.preferredHeight: 30
                     Layout.preferredWidth: themeToggleRow.implicitWidth + 18
@@ -285,7 +292,7 @@ Window {
                     }
                 }
 
-                // System Tray / Quick Settings Trigger
+                // Live status + Quick Settings trigger
                 Rectangle {
                     Layout.preferredHeight: 30
                     Layout.preferredWidth: trayRow.implicitWidth + 20
@@ -301,7 +308,6 @@ Window {
                         anchors.centerIn: parent
                         spacing: 10
 
-                        // Security Shield active dot
                         Row {
                             spacing: 4
                             Rectangle {
@@ -356,7 +362,7 @@ Window {
             }
         }
 
-        // 3. Desktop Glass Widgets Layer (Plasma-style Floating Widgets)
+        // 3. Desktop widgets (live hero card + live system telemetry)
         ColumnLayout {
             anchors.left: parent.left
             anchors.top: topPanel.bottom
@@ -365,7 +371,6 @@ Window {
             spacing: 18
             z: 5
 
-            // Hero Clock & Dawn Welcome Glass Widget
             AsirGlass {
                 Layout.preferredWidth: 380
                 Layout.preferredHeight: heroCol.implicitHeight + 44
@@ -414,20 +419,23 @@ Window {
                     }
 
                     Text {
-                        text: "AsirOS 1.0 Dawn  •  Asir Desktop Environment"
+                        text: sys.osName + "  •  " + sys.userName + "@" + sys.hostname
                         font.family: AsirTheme.fontFamily
                         font.pixelSize: 12
                         color: AsirTheme.textMuted
                     }
 
-                    // Status Chips
                     Flow {
                         Layout.fillWidth: true
                         Layout.topMargin: 4
                         spacing: 8
 
                         Repeater {
-                            model: ["KWin 6 Wayland", "Qt 6.10", "AppArmor", "nftables"]
+                            model: [
+                                "Kernel " + sys.kernelVersion,
+                                "Session: " + sys.sessionType,
+                                sys.apparmorEnabled ? "AppArmor on" : "AppArmor off"
+                            ]
                             delegate: Rectangle {
                                 required property string modelData
                                 height: 24
@@ -456,22 +464,22 @@ Window {
                         spacing: 10
 
                         AsirButton {
-                            text: "Appearance"
+                            text: "Open Terminal"
                             primary: true
                             implicitHeight: 36
-                            onClicked: shellWindow.settingsOpen = true
+                            onClicked: shellWindow.toggleTerminal()
                         }
 
                         AsirButton {
-                            text: "Welcome Tour"
+                            text: "Appearance"
                             implicitHeight: 36
-                            onClicked: shellWindow.welcomeOpen = true
+                            onClicked: shellWindow.settingsOpen = true
                         }
                     }
                 }
             }
 
-            // Compact System & Audio Telemetry Glass Widget
+            // Live telemetry widget
             AsirGlass {
                 Layout.preferredWidth: 380
                 Layout.preferredHeight: sysCol.implicitHeight + 36
@@ -489,7 +497,7 @@ Window {
                     RowLayout {
                         Layout.fillWidth: true
                         Text {
-                            text: "System Telemetry"
+                            text: "System"
                             font.family: AsirTheme.fontFamily
                             font.pixelSize: 13
                             font.weight: Font.DemiBold
@@ -514,44 +522,60 @@ Window {
                         delegate: ColumnLayout {
                             required property var modelData
                             Layout.fillWidth: true
-                            spacing: 4
-
-                            RowLayout {
-                                Layout.fillWidth: true
-                                Text {
-                                    text: modelData.label
-                                    font.family: AsirTheme.fontFamily
-                                    font.pixelSize: 12
-                                    color: AsirTheme.textSecondary
-                                }
-                                Item { Layout.fillWidth: true }
-                                Text {
-                                    text: modelData.detail
-                                    font.family: AsirTheme.fontFamily
-                                    font.pixelSize: 11
-                                    color: AsirTheme.textMuted
-                                }
-                            }
-
+                            Text { text: "CPU"; font.family: AsirTheme.fontFamily; font.pixelSize: 12; color: AsirTheme.textSecondary }
+                            Item { Layout.fillWidth: true }
+                            Text { text: Math.round(sys.cpuPercent) + "%"; font.family: AsirTheme.fontFamily; font.pixelSize: 11; color: AsirTheme.textMuted }
+                        }
+                        Rectangle {
+                            Layout.fillWidth: true
+                            height: 5
+                            radius: 3
+                            color: AsirTheme.glassBorderSubtle
                             Rectangle {
-                                Layout.fillWidth: true
-                                height: 5
+                                width: parent.width * Math.min(1, sys.cpuPercent / 100)
+                                height: parent.height
                                 radius: 3
-                                color: AsirTheme.glassBorderSubtle
-                                Rectangle {
-                                    width: parent.width * modelData.pct
-                                    height: parent.height
-                                    radius: 3
-                                    color: modelData.col
-                                }
+                                color: AsirTheme.accent
                             }
                         }
+                    }
+
+                    // Memory
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 4
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Text { text: "Memory"; font.family: AsirTheme.fontFamily; font.pixelSize: 12; color: AsirTheme.textSecondary }
+                            Item { Layout.fillWidth: true }
+                            Text { text: sys.memoryText; font.family: AsirTheme.fontFamily; font.pixelSize: 11; color: AsirTheme.textMuted }
+                        }
+                        Rectangle {
+                            Layout.fillWidth: true
+                            height: 5
+                            radius: 3
+                            color: AsirTheme.glassBorderSubtle
+                            Rectangle {
+                                width: parent.width * Math.min(1, sys.memoryPercent / 100)
+                                height: parent.height
+                                radius: 3
+                                color: AsirTheme.accentHover
+                            }
+                        }
+                    }
+
+                    // Load + network
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Text { text: "Load " + sys.loadAverage; font.family: AsirTheme.fontFamily; font.pixelSize: 11; color: AsirTheme.textMuted }
+                        Item { Layout.fillWidth: true }
+                        Text { text: "IP " + sys.ipAddress; font.family: AsirTheme.fontFamily; font.pixelSize: 11; color: AsirTheme.textMuted }
                     }
                 }
             }
         }
 
-        // 4. KDE Plasma 6-Style Floating Glass Application Dock (Bottom Center)
+        // 4. Floating Glass Dock (bottom center)
         AsirGlass {
             id: floatingDock
             height: 66
@@ -669,12 +693,12 @@ Window {
                                     shellWindow.settingsOpen = !shellWindow.settingsOpen;
                                 } else if (dockItem.modelData.id === "welcome") {
                                     shellWindow.welcomeOpen = !shellWindow.welcomeOpen;
-                                } else if (dockItem.modelData.id === "security") {
-                                    shellWindow.securityOpen = !shellWindow.securityOpen;
                                 } else if (dockItem.modelData.id === "terminal") {
-                                    shellWindow.launchDesktop("org.kde.konsole.desktop");
+                                    shellWindow.toggleTerminal();
                                 } else if (dockItem.modelData.id === "files") {
                                     shellWindow.launchDesktop("org.kde.dolphin.desktop");
+                                } else if (dockItem.modelData.id === "security") {
+                                    shellWindow.securityOpen = !shellWindow.securityOpen;
                                 } else if (dockItem.modelData.id === "theme") {
                                     AsirTheme.darkMode = !AsirTheme.darkMode;
                                 } else if (dockItem.modelData.app) {
@@ -687,7 +711,7 @@ Window {
             }
         }
 
-        // 5. Kickoff-Style Glass Application Launcher Popover
+        // 5. Kickoff-style Launcher popover
         AsirGlass {
             id: launcherPopover
             visible: shellWindow.launcherOpen
@@ -728,7 +752,7 @@ Window {
                 }
 
                 Text {
-                    text: "Pinned Applications"
+                    text: "Applications & Settings"
                     font.family: AsirTheme.fontFamily
                     font.pixelSize: 12
                     font.weight: Font.DemiBold
@@ -846,14 +870,14 @@ Window {
                             color: AsirTheme.accent
                             Text {
                                 anchors.centerIn: parent
-                                text: "A"
+                                text: sys.userName.charAt(0).toUpperCase()
                                 font.pixelSize: 12
                                 font.weight: Font.Bold
                                 color: "#FFFFFF"
                             }
                         }
                         Text {
-                            text: "asir  •  AsirOS 1.0 Live"
+                            text: sys.userName + "  •  " + sys.hostname
                             font.family: AsirTheme.fontFamily
                             font.pixelSize: 12
                             font.weight: Font.Medium
@@ -861,7 +885,7 @@ Window {
                         }
                         Item { Layout.fillWidth: true }
                         Text {
-                            text: "Wayland"
+                            text: sys.sessionType
                             font.family: AsirTheme.fontFamily
                             font.pixelSize: 11
                             color: AsirTheme.textMuted
@@ -871,7 +895,7 @@ Window {
             }
         }
 
-        // 6. Plasma Quick Settings / Control Center Popover (Top Right)
+        // 6. Quick Settings / Control Center popover
         AsirGlass {
             id: quickSettingsPopover
             visible: shellWindow.quickSettingsOpen
@@ -904,14 +928,13 @@ Window {
                     }
                     Item { Layout.fillWidth: true }
                     Text {
-                        text: "ADE Control Center"
+                        text: sys.hostname
                         font.family: AsirTheme.fontFamily
                         font.pixelSize: 11
                         color: AsirTheme.textMuted
                     }
                 }
 
-                // Glass Toggle Tiles (2x2)
                 GridLayout {
                     Layout.fillWidth: true
                     columns: 2
@@ -920,10 +943,10 @@ Window {
 
                     Repeater {
                         model: [
-                            { id: "dark",  label: "Dark Mode",    state: AsirTheme.darkMode },
-                            { id: "blur",  label: "Glass Blur",   state: AsirTheme.blurEnabled },
-                            { id: "night", label: "Night Light",  state: AsirTheme.nightLight },
-                            { id: "dnd",   label: "Do Not Disturb", state: AsirTheme.doNotDisturb }
+                            { id: "dark",     label: "Dark Mode",   state: AsirTheme.darkMode },
+                            { id: "blur",     label: "Glass Blur",  state: AsirTheme.blurEnabled },
+                            { id: "night",    label: "Night Light", state: AsirTheme.nightLight },
+                            { id: "terminal", label: "Terminal",    state: shellWindow.terminalOpen }
                         ]
                         delegate: Rectangle {
                             required property var modelData
@@ -959,7 +982,7 @@ Window {
                                     if (modelData.id === "dark") AsirTheme.darkMode = !AsirTheme.darkMode;
                                     else if (modelData.id === "blur") AsirTheme.blurEnabled = !AsirTheme.blurEnabled;
                                     else if (modelData.id === "night") AsirTheme.nightLight = !AsirTheme.nightLight;
-                                    else if (modelData.id === "dnd") AsirTheme.doNotDisturb = !AsirTheme.doNotDisturb;
+                                    else if (modelData.id === "terminal") shellWindow.toggleTerminal();
                                 }
                             }
                         }
@@ -1095,7 +1118,7 @@ Window {
             }
         }
 
-        // 7. Calendar & Notification Center Popover (Top Center)
+        // 7. Calendar popover
         AsirGlass {
             id: calendarPopover
             visible: shellWindow.calendarOpen
@@ -1131,7 +1154,7 @@ Window {
                 }
                 Rectangle { Layout.fillWidth: true; height: 1; color: AsirTheme.glassBorderSubtle }
                 Text {
-                    text: AsirTheme.doNotDisturb ? "Do Not Disturb is active." : "No new notifications — all security services healthy."
+                    text: "Notifications are not connected yet."
                     font.family: AsirTheme.fontFamily
                     font.pixelSize: 12
                     color: AsirTheme.textSecondary
@@ -1141,7 +1164,7 @@ Window {
             }
         }
 
-        // 8. Draggable Glass Window: System Settings
+        // 8. Draggable Glass Window: Settings
         AsirGlass {
             id: settingsWin
             visible: shellWindow.settingsOpen
@@ -1160,7 +1183,6 @@ Window {
                 anchors.margins: 20
                 spacing: 16
 
-                // Draggable Titlebar
                 RowLayout {
                     Layout.fillWidth: true
                     Item {
@@ -1265,15 +1287,15 @@ Window {
                         anchors.margins: 14
                         spacing: 6
                         Text { text: "About AsirOS 1.0 (Dawn)"; font.family: AsirTheme.fontFamily; font.pixelSize: 13; font.weight: Font.DemiBold; color: AsirTheme.textPrimary }
-                        Text { text: "Base: Ubuntu 26.04 LTS (Resolute)  •  Compositor: KWin 6 Wayland"; font.family: AsirTheme.fontFamily; font.pixelSize: 12; color: AsirTheme.textSecondary }
-                        Text { text: "UI Stack: Qt 6.10 QML + AsirDesign Glassmorphism  •  Audio: PipeWire"; font.family: AsirTheme.fontFamily; font.pixelSize: 12; color: AsirTheme.textSecondary }
-                        Text { text: "Security: AppArmor Enforcing, nftables Default-Deny, Hardened sysctl"; font.family: AsirTheme.fontFamily; font.pixelSize: 12; color: AsirTheme.success }
+                        Text { text: sys.osName + "  •  Kernel " + sys.kernelVersion; font.family: AsirTheme.fontFamily; font.pixelSize: 12; color: AsirTheme.textSecondary }
+                        Text { text: "Desktop: Asir Desktop Environment on " + sys.sessionType + " (KWin 6)"; font.family: AsirTheme.fontFamily; font.pixelSize: 12; color: AsirTheme.textSecondary }
+                        Text { text: "Security: " + (sys.apparmorEnabled ? "AppArmor enabled" : "AppArmor not enabled") + "  •  " + sys.firewallState; font.family: AsirTheme.fontFamily; font.pixelSize: 12; color: sys.apparmorEnabled ? AsirTheme.success : AsirTheme.warning }
                     }
                 }
             }
         }
 
-        // 9. Draggable Glass Window: AsirOS 1.0 Welcome
+        // 9. Draggable Glass Window: Welcome
         AsirGlass {
             id: welcomeWin
             visible: shellWindow.welcomeOpen
@@ -1317,7 +1339,7 @@ Window {
                 }
 
                 Text {
-                    text: "A modern, secure, Wayland-native Linux desktop built on Ubuntu 26.04 LTS with KWin 6 and the Asir Design System."
+                    text: "A Wayland desktop on Ubuntu 26.04 LTS. The Terminal runs your real Ubuntu login shell; the status shown here is read from the running system."
                     font.family: AsirTheme.fontFamily
                     font.pixelSize: 13
                     color: AsirTheme.textSecondary
@@ -1334,10 +1356,10 @@ Window {
 
                     Repeater {
                         model: [
-                            { t: "Glassmorphism ADE", d: "Live backdrop blur, floating Plasma panels & dock." },
-                            { t: "Hardened Core", d: "AppArmor enforcing, nftables firewall, zero default passwords." },
+                            { t: "Glassmorphism ADE", d: "Live backdrop blur, floating panels and dock." },
+                            { t: "Real Terminal", d: "Your Ubuntu bash, embedded in the desktop." },
                             { t: "Native RTL & Fonts", d: "Inter, JetBrains Mono & Vazirmatn for English, Persian & Arabic." },
-                            { t: "Wayland + PipeWire", d: "Smooth KWin 6 compositing with XWayland compatibility." }
+                            { t: "Wayland + PipeWire", d: "KWin 6 compositing with XWayland compatibility." }
                         ]
                         delegate: Rectangle {
                             required property var modelData
@@ -1358,14 +1380,14 @@ Window {
             }
         }
 
-        // 10. Draggable Glass Window: Security Center
+        // 10. Draggable Glass Window: Security (live)
         AsirGlass {
             id: securityWin
             visible: shellWindow.securityOpen
             x: Math.round((parent.width - width) / 2) + 100
             y: 140
-            width: 460
-            height: 300
+            width: 480
+            height: 310
             radius: 20
             strong: true
             backdropSource: wallpaper
@@ -1383,7 +1405,7 @@ Window {
                         Layout.fillWidth: true; height: 28
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
-                            text: "AsirOS Security Posture"
+                            text: "Security Posture (live)"
                             font.family: AsirTheme.fontFamily
                             font.pixelSize: 16; font.weight: Font.DemiBold; color: AsirTheme.textPrimary
                         }
@@ -1423,12 +1445,34 @@ Window {
                             Item { Layout.fillWidth: true }
                             Text { text: "● " + modelData.v; font.family: AsirTheme.fontFamily; font.pixelSize: 12; color: modelData.ok === null ? AsirTheme.textMuted : modelData.ok ? AsirTheme.success : AsirTheme.danger }
                         }
+                    } else {
+                        switch (event.key) {
+                        case Qt.Key_Return:
+                        case Qt.Key_Enter: name = "enter"; break;
+                        case Qt.Key_Backspace: name = "backspace"; break;
+                        case Qt.Key_Tab: name = "tab"; break;
+                        case Qt.Key_Escape: name = "escape"; break;
+                        case Qt.Key_Up: name = "up"; break;
+                        case Qt.Key_Down: name = "down"; break;
+                        case Qt.Key_Left: name = "left"; break;
+                        case Qt.Key_Right: name = "right"; break;
+                        case Qt.Key_Home: name = "home"; break;
+                        case Qt.Key_End: name = "end"; break;
+                        case Qt.Key_Delete: name = "delete"; break;
+                        }
+                    }
+                    if (name !== "") {
+                        term.sendKey(name);
+                        event.accepted = true;
+                    } else if (event.text && event.text.length > 0 && !(event.modifiers & Qt.ControlModifier)) {
+                        term.sendText(event.text);
+                        event.accepted = true;
                     }
                 }
             }
         }
 
-        // Subtle Night Light warm tint overlay
+        // 12. Subtle Night Light warm tint overlay
         Rectangle {
             anchors.fill: parent
             visible: AsirTheme.nightLight
