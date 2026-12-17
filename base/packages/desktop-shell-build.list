@@ -1,0 +1,9 @@
+# AsirOS 1.0 — Build-time packages for the native ADE shell module (desktop profile).
+# Installed inside the rootfs only long enough to compile desktop/shell/native,
+# then purged so the shipped image keeps only runtime libraries.
+cmake
+make
+g++
+qt6-base-dev
+qt6-declarative-dev
+qt6-declarative-dev-tools

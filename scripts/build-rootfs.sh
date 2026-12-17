@@ -290,6 +290,27 @@ if [[ "${ASIROS_PROFILE}" == "desktop" ]]; then
     # SDDM owns the first virtual terminal; the live tty1 autologin would block the login screen.
     rm -f "${ROOTFS}/etc/systemd/system/getty@tty1.service.d/autologin.conf"
     rmdir --ignore-fail-on-non-empty "${ROOTFS}/etc/systemd/system/getty@tty1.service.d" 2>/dev/null || true
+    # Native ADE module (real PTY terminal + live system status). Compiled inside the
+    # rootfs against the same Qt 6 libraries the image ships, then the build tools are purged.
+    log "Building the AsirOS native shell module (terminal + system status) in the rootfs..."
+    mapfile -t SHELL_BUILD_PKGS < <(read_pkg_list "${REPO_ROOT}/base/packages/desktop-shell-build.list")
+    chroot "${ROOTFS}" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "${SHELL_BUILD_PKGS[@]}" \
+        || die "Failed to install native shell build dependencies."
+    rm -rf "${ROOTFS}/tmp/asiros-shell-native"
+    mkdir -p "${ROOTFS}/tmp/asiros-shell-native"
+    cp -a "${REPO_ROOT}/desktop/shell/native/." "${ROOTFS}/tmp/asiros-shell-native/"
+    chroot "${ROOTFS}" bash -c '
+        set -euo pipefail
+        cmake -S /tmp/asiros-shell-native -B /tmp/asiros-shell-native/build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+        cmake --build /tmp/asiros-shell-native/build -j"$(nproc)"
+        cmake --install /tmp/asiros-shell-native/build
+    ' || die "Failed to compile the AsirOS native shell module."
+    rm -rf "${ROOTFS}/tmp/asiros-shell-native"
+    chroot "${ROOTFS}" env DEBIAN_FRONTEND=noninteractive apt-get purge -y "${SHELL_BUILD_PKGS[@]}" \
+        || die "Failed to purge native shell build dependencies."
+    chroot "${ROOTFS}" env DEBIAN_FRONTEND=noninteractive apt-get autoremove -y --purge
+    chroot "${ROOTFS}" apt-get clean
+
     chroot "${ROOTFS}" systemctl enable sddm.service
     chroot "${ROOTFS}" systemctl set-default graphical.target
 fi
