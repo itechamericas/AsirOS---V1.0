@@ -14,7 +14,7 @@ class NativeAppsTests(unittest.TestCase):
         by_id = {app["id"]: app for app in manifest["applications"]}
         for app_id in ("asir-welcome", "asir-files", "asir-terminal", "asir-settings", "asir-store",
                           "asir-monitor", "asir-security", "asir-update", "asir-connect", "asir-disks",
-                          "asir-backup", "asir-editor", "asir-diagnostics", "asir-screenshot"):
+                          "asir-backup", "asir-editor", "asir-diagnostics", "asir-screenshot", "asir-top"):
             self.assertEqual(by_id[app_id]["status"], "implemented")
             app_dir = REPO_ROOT / "applications" / app_id
             for rel in ("CMakeLists.txt", "src/main.cpp", "qml/Main.qml", f"{app_id}.desktop"):
@@ -28,8 +28,10 @@ class NativeAppsTests(unittest.TestCase):
         script = (REPO_ROOT / "scripts/build-rootfs.sh").read_text(encoding="utf-8")
         for app_id in ("asir-welcome", "asir-files", "asir-terminal", "asir-settings", "asir-store",
                           "asir-monitor", "asir-security", "asir-update", "asir-connect", "asir-disks",
-                          "asir-backup", "asir-editor", "asir-diagnostics", "asir-screenshot"):
+                          "asir-backup", "asir-editor", "asir-diagnostics", "asir-screenshot", "asir-top"):
             self.assertIn(app_id, script)
+        self.assertIn("asirtop", script)
+        self.assertIn("asirtop", (REPO_ROOT / "applications/asir-top/CMakeLists.txt").read_text(encoding="utf-8"))
 
 
 class ModularPackagesTests(unittest.TestCase):

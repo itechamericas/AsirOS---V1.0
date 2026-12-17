@@ -23,7 +23,8 @@ Window {
         "asir-files.desktop",
         "org.gnome.Epiphany.desktop",
         "asir-store.desktop",
-        "asir-editor.desktop"
+        "asir-editor.desktop",
+        "asir-top.desktop"
     ]
     property bool edgeHot: false
     readonly property bool tucked: AsirTheme.edgeDock && !edgeHot

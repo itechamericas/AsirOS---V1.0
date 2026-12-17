@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=ASIR-TOP
+GenericName=System Monitor & Task Manager
+Comment=Graphical htop and Task Manager for AsirOS ADE (Processes, Performance, Startup, Users, Services)
+Exec=asir-top
+Icon=utilities-system-monitor
+Categories=System;Monitor;Qt;
+Keywords=htop;top;task manager;processes;cpu;memory;services;performance;
+StartupNotify=true
