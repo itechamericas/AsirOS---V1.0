@@ -8,8 +8,10 @@ import AsirOS 1.0
 Window {
     id: shellWindow
     visible: true
-    visibility: Window.FullScreen
-    flags: Qt.FramelessWindowHint | Qt.Window
+    visibility: Window.Maximized
+    flags: Qt.FramelessWindowHint | Qt.Window | Qt.WindowStaysOnBottomHint
+    x: 0
+    y: 0
     width: Screen.width > 0 ? Screen.width : 1280
     height: Screen.height > 0 ? Screen.height : 800
     title: "AsirOS 1.0 — Dawn"

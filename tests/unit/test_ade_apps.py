@@ -64,6 +64,29 @@ class AdeAppsTests(unittest.TestCase):
         self.assertIn("update-alternatives --set default.plymouth /usr/share/plymouth/themes/asiros/asiros.plymouth", build)
         self.assertIn('"splash"', read("installer/calamares/modules/grubcfg.conf"))
 
+    def test_ade_shell_stays_behind_application_windows(self) -> None:
+        shell = read("desktop/shell/qml/ShellRoot.qml")
+        self.assertNotIn("visibility: Window.FullScreen", shell)
+        self.assertIn("visibility: Window.Maximized", shell)
+        self.assertIn("Qt.WindowStaysOnBottomHint", shell)
+        title_match = re.search(r'title:\s*"([^"]+)"', shell)
+        self.assertIsNotNone(title_match)
+        shell_title = title_match.group(1)
+
+        rules = read("desktop/compositor/kwinrulesrc.asiros")
+        self.assertIn(f"title={shell_title}", rules)
+        self.assertIn("titlematch=1", rules)
+        self.assertIn("below=true", rules)
+        self.assertIn("belowrule=2", rules)
+        self.assertIn("fullscreen=false", rules)
+        self.assertIn("fullscreenrule=2", rules)
+
+        build = read("scripts/build-rootfs.sh")
+        self.assertIn(
+            'install -Dm0644 "${REPO_ROOT}/desktop/compositor/kwinrulesrc.asiros" "${ROOTFS}/etc/xdg/kwinrulesrc"',
+            build,
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

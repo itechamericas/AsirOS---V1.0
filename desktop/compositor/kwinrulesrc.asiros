@@ -1,0 +1,27 @@
+# AsirOS 1.0 — KWin Wayland Window Rules (Phase 4+ ADE)
+# Keeps the ADE desktop shell window behind normal application windows even when
+# clicked (e.g. dock/launcher clicks) and prevents active-fullscreen layer promotion.
+[General]
+count=1
+rules=asiros-ade-shell
+
+[asiros-ade-shell]
+Description=Keep AsirOS ADE shell behind application windows
+below=true
+belowrule=2
+fullscreen=false
+fullscreenrule=2
+maximizehoriz=true
+maximizehorizrule=2
+maximizevert=true
+maximizevertrule=2
+noborder=true
+noborderrule=2
+skippager=true
+skippagerrule=2
+skipswitcher=true
+skipswitcherrule=2
+skiptaskbar=true
+skiptaskbarrule=2
+title=AsirOS 1.0 — Dawn
+titlematch=1
