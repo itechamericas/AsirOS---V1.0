@@ -170,6 +170,11 @@ if [[ "${ASIROS_PROFILE}" == "desktop" ]]; then
     mapfile -t ADE_PKGS < <(read_pkg_list "${REPO_ROOT}/base/packages/desktop-ade.list")
     PKGS+=("${SEC_PKGS[@]}" "${ADE_PKGS[@]}")
 fi
+# Phase 3.5 graphical installer: live-only packages (purged from installed systems by the
+# installer's target-setup step) plus packages an installed system keeps (GRUB, LUKS, filesystems).
+mapfile -t INSTALLER_LIVE_PKGS < <(read_pkg_list "${REPO_ROOT}/base/packages/installer-live.list")
+mapfile -t INSTALLER_TARGET_PKGS < <(read_pkg_list "${REPO_ROOT}/base/packages/installer-target.list")
+PKGS+=("${INSTALLER_LIVE_PKGS[@]}" "${INSTALLER_TARGET_PKGS[@]}")
 
 log "Installing ${#PKGS[@]} packages inside chroot..."
 chroot "${ROOTFS}" /usr/bin/env DEBIAN_FRONTEND=noninteractive apt-get update
@@ -262,6 +267,32 @@ EOF
 # target. Masking it here leaves the package and its APT policy in place for installed systems.
 ln -sfn /dev/null "${ROOTFS}/etc/systemd/system/unattended-upgrades.service"
 
+# 6b. Graphical installer (Phase 3.5): Calamares configuration, session launcher, target-setup
+# script, and the firmware-specific GRUB packages the target-setup step installs offline.
+log "Installing AsirOS graphical installer (Calamares) configuration..."
+rm -rf "${ROOTFS}/etc/calamares"
+mkdir -p "${ROOTFS}/etc/calamares/modules" "${ROOTFS}/etc/calamares/branding/asiros"
+install -m0644 "${REPO_ROOT}/installer/calamares/settings.conf" "${ROOTFS}/etc/calamares/settings.conf"
+install -m0644 "${REPO_ROOT}/installer/calamares/modules/"*.conf "${ROOTFS}/etc/calamares/modules/"
+install -m0644 "${REPO_ROOT}/installer/calamares/branding/asiros/"* "${ROOTFS}/etc/calamares/branding/asiros/"
+install -Dm0755 "${REPO_ROOT}/installer/scripts/asiros-installer-session" "${ROOTFS}/usr/libexec/asiros-installer/session"
+install -Dm0755 "${REPO_ROOT}/installer/scripts/asiros-installer-target-setup" "${ROOTFS}/usr/libexec/asiros-installer/target-setup"
+install -Dm0644 "${REPO_ROOT}/services/systemd/asiros-installer.service" "${ROOTFS}/etc/systemd/system/asiros-installer.service"
+install -Dm0644 "${REPO_ROOT}/base/packages/installer-live.list" "${ROOTFS}/usr/share/asiros-installer/installer-live.list"
+# The removeuser module and the target-setup script both name the live account literally.
+grep -qx "username: ${ASIROS_LIVE_USER}" "${ROOTFS}/etc/calamares/modules/removeuser.conf" \
+    || die "installer/calamares/modules/removeuser.conf does not name ASIROS_LIVE_USER='${ASIROS_LIVE_USER}'."
+grep -qx "LIVE_USER=\"${ASIROS_LIVE_USER}\"" "${ROOTFS}/usr/libexec/asiros-installer/target-setup" \
+    || die "asiros-installer-target-setup does not name ASIROS_LIVE_USER='${ASIROS_LIVE_USER}'."
+BOOTLOADER_DEBS="${ROOTFS}/usr/share/asiros-installer/bootloader"
+rm -rf "${BOOTLOADER_DEBS}"
+mkdir -p "${BOOTLOADER_DEBS}"
+# apt-get download verifies each .deb against the signed archive metadata fetched above.
+chroot "${ROOTFS}" bash -c 'cd /usr/share/asiros-installer/bootloader && apt-get download grub-pc grub-efi-amd64'
+for pkg in grub-pc grub-efi-amd64; do
+    compgen -G "${BOOTLOADER_DEBS}/${pkg}_*.deb" >/dev/null || die "Failed to bundle ${pkg} for the installer."
+done
+
 # Apply systemd presets cleanly (fail hard if critical security services cannot be enabled)
 chroot "${ROOTFS}" systemctl preset-all
 chroot "${ROOTFS}" systemctl enable \
@@ -271,6 +302,7 @@ chroot "${ROOTFS}" systemctl enable \
     nftables.service \
     apparmor.service \
     asiros-firstboot.service \
+    asiros-installer.service \
     serial-getty@ttyS0.service
 
 # 7. Rebuild initramfs with live-boot & verify DPKG integrity

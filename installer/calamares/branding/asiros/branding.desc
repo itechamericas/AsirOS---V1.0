@@ -1,3 +1,4 @@
+# AsirOS 1.0 — Calamares branding (installed to /etc/calamares/branding/asiros/)
 ---
 componentName: asiros
 welcomeStyleCalamares: false
@@ -5,6 +6,8 @@ welcomeExpandingLogo: true
 windowExpanding: normal
 windowSize: 1024px,640px
 windowPlacement: center
+sidebar: widget
+navigation: widget
 
 strings:
   productName: AsirOS
@@ -18,13 +21,19 @@ strings:
   supportUrl: https://asiros.org/support
   knownIssuesUrl: https://github.com/itechamericas/AsirOS---V1.0/issues
 
+# Installed by the asir-branding package.
 images:
   productLogo: "/usr/share/pixmaps/asiros-logo-dark.svg"
   productIcon: "/usr/share/pixmaps/asiros-logo-dark.svg"
   productWelcome: "/usr/share/backgrounds/asiros/asir-night.svg"
 
+slideshow: "show.qml"
+slideshowAPI: 2
+
 style:
-  sidebarBackground: "#0B101B"
-  sidebarText: "#F1F5F9"
-  sidebarTextCurrent: "#FFFFFF"
-  sidebarBackgroundCurrent: "#1D63ED"
+  SidebarBackground: "#0B101B"
+  SidebarText: "#F1F5F9"
+  SidebarTextCurrent: "#FFFFFF"
+  SidebarBackgroundCurrent: "#1D63ED"
+
+# No log upload server: installation logs never leave the machine.
