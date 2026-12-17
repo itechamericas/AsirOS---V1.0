@@ -33,7 +33,14 @@ target_link_libraries(asiros_shell_native PRIVATE
     Qt6::Network
 )
 
+# Install the QML plugin together with the core library it links against. Both
+# resolve each other through $ORIGIN, so no ldconfig entry is needed.
 set(ASIROS_QML_INSTALL_DIR "${CMAKE_INSTALL_LIBDIR}/qt6/qml/AsirOS")
-install(DIRECTORY "${CMAKE_BINARY_DIR}/qml/AsirOS/"
-        DESTINATION "${ASIROS_QML_INSTALL_DIR}"
-        FILES_MATCHING PATTERN "*.so" PATTERN "qmldir" PATTERN "*.qmltypes")
+set_target_properties(asiros_shell_native asiros_shell_nativeplugin PROPERTIES
+    INSTALL_RPATH "\$ORIGIN"
+    BUILD_WITH_INSTALL_RPATH OFF)
+install(TARGETS asiros_shell_native asiros_shell_nativeplugin
+        LIBRARY DESTINATION "${ASIROS_QML_INSTALL_DIR}")
+install(FILES "${CMAKE_BINARY_DIR}/qml/AsirOS/qmldir"
+              "${CMAKE_BINARY_DIR}/qml/AsirOS/asiros_shell_native.qmltypes"
+        DESTINATION "${ASIROS_QML_INSTALL_DIR}")
