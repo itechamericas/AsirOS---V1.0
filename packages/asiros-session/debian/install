@@ -1,0 +1,5 @@
+files/usr/libexec/asiros-session usr/libexec/
+files/usr/libexec/asiros-shell usr/libexec/
+files/usr/libexec/asiros-system usr/libexec/
+files/usr/share/wayland-sessions/asiros-ade.desktop usr/share/wayland-sessions/
+files/etc/xdg/kwinrulesrc etc/xdg/

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Asir Monitor
+Comment=Live CPU, memory, disk, and graphics telemetry for AsirOS 1.0
+Exec=asir-monitor
+Icon=utilities-system-monitor
+Categories=System;Monitor;Qt;
+StartupNotify=true

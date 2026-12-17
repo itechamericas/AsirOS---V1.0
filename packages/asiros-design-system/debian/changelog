@@ -1,0 +1,5 @@
+asiros-design-system (1.0.0~alpha1) dawn; urgency=medium
+
+  * Modular ADE AsirDesign QML design-system package (Milestone 7).
+
+ -- AsirOS Release Engineering <release@asiros.org>  Thu, 17 Dec 2026 10:50:00 -0800

@@ -1,0 +1,32 @@
+Source: asiros-desktop
+Section: metapackages
+Priority: optional
+Maintainer: AsirOS Release Engineering <release@asiros.org>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.6.2
+Homepage: https://asiros.org/
+
+Package: asiros-desktop
+Architecture: amd64
+Depends: ${misc:Depends},
+         asir-base,
+         asir-branding,
+         asiros-design-system,
+         asiros-session,
+         asiros-shell,
+         kwin-wayland,
+         xwayland,
+         sddm,
+         pipewire,
+         pipewire-pulse,
+         wireplumber,
+         mesa-vulkan-drivers,
+         xdg-desktop-portal,
+         xdg-desktop-portal-kde,
+         flatpak,
+         upower,
+         power-profiles-daemon
+Description: AsirOS 1.0 Asir Desktop Environment (ADE) complete desktop metapackage
+ Installs the complete Asir Desktop Environment (ADE) on Ubuntu 26.04 LTS:
+ Dawn shell, Asir Design System, KWin Wayland session, SDDM, PipeWire audio,
+ XDG portals, and Flatpak support.

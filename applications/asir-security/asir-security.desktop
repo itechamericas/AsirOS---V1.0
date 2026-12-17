@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Asir Security Center
+Comment=Live nftables firewall, AppArmor, sysctl hardening, and Wayland status
+Exec=asir-security
+Icon=security-high
+Categories=System;Security;Settings;Qt;
+StartupNotify=true

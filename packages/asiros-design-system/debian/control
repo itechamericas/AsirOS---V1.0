@@ -1,0 +1,18 @@
+Source: asiros-design-system
+Section: x11
+Priority: optional
+Maintainer: AsirOS Release Engineering <release@asiros.org>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.6.2
+Homepage: https://asiros.org/
+
+Package: asiros-design-system
+Architecture: all
+Depends: ${misc:Depends},
+         qml6-module-qtquick,
+         qml6-module-qtquick-controls,
+         qml6-module-qtquick-layouts
+Description: AsirOS 1.0 Asir Design System (Qt 6 / QML module)
+ Shared design tokens, typography, glassmorphism surfaces, and accessible
+ Qt 6 / QML UI components for the Asir Desktop Environment (ADE) and native
+ AsirOS applications.
