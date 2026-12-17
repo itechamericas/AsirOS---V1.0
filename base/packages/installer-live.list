@@ -10,6 +10,9 @@ cage
 qtwayland5
 # QtQuick runtime for the branding slideshow (show.qml); calamares does not depend on it
 qml-module-qtquick2
+# Calamares 3.3.14 on resolute is a Qt 6 build: Wayland platform plugin and QtQuick runtime.
+qt6-wayland
+qml6-module-qtquick
 
 # Rendering: Mesa (llvmpipe software fallback for VMs and unknown GPUs)
 libgl1-mesa-dri

@@ -43,7 +43,6 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
 RUNTIME_SCRIPT = HERE / "guest-runtime-checks.sh"
 INSTALL_SCRIPT = HERE / "guest-install-checks.sh"
-LIVE_ONLY_LIST = REPO / "base" / "packages" / "installer-live.list"
 
 INSTALL_CMDLINE = (
     "boot=live components console=tty0 console=ttyS0,115200n8 "
@@ -98,12 +97,9 @@ def make_password() -> str:
 
 
 def live_only_packages() -> list[str]:
-    pkgs = []
-    for line in LIVE_ONLY_LIST.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if line and not line.startswith("#"):
-            pkgs.append(line)
-    return pkgs
+    # Only the installer apps are purged outright; the rest of installer-live.list is marked
+    # automatically installed and stays when the installed profile needs it (Mesa on the desktop).
+    return ["calamares", "cage"]
 
 
 class QMP:

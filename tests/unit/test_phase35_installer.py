@@ -138,6 +138,10 @@ class InstallerIntegrationTests(unittest.TestCase):
             "/etc/sudoers.d/90-asiros-live",
             "getty@tty1.service.d/autologin.conf",
             "serial-getty@ttyS0.service.d/autologin.conf",
+            "/etc/sddm.conf.d/20-asiros-live-autologin.conf",
+            "sddm.service.d/10-asiros-installer-mode.conf",
+            "SDDM autologin still configured",
+            "/etc/polkit-1/rules.d/49-asiros-live-packagekit.rules",
             "asiros-installer.service",
             "live-boot",
             "passwd -l root",
@@ -162,6 +166,13 @@ class InstallerIntegrationTests(unittest.TestCase):
         self.assertIn("ConditionKernelCommandLine=asiros.installer=1", unit)
         self.assertIn("ConditionPathIsDirectory=/run/live/medium", unit)
 
+    def test_sddm_stays_off_in_installer_mode(self) -> None:
+        # Desktop image: SDDM would autologin the live user next to the installer kiosk.
+        dropin = (REPO_ROOT / "installer/systemd/sddm-installer-mode.conf").read_text(encoding="utf-8")
+        self.assertIn("ConditionKernelCommandLine=!asiros.installer=1", dropin)
+        build = (REPO_ROOT / "scripts/build-rootfs.sh").read_text(encoding="utf-8")
+        self.assertIn("sddm.service.d/10-asiros-installer-mode.conf", build)
+
     def test_rootfs_build_wires_installer(self) -> None:
         build = (REPO_ROOT / "scripts/build-rootfs.sh").read_text(encoding="utf-8")
         for needle in ("installer-live.list", "installer-target.list", "asiros-installer.service",
@@ -178,6 +189,13 @@ class InstallerIntegrationTests(unittest.TestCase):
         self.assertFalse(live & pkgs("minimal.list"), "minimal.list packages must survive on installed systems")
         self.assertIn("calamares", live)
         self.assertTrue({"grub-pc-bin", "grub-efi-amd64-bin", "cryptsetup-initramfs"} <= target)
+
+    def test_target_setup_never_purges_shared_libraries(self) -> None:
+        # Purging e.g. libgl1-mesa-dri would cascade into removing the desktop that depends on it.
+        text = TARGET_SETUP.read_text(encoding="utf-8")
+        self.assertIn('apt-mark auto "${auto[@]}"', text)
+        self.assertIn("for pkg in calamares cage live-boot live-boot-initramfs-tools; do", text)
+        self.assertNotIn('apt-get purge -y "${auto[@]}"', text)
 
 
 if __name__ == "__main__":

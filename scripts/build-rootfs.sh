@@ -174,6 +174,9 @@ fi
 # installer's target-setup step) plus packages an installed system keeps (GRUB, LUKS, filesystems).
 mapfile -t INSTALLER_LIVE_PKGS < <(read_pkg_list "${REPO_ROOT}/base/packages/installer-live.list")
 mapfile -t INSTALLER_TARGET_PKGS < <(read_pkg_list "${REPO_ROOT}/base/packages/installer-target.list")
+# Packages that only the installer asked for: the profile's own lists keep theirs on installed systems.
+mapfile -t INSTALLER_ONLY_PKGS < <(comm -23 <(printf '%s\n' "${INSTALLER_LIVE_PKGS[@]}" | sort -u) \
+    <(printf '%s\n' "${PKGS[@]}" "${INSTALLER_TARGET_PKGS[@]}" | sort -u))
 PKGS+=("${INSTALLER_LIVE_PKGS[@]}" "${INSTALLER_TARGET_PKGS[@]}")
 
 log "Installing ${#PKGS[@]} packages inside chroot..."
@@ -229,6 +232,7 @@ chroot "${ROOTFS}" bash -c '
 # Root password is locked; ephemeral live user autologins on local TTY1 only.
 # Serial autologin is gated strictly on kernel cmdline 'asiros.serial_autologin=1' (QEMU test entry only).
 log "Configuring passwordless local live console session (root locked, SSH disabled)..."
+# shellcheck disable=SC2016  # the script expands its own "$1" inside the chroot
 chroot "${ROOTFS}" bash -c '
     set -euo pipefail
     live_user="$1"
@@ -278,7 +282,11 @@ install -m0644 "${REPO_ROOT}/installer/calamares/branding/asiros/"* "${ROOTFS}/e
 install -Dm0755 "${REPO_ROOT}/installer/scripts/asiros-installer-session" "${ROOTFS}/usr/libexec/asiros-installer/session"
 install -Dm0755 "${REPO_ROOT}/installer/scripts/asiros-installer-target-setup" "${ROOTFS}/usr/libexec/asiros-installer/target-setup"
 install -Dm0644 "${REPO_ROOT}/services/systemd/asiros-installer.service" "${ROOTFS}/etc/systemd/system/asiros-installer.service"
-install -Dm0644 "${REPO_ROOT}/base/packages/installer-live.list" "${ROOTFS}/usr/share/asiros-installer/installer-live.list"
+install -Dm0644 "${REPO_ROOT}/installer/systemd/sddm-installer-mode.conf" \
+    "${ROOTFS}/etc/systemd/system/sddm.service.d/10-asiros-installer-mode.conf"
+# target-setup marks these automatically installed, so autoremove drops only those nothing still needs.
+mkdir -p "${ROOTFS}/usr/share/asiros-installer"
+printf '%s\n' "${INSTALLER_ONLY_PKGS[@]}" > "${ROOTFS}/usr/share/asiros-installer/installer-live.list"
 # The removeuser module and the target-setup script both name the live account literally.
 grep -qx "username: ${ASIROS_LIVE_USER}" "${ROOTFS}/etc/calamares/modules/removeuser.conf" \
     || die "installer/calamares/modules/removeuser.conf does not name ASIROS_LIVE_USER='${ASIROS_LIVE_USER}'."
@@ -312,10 +320,46 @@ if [[ "${ASIROS_PROFILE}" == "desktop" ]]; then
     install -Dm0755 "${REPO_ROOT}/desktop/session/asiros-shell" "${ROOTFS}/usr/libexec/asiros-shell"
     install -Dm0644 "${REPO_ROOT}/desktop/session/asiros-ade.desktop" "${ROOTFS}/usr/share/wayland-sessions/asiros-ade.desktop"
     install -Dm0644 "${REPO_ROOT}/desktop/shell/qml/ShellRoot.qml" "${ROOTFS}/usr/share/asiros/ade/ShellRoot.qml"
+    install -Dm0644 "${REPO_ROOT}/desktop/shell/qml/AsirAppGrid.qml" "${ROOTFS}/usr/share/asiros/ade/AsirAppGrid.qml"
+    # Application launching for the QML shell: asiros-launch: URLs -> /usr/libexec/asiros-launch.
+    install -Dm0755 "${REPO_ROOT}/desktop/session/asiros-launch" "${ROOTFS}/usr/libexec/asiros-launch"
+    install -Dm0644 "${REPO_ROOT}/desktop/session/asiros-launch.desktop" "${ROOTFS}/usr/share/applications/asiros-launch.desktop"
+    # System bridge: the shell reads real state from Ubuntu's CLI tools and changes it through
+    # allow-listed asiros-system: URLs -> /usr/libexec/asiros-system.
+    install -Dm0755 "${REPO_ROOT}/desktop/session/asiros-system" "${ROOTFS}/usr/libexec/asiros-system"
+    install -Dm0644 "${REPO_ROOT}/desktop/session/asiros-system.desktop" "${ROOTFS}/usr/share/applications/asiros-system.desktop"
+    install -Dm0644 "${REPO_ROOT}/desktop/shell/qml/AsirSystem.qml" "${ROOTFS}/usr/share/asiros/ade/AsirSystem.qml"
+    install -Dm0644 "${REPO_ROOT}/desktop/session/ade-mimeapps.list" "${ROOTFS}/etc/xdg/ade-mimeapps.list"
+    chroot "${ROOTFS}" update-desktop-database -q /usr/share/applications
+    # Live ISO only: the live user (locked password) may install apps; target-setup removes this.
+    install -Dm0644 "${REPO_ROOT}/security/polkit/49-asiros-live-packagekit.rules" \
+        "${ROOTFS}/etc/polkit-1/rules.d/49-asiros-live-packagekit.rules"
+    grep -q "subject.user === \"${ASIROS_LIVE_USER}\"" "${ROOTFS}/etc/polkit-1/rules.d/49-asiros-live-packagekit.rules" \
+        || die "security/polkit/49-asiros-live-packagekit.rules does not name ASIROS_LIVE_USER='${ASIROS_LIVE_USER}'."
+    # Boot splash: the AsirOS logo (watermark.png) with the stock spinner and dialog images.
+    log "Installing the AsirOS boot splash (Plymouth)..."
+    command -v rsvg-convert >/dev/null 2>&1 || die "rsvg-convert not found (install librsvg2-bin; see scripts/setup-dev-env.sh)."
+    PLY_THEME="${ROOTFS}/usr/share/plymouth/themes/asiros"
+    PLY_SPINNER="${ROOTFS}/usr/share/plymouth/themes/spinner"
+    [[ -f "${PLY_THEME}/asiros.plymouth" ]] || die "asir-branding did not install the AsirOS Plymouth theme."
+    rsvg-convert -w 160 -h 160 -o "${PLY_THEME}/watermark.png" "${REPO_ROOT}/branding/logos/asiros-logo-dark.svg"
+    cp "${PLY_SPINNER}"/throbber-*.png "${PLY_THEME}/"
+    for img in bullet entry lock capslock keyboard keymap-render; do
+        if [[ -f "${PLY_SPINNER}/${img}.png" ]]; then
+            cp "${PLY_SPINNER}/${img}.png" "${PLY_THEME}/"
+        fi
+    done
+    chroot "${ROOTFS}" update-alternatives --install /usr/share/plymouth/themes/default.plymouth default.plymouth \
+        /usr/share/plymouth/themes/asiros/asiros.plymouth 200
+    chroot "${ROOTFS}" update-alternatives --set default.plymouth /usr/share/plymouth/themes/asiros/asiros.plymouth
+    if [[ -x "${ROOTFS}/usr/sbin/plymouth-set-default-theme" ]]; then
+        chroot "${ROOTFS}" plymouth-set-default-theme asiros
+    fi
     install -Dm0644 "${REPO_ROOT}/desktop/compositor/kwinrc.asiros" "${ROOTFS}/etc/xdg/kwinrc"
     mkdir -p "${ROOTFS}/usr/share/asiros/qml/AsirDesign"
     cp -a "${REPO_ROOT}/desktop/design-system/qml/AsirDesign/." "${ROOTFS}/usr/share/asiros/qml/AsirDesign/"
     install -Dm0644 "${REPO_ROOT}/desktop/sddm/10-asiros.conf" "${ROOTFS}/etc/sddm.conf.d/10-asiros.conf"
+    install -Dm0644 "${REPO_ROOT}/desktop/sddm/20-asiros-live-autologin.conf" "${ROOTFS}/etc/sddm.conf.d/20-asiros-live-autologin.conf"
     mkdir -p "${ROOTFS}/usr/share/sddm/themes/asiros"
     cp -a "${REPO_ROOT}/desktop/sddm/theme/." "${ROOTFS}/usr/share/sddm/themes/asiros/"
     # SDDM owns the first virtual terminal; the live tty1 autologin would block the login screen.
@@ -331,6 +375,7 @@ chroot "${ROOTFS}" update-initramfs -u -k all
 chroot "${ROOTFS}" dpkg --audit
 
 # Record complete package manifest for SBOM & reproducibility
+# shellcheck disable=SC2016  # ${Package} etc. are dpkg-query format fields, not shell variables
 chroot "${ROOTFS}" dpkg-query -W -f='${Package}\t${Version}\t${Architecture}\n' | sort > "${OUT_DIR}/AsirOS-${ASIROS_VERSION}-${ASIROS_ARCH}.manifest"
 
 # Clean APT caches, restore systemd-resolved stub symlink, and mark machine-id uninitialized for firstboot

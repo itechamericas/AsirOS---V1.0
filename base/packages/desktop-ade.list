@@ -43,9 +43,35 @@ fonts-noto-color-emoji
 fonts-jetbrains-mono
 fonts-vazirmatn
 
+# Default desktop applications (dock/launcher: Terminal, Files)
+konsole
+dolphin
+
 # Power, hardware & boot splash
 upower
 power-profiles-daemon
 bluez
 plymouth
 plymouth-themes
+
+# Terminal and App Store (Phase 4). Discover installs from the Ubuntu archive through PackageKit
+# (the same apt sources as the command line) and from Flatpak remotes; Flathub is opt-in
+# (docs/PACKAGE_COMPATIBILITY.md). Snap stays optional: not installed by default.
+plasma-discover
+plasma-discover-backend-flatpak
+packagekit
+# Password prompts for the App Store; started by asiros-shell (ADE does not run XDG autostart).
+polkit-kde-agent-1
+# ADE launcher: asiros-launch starts apps with "gio launch"; the All Applications grid needs
+# FolderListModel and renders SVG app icons.
+libglib2.0-bin
+desktop-file-utils
+qml6-module-qt-labs-folderlistmodel
+qt6-svg-plugins
+# Boot splash: the two-step module draws text (LUKS passphrase prompt) through the label plugin.
+plymouth-label
+plymouth-theme-spinner
+
+# ADE system bridge (/usr/libexec/asiros-system): reads and changes the real system through
+# Ubuntu's CLI tools; wpctl comes from wireplumber and nmcli from network-manager.
+python3

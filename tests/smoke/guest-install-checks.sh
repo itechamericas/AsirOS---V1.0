@@ -62,11 +62,16 @@ for f in /etc/systemd/system/getty@tty1.service.d/autologin.conf \
          /etc/systemd/system/serial-getty@ttyS0.service.d/autologin.conf; do
     [[ -e "${f}" ]] && autologin="${f}"
 done
+# Desktop image: SDDM must not autologin anyone ([Autologin] User=).
+sddm_autologin="$(grep -Els '^[[:space:]]*User[[:space:]]*=[[:space:]]*[^[:space:]]' /etc/sddm.conf /etc/sddm.conf.d/*.conf 2>/dev/null | head -n 1 || true)"
+[[ -n "${sddm_autologin}" ]] && autologin="${sddm_autologin}"
 if [[ -z "${autologin}" ]]; then pass no-autologin; else fail no-autologin "${autologin}"; fi
 
 leftover=""
 for p in /etc/calamares /usr/share/asiros-installer /usr/libexec/asiros-installer \
-         /etc/systemd/system/asiros-installer.service; do
+         /etc/systemd/system/asiros-installer.service \
+         /etc/systemd/system/sddm.service.d/10-asiros-installer-mode.conf \
+         /etc/polkit-1/rules.d/49-asiros-live-packagekit.rules; do
     [[ -e "${p}" ]] && leftover="${p}"
 done
 if [[ -z "${leftover}" ]]; then pass installer-files-removed; else fail installer-files-removed "${leftover}"; fi

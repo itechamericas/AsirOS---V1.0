@@ -49,7 +49,7 @@ AbstractButton {
     contentItem: Text {
         id: labelItem
         text: control.text
-        font.families: AsirTheme.fontFamilies
+        font.family: AsirTheme.fontFamily
         font.pixelSize: AsirTheme.fontBody
         font.weight: control.primary ? Font.DemiBold : Font.Medium
         color: control.primary ? AsirTheme.textOnAccent : AsirTheme.textPrimary
