@@ -374,6 +374,7 @@ if [[ "${ASIROS_PROFILE}" == "desktop" ]]; then
     rm -rf "${ROOTFS}/tmp/asiros-shell-native"
     mkdir -p "${ROOTFS}/tmp/asiros-shell-native"
     cp -a "${REPO_ROOT}/desktop/shell/native/." "${ROOTFS}/tmp/asiros-shell-native/"
+    # shellcheck disable=SC2016  # "$(nproc)" must expand inside the chroot, not on the build host
     chroot "${ROOTFS}" bash -c '
         set -euo pipefail
         cmake -S /tmp/asiros-shell-native -B /tmp/asiros-shell-native/build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
