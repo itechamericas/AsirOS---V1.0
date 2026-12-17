@@ -1,0 +1,510 @@
+// AsirOS 1.0 — Settings: appearance, network, sound, power, security, about.
+// An ordinary window. Values are live (SystemStatus and the asiros-system bridge); changes go
+// through the same allow-listed bridge actions as the control center.
+import QtQuick
+import QtQuick.Window
+import QtQuick.Controls
+import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
+import AsirDesign 1.0
+
+Window {
+    id: win
+    required property var shell
+    readonly property var ubuntu: shell.ubuntu
+    readonly property var sys: shell.sys
+
+    transientParent: null
+    visible: shell.settingsOpen
+    width: 940
+    height: 620
+    minimumWidth: 760
+    minimumHeight: 480
+    title: "Settings"
+    color: AsirTheme.canvas
+
+    onClosing: function (close) {
+        close.accepted = false;
+        win.shell.settingsOpen = false;
+    }
+
+    readonly property var pages: [
+        { id: "appearance", label: "Appearance", icon: "preferences-desktop-theme-global" },
+        { id: "desktop",    label: "Desktop",    icon: "preferences-desktop" },
+        { id: "network",    label: "Network",    icon: "preferences-system-network" },
+        { id: "sound",      label: "Sound",      icon: "preferences-desktop-sound" },
+        { id: "power",      label: "Power",      icon: "preferences-system-power-management" },
+        { id: "security",   label: "Security",   icon: "preferences-security" },
+        { id: "about",      label: "About",      icon: "help-about" }
+    ]
+
+    // ---- Building blocks -------------------------------------------------------------
+    component SectionTitle: Text {
+        font.family: AsirTheme.fontFamily
+        font.pixelSize: 12
+        font.weight: Font.DemiBold
+        color: AsirTheme.textMuted
+        Layout.topMargin: 6
+    }
+    component Card: Rectangle {
+        default property alias content: cardCol.data
+        Layout.fillWidth: true
+        Layout.preferredHeight: cardCol.implicitHeight + 8
+        radius: 14
+        color: AsirTheme.surface
+        border.width: 1
+        border.color: AsirTheme.borderSubtle
+        ColumnLayout {
+            id: cardCol
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.margins: 4
+            spacing: 0
+        }
+    }
+    component Row_: Item {
+        id: r
+        property string label: ""
+        property string detail: ""
+        default property alias trailing: trail.data
+        Layout.fillWidth: true
+        Layout.preferredHeight: Math.max(52, textCol.implicitHeight + 20)
+        ColumnLayout {
+            id: textCol
+            anchors.left: parent.left
+            anchors.leftMargin: 14
+            anchors.right: trail.left
+            anchors.rightMargin: 12
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 2
+            Text {
+                Layout.fillWidth: true
+                text: r.label
+                elide: Text.ElideRight
+                font.family: AsirTheme.fontFamily
+                font.pixelSize: 13
+                font.weight: Font.Medium
+                color: AsirTheme.textPrimary
+            }
+            Text {
+                Layout.fillWidth: true
+                visible: text !== ""
+                text: r.detail
+                wrapMode: Text.WordWrap
+                font.family: AsirTheme.fontFamily
+                font.pixelSize: 11
+                color: AsirTheme.textMuted
+            }
+        }
+        Row {
+            id: trail
+            anchors.right: parent.right
+            anchors.rightMargin: 14
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 8
+        }
+    }
+    component Divider: Rectangle {
+        Layout.fillWidth: true
+        Layout.leftMargin: 14
+        Layout.preferredHeight: 1
+        color: AsirTheme.borderSubtle
+    }
+    component Value: Text {
+        font.family: AsirTheme.fontFamily
+        font.pixelSize: 13
+        color: AsirTheme.textSecondary
+    }
+    component StatusPill: Rectangle {
+        property bool ok: true
+        property string text: ""
+        width: pillText.implicitWidth + 22
+        height: 24
+        radius: 12
+        color: Qt.rgba((ok ? AsirTheme.success : AsirTheme.warning).r, (ok ? AsirTheme.success : AsirTheme.warning).g,
+                       (ok ? AsirTheme.success : AsirTheme.warning).b, 0.16)
+        Text {
+            id: pillText
+            anchors.centerIn: parent
+            text: parent.text
+            font.family: AsirTheme.fontFamily
+            font.pixelSize: 11
+            font.weight: Font.DemiBold
+            color: parent.ok ? AsirTheme.success : AsirTheme.warning
+        }
+    }
+
+    // ---- Layout ----------------------------------------------------------------------
+    RowLayout {
+        anchors.fill: parent
+        spacing: 0
+
+        // Sidebar
+        Rectangle {
+            Layout.fillHeight: true
+            Layout.preferredWidth: 230
+            color: AsirTheme.darkMode ? "#0C1322" : "#E4ECF7"
+
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 12
+                spacing: 4
+
+                RowLayout {
+                    Layout.margins: 8
+                    Layout.bottomMargin: 14
+                    spacing: 10
+                    Image {
+                        Layout.preferredWidth: 28
+                        Layout.preferredHeight: 28
+                        sourceSize: Qt.size(56, 56)
+                        source: AsirTheme.darkMode ? "file:///usr/share/asiros/branding/asiros-logo-dark.svg"
+                                                   : "file:///usr/share/asiros/branding/asiros-logo-light.svg"
+                    }
+                    Text {
+                        text: "Settings"
+                        font.family: AsirTheme.fontFamily
+                        font.pixelSize: 17
+                        font.weight: Font.DemiBold
+                        color: AsirTheme.textPrimary
+                    }
+                }
+
+                Repeater {
+                    model: win.pages
+                    delegate: Rectangle {
+                        required property var modelData
+                        readonly property bool selected: win.shell.settingsPage === modelData.id
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 38
+                        radius: 10
+                        color: selected ? AsirTheme.accentSoft : navArea.containsMouse ? AsirTheme.surfaceHover : "transparent"
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 10
+                            spacing: 10
+                            Kirigami.Icon {
+                                Layout.preferredWidth: 20
+                                Layout.preferredHeight: 20
+                                source: modelData.icon
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                text: modelData.label
+                                font.family: AsirTheme.fontFamily
+                                font.pixelSize: 13
+                                font.weight: parent.parent.selected ? Font.DemiBold : Font.Normal
+                                color: AsirTheme.textPrimary
+                            }
+                        }
+                        MouseArea {
+                            id: navArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: win.shell.settingsPage = modelData.id
+                        }
+                    }
+                }
+                Item { Layout.fillHeight: true }
+            }
+        }
+
+        // Page
+        ScrollView {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            contentWidth: availableWidth
+            clip: true
+
+            ColumnLayout {
+                width: parent.width
+                spacing: 12
+
+                Item { Layout.preferredHeight: 14 }
+
+                Text {
+                    Layout.leftMargin: 28
+                    text: (win.pages.filter(function (p) { return p.id === win.shell.settingsPage; })[0] || win.pages[0]).label
+                    font.family: AsirTheme.fontFamily
+                    font.pixelSize: 24
+                    font.weight: Font.DemiBold
+                    color: AsirTheme.textPrimary
+                }
+
+                Loader {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: 28
+                    Layout.rightMargin: 28
+                    sourceComponent: ({
+                        appearance: appearancePage, desktop: desktopPage, network: networkPage,
+                        sound: soundPage, power: powerPage, security: securityPage, about: aboutPage
+                    })[win.shell.settingsPage] || appearancePage
+                }
+
+                Item { Layout.preferredHeight: 24 }
+            }
+        }
+    }
+
+    // ---- Pages -----------------------------------------------------------------------
+    Component {
+        id: appearancePage
+        ColumnLayout {
+            spacing: 10
+            SectionTitle { text: "Style" }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 14
+                Repeater {
+                    model: [ { dark: false, label: "Light" }, { dark: true, label: "Dark" } ]
+                    delegate: ColumnLayout {
+                        required property var modelData
+                        spacing: 6
+                        Rectangle {
+                            Layout.preferredWidth: 190
+                            Layout.preferredHeight: 118
+                            radius: 14
+                            clip: true
+                            border.width: AsirTheme.darkMode === modelData.dark ? 3 : 1
+                            border.color: AsirTheme.darkMode === modelData.dark ? AsirTheme.accent : AsirTheme.border
+                            gradient: Gradient {
+                                GradientStop { position: 0; color: modelData.dark ? "#0B1328" : "#DCEBFF" }
+                                GradientStop { position: 1; color: modelData.dark ? "#2A1B4D" : "#F3E8FF" }
+                            }
+                            Rectangle { x: 10; y: 8; width: parent.width - 20; height: 10; radius: 5; color: modelData.dark ? "#33FFFFFF" : "#B3FFFFFF" }
+                            Rectangle { x: 30; y: 30; width: 100; height: 62; radius: 8; color: modelData.dark ? "#1B2538" : "#FFFFFF" }
+                            Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: parent.height - 20; width: 70; height: 12; radius: 6; color: modelData.dark ? "#33FFFFFF" : "#B3FFFFFF" }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: AsirTheme.darkMode = modelData.dark }
+                        }
+                        Text {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: modelData.label
+                            font.family: AsirTheme.fontFamily
+                            font.pixelSize: 12
+                            color: AsirTheme.textSecondary
+                        }
+                    }
+                }
+            }
+            SectionTitle { text: "Accent color" }
+            Row {
+                spacing: 12
+                Repeater {
+                    model: [
+                        { key: "sapphire", hex: "#4C8DFF" }, { key: "emerald", hex: "#10B981" },
+                        { key: "amethyst", hex: "#8B5CF6" }, { key: "amber", hex: "#F59E0B" },
+                        { key: "crimson", hex: "#F43F5E" }, { key: "graphite", hex: "#64748B" }
+                    ]
+                    delegate: Rectangle {
+                        required property var modelData
+                        width: 34; height: 34; radius: 17
+                        color: modelData.hex
+                        border.width: AsirTheme.accentKey === modelData.key ? 3 : 0
+                        border.color: AsirTheme.textPrimary
+                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: AsirTheme.accentKey = modelData.key }
+                    }
+                }
+            }
+            SectionTitle { text: "Effects" }
+            Card {
+                Row_ {
+                    label: "Frosted glass"
+                    detail: "Blur what is behind the top bar, dock and pop-ups (KWin)."
+                    Switch { checked: AsirTheme.blurEnabled; onToggled: AsirTheme.blurEnabled = checked }
+                }
+                Divider {}
+                Row_ {
+                    label: "Night light"
+                    detail: "Warm tint over the whole screen to reduce blue light."
+                    Switch { checked: AsirTheme.nightLight; onToggled: AsirTheme.nightLight = checked }
+                }
+                Divider {}
+                Row_ {
+                    label: "Right-to-left layout"
+                    detail: "Mirror the shell for Persian and Arabic."
+                    Switch { checked: AsirTheme.isRtl; onToggled: AsirTheme.activeLocale = checked ? "fa_IR" : "en_US" }
+                }
+            }
+        }
+    }
+
+    Component {
+        id: desktopPage
+        ColumnLayout {
+            spacing: 10
+            SectionTitle { text: "Desktop" }
+            Card {
+                Row_ {
+                    label: "Desktop widgets"
+                    detail: "Clock and system overview on the desktop."
+                    Switch { checked: win.shell.showWidgets; onToggled: win.shell.showWidgets = checked }
+                }
+                Divider {}
+                Row_ {
+                    label: "Workspaces"
+                    detail: "Switch with the dots in the top bar, Meta+W shows every window."
+                    Value { text: win.ubuntu.desktops + " virtual desktops" }
+                }
+                Divider {}
+                Row_ {
+                    label: "Welcome tour"
+                    detail: "Show the first-login welcome again."
+                    Button { text: "Show"; onClicked: win.shell.welcomeOpen = true }
+                }
+            }
+        }
+    }
+
+    Component {
+        id: networkPage
+        ColumnLayout {
+            spacing: 10
+            SectionTitle { text: "Connection" }
+            Card {
+                Row_ {
+                    label: win.ubuntu.net.connection || "Not connected"
+                    detail: "NetworkManager · " + (win.ubuntu.net.type || "—")
+                    StatusPill { ok: win.ubuntu.net.state === "connected"; text: win.ubuntu.net.state || "unknown" }
+                }
+                Divider {}
+                Row_ { label: "IP address"; Value { text: win.sys.ipAddress || "—" } }
+                Divider {}
+                Row_ {
+                    label: "Wi-Fi"
+                    detail: "Turns the wireless radio on or off (nmcli radio wifi)."
+                    Switch { checked: win.ubuntu.net.wifi === true; onToggled: win.ubuntu.setWifi(checked) }
+                }
+            }
+        }
+    }
+
+    Component {
+        id: soundPage
+        ColumnLayout {
+            spacing: 10
+            SectionTitle { text: "Output" }
+            Card {
+                Row_ {
+                    label: "Volume"
+                    detail: win.ubuntu.audio.ok ? "Default PipeWire output" : "No audio output found"
+                    Slider {
+                        id: vol
+                        width: 260
+                        enabled: win.ubuntu.audio.ok === true
+                        from: 0; to: 1
+                        onMoved: win.ubuntu.setVolume(value)
+                        Binding on value { value: win.ubuntu.volume; when: !vol.pressed }
+                    }
+                    Value { width: 40; text: Math.round(vol.value * 100) + "%" }
+                }
+                Divider {}
+                Row_ {
+                    label: "Mute"
+                    Switch { checked: win.ubuntu.muted; enabled: win.ubuntu.audio.ok === true; onToggled: win.ubuntu.toggleMute() }
+                }
+            }
+        }
+    }
+
+    Component {
+        id: powerPage
+        ColumnLayout {
+            spacing: 10
+            SectionTitle { text: "Power mode" }
+            Row {
+                spacing: 10
+                Repeater {
+                    model: [ { id: "power-saver", label: "Power Saver" }, { id: "balanced", label: "Balanced" },
+                             { id: "performance", label: "Performance" } ]
+                    delegate: Button {
+                        required property var modelData
+                        text: modelData.label
+                        checkable: true
+                        checked: win.ubuntu.powerProfile === modelData.id
+                        enabled: win.ubuntu.powerProfile !== "unknown"
+                        onClicked: win.ubuntu.setPowerProfile(modelData.id)
+                    }
+                }
+            }
+            SectionTitle { text: "Battery" }
+            Card {
+                Row_ {
+                    label: win.ubuntu.battery.present ? win.ubuntu.battery.pct + "%" : "No battery"
+                    detail: win.ubuntu.battery.present ? win.ubuntu.battery.status : "This computer runs on mains power."
+                }
+            }
+            SectionTitle { text: "Session" }
+            RowLayout { AsirSessionButtons { shell: win.shell } }
+        }
+    }
+
+    Component {
+        id: securityPage
+        ColumnLayout {
+            spacing: 10
+            SectionTitle { text: "Protection" }
+            Card {
+                Row_ {
+                    label: "Firewall"
+                    detail: "nftables, default-deny inbound."
+                    StatusPill { ok: win.ubuntu.security.firewall === true; text: win.ubuntu.security.firewall ? "Active" : "Inactive" }
+                }
+                Divider {}
+                Row_ {
+                    label: "AppArmor"
+                    detail: "Mandatory access control for applications."
+                    StatusPill { ok: win.ubuntu.security.apparmor === true; text: win.ubuntu.security.apparmor ? "Enforcing" : "Off" }
+                }
+                Divider {}
+                Row_ {
+                    label: "Kernel hardening"
+                    detail: "AsirOS sysctl profile (kptr_restrict, dmesg_restrict, ...)."
+                    StatusPill { ok: win.ubuntu.security.hardening === true; text: win.ubuntu.security.hardening ? "Applied" : "Not applied" }
+                }
+                Divider {}
+                Row_ {
+                    label: "Display session"
+                    detail: "Wayland isolates applications from each other's input and screen."
+                    StatusPill { ok: win.ubuntu.security.wayland === true; text: win.sys.sessionType || "—" }
+                }
+            }
+        }
+    }
+
+    Component {
+        id: aboutPage
+        ColumnLayout {
+            spacing: 14
+            RowLayout {
+                spacing: 18
+                Image {
+                    Layout.preferredWidth: 72
+                    Layout.preferredHeight: 72
+                    sourceSize: Qt.size(144, 144)
+                    source: AsirTheme.darkMode ? "file:///usr/share/asiros/branding/asiros-logo-dark.svg"
+                                               : "file:///usr/share/asiros/branding/asiros-logo-light.svg"
+                }
+                ColumnLayout {
+                    spacing: 2
+                    Text { text: win.sys.osName; font.family: AsirTheme.fontFamily; font.pixelSize: 22; font.weight: Font.DemiBold; color: AsirTheme.textPrimary }
+                    Text { text: "Asir Desktop Environment on Ubuntu LTS"; font.family: AsirTheme.fontFamily; font.pixelSize: 13; color: AsirTheme.textSecondary }
+                }
+            }
+            Card {
+                Row_ { label: "Device name"; Value { text: win.sys.hostname } }
+                Divider {}
+                Row_ { label: "Kernel"; Value { text: win.sys.kernelVersion } }
+                Divider {}
+                Row_ { label: "Memory"; Value { text: win.sys.memoryText || "—" } }
+                Divider {}
+                Row_ { label: "Disk usage"; Value { text: Math.round(win.ubuntu.diskPct * 100) + "% used" } }
+                Divider {}
+                Row_ { label: "Windowing"; Value { text: "KWin 6 · " + (win.sys.sessionType || "wayland") } }
+                Divider {}
+                Row_ { label: "Uptime"; Value { text: win.sys.uptime } }
+            }
+        }
+    }
+}

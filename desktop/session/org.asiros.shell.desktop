@@ -1,0 +1,10 @@
+[Desktop Entry]
+# AsirOS 1.0 — the ADE shell program. Not shown in menus.
+# KWin grants Wayland interfaces it restricts to the executable named in Exec: the dock's task
+# list needs org_kde_plasma_window_management (the same grant plasmashell has in Plasma).
+Type=Application
+Name=AsirOS Desktop Shell
+Exec=/usr/libexec/asiros-shell-bin
+Icon=user-desktop
+NoDisplay=true
+X-KDE-Wayland-Interfaces=org_kde_plasma_window_management

@@ -37,6 +37,14 @@ Item {
     readonly property bool muted: audio.muted === true
     readonly property string powerProfile: ready && info.powerProfile ? info.powerProfile : "unknown"
 
+    // KWin virtual desktops. A click shows the new desktop at once (pendingDesktop) and the
+    // bridge confirms it on its next read.
+    readonly property var wm: section("wm")
+    property int pendingDesktop: 0
+    readonly property int desktop: pendingDesktop > 0 ? pendingDesktop : (wm.desktop || 1)
+    readonly property int desktops: wm.desktops || 4
+    onWmChanged: pendingDesktop = 0
+
     function refresh() {
         if (stateFile === "")
             return;
@@ -65,6 +73,8 @@ Item {
     function power(what) { run("power/" + what); }   // lock | suspend | reboot | poweroff | logout
     function lockSession() { run("power/lock"); }
     function setPowerProfile(mode) { run("profile/" + mode); }   // power-saver | balanced | performance
+    function setDesktop(n) { pendingDesktop = n; run("desktop/" + n); }
+    function toggleOverview() { run("overview/toggle"); }        // KWin Overview (Meta+W)
 
     Timer {
         id: volumeDebounce
@@ -75,8 +85,9 @@ Item {
         }
     }
 
+    // Reading the file is cheap; polling faster than the bridge writes keeps the lag under ~3 s.
     Timer {
-        interval: 2000
+        interval: 1000
         running: true
         repeat: true
         triggeredOnStart: true

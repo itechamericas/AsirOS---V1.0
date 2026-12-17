@@ -25,6 +25,17 @@ if [[ -x /usr/libexec/asiros-system ]] && ! pgrep -u "$(id -u)" -f "asiros-syste
     /usr/libexec/asiros-system state "${STATE_FILE}" &
 fi
 
+# The layer-shell desktop (AsirDesktop.qml: top bar, dock, launcher as separate surfaces) runs in
+# its own program, asiros-shell-bin, which KWin grants the window list for the dock
+# (org.asiros.shell.desktop). Without its QML modules, fall back to the single-window shell.
+QML_DIR="/usr/lib/x86_64-linux-gnu/qt6/qml"
+SHELL_BIN="/usr/libexec/asiros-shell-bin"
+if [[ -x "${SHELL_BIN}" && -f "${QML_DIR}/org/kde/layershell/qmldir" && -f "${QML_DIR}/org/kde/taskmanager/qmldir" \
+      && -f /usr/share/asiros/ade/AsirDesktop.qml ]]; then
+    exec "${SHELL_BIN}" /usr/share/asiros/ade/AsirDesktop.qml -- "--asiros-state=${STATE_FILE}"
+fi
+echo "[asiros-shell] layer-shell desktop unavailable; starting the single-window shell." >&2
+
 QML_BIN="/usr/lib/qt6/bin/qml"
 if [[ ! -x "${QML_BIN}" ]]; then
     QML_BIN="$(command -v qml6 || command -v qml || true)"

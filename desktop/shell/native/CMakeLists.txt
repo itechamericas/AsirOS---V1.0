@@ -2,12 +2,15 @@ cmake_minimum_required(VERSION 3.24)
 project(asiros_shell_native VERSION 1.0.0 LANGUAGES CXX)
 
 # AsirOS native QML module: a real pseudo-terminal running the user's login
-# shell (TerminalSession) and live system facts (SystemStatus), exposed as
-# `import AsirOS 1.0` to the Asir Desktop Environment shell.
+# shell (TerminalSession), live system facts (SystemStatus) and compositor blur
+# for the shell's own surfaces (WindowEffects), exposed as `import AsirOS 1.0`
+# to the Asir Desktop Environment shell. asiros-shell-bin is the program that
+# runs the shell QML (see src/main.cpp).
 
 include(GNUInstallDirs)
 
 find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Qml Quick Network)
+find_package(KF6WindowSystem 6.0 REQUIRED)
 qt_standard_project_setup(REQUIRES 6.8)
 
 set(QT_QML_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/qml")
@@ -20,6 +23,8 @@ qt_add_qml_module(asiros_shell_native
         src/terminalsession.cpp
         src/systemstatus.h
         src/systemstatus.cpp
+        src/windoweffects.h
+        src/windoweffects.cpp
 )
 
 # The generated QML type registration includes the headers by name.
@@ -31,7 +36,13 @@ target_link_libraries(asiros_shell_native PRIVATE
     Qt6::Qml
     Qt6::Quick
     Qt6::Network
+    KF6::WindowSystem
 )
+
+# The shell program. It finds the AsirOS module through the QML import path like any client.
+qt_add_executable(asiros-shell-bin src/main.cpp)
+target_link_libraries(asiros-shell-bin PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick)
+install(TARGETS asiros-shell-bin RUNTIME DESTINATION "${CMAKE_INSTALL_LIBEXECDIR}")
 
 # Install the QML plugin together with the core library it links against. Both
 # resolve each other through $ORIGIN, so no ldconfig entry is needed.
