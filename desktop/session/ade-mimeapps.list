@@ -1,3 +1,4 @@
 # AsirOS 1.0 — default handlers for the ADE session (XDG_CURRENT_DESKTOP=ADE)
 [Default Applications]
 x-scheme-handler/asiros-launch=asiros-launch.desktop
+x-scheme-handler/asiros-system=asiros-system.desktop

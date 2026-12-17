@@ -16,6 +16,15 @@ if [[ -x "${POLKIT_AGENT}" ]] && ! pgrep -u "$(id -u)" -f "${POLKIT_AGENT}" >/de
     "${POLKIT_AGENT}" &
 fi
 
+# System bridge: keeps ${STATE_FILE} current from Ubuntu's own tools (wpctl, nmcli, systemctl).
+# The shell reads it (AsirSystem.qml); it stops when the session ends.
+RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+STATE_FILE="${RUNTIME_DIR}/asiros/state.json"
+export ASIROS_STATE_FILE="${STATE_FILE}"
+if [[ -x /usr/libexec/asiros-system ]] && ! pgrep -u "$(id -u)" -f "asiros-system state" >/dev/null 2>&1; then
+    /usr/libexec/asiros-system state "${STATE_FILE}" &
+fi
+
 QML_BIN="/usr/lib/qt6/bin/qml"
 if [[ ! -x "${QML_BIN}" ]]; then
     QML_BIN="$(command -v qml6 || command -v qml || true)"
@@ -26,4 +35,4 @@ if [[ -z "${QML_BIN}" ]]; then
     exit 1
 fi
 
-exec "${QML_BIN}" /usr/share/asiros/ade/ShellRoot.qml
+exec "${QML_BIN}" /usr/share/asiros/ade/ShellRoot.qml -- "--asiros-state=${STATE_FILE}"

@@ -1,0 +1,82 @@
+import QtQuick
+
+// AsirOS 1.0 — the Dawn shell's view of the real Ubuntu system.
+//
+// /usr/libexec/asiros-system (started by asiros-shell) writes the state of the system, taken
+// from Ubuntu's own tools (wpctl, nmcli, systemctl, /proc, /sys), to a JSON file every 2 s.
+// This object reads that file, and sends changes back as allow-listed asiros-system: URLs,
+// which run the same commands a user would type in the terminal.
+Item {
+    id: sys
+    visible: false
+
+    property var info: ({})
+    property bool ready: false
+
+    readonly property string stateFile: {
+        var args = Qt.application.arguments;
+        for (var i = 0; i < args.length; ++i) {
+            if (args[i].indexOf("--asiros-state=") === 0)
+                return args[i].substring("--asiros-state=".length);
+        }
+        return "";
+    }
+
+    function section(name) { return (ready && info[name]) ? info[name] : ({}); }
+
+    readonly property var osInfo: section("os")
+    readonly property var audio: section("audio")
+    readonly property var net: section("net")
+    readonly property var battery: section("battery")
+    readonly property var security: section("security")
+
+    readonly property real cpuPct: ready && info.cpu ? info.cpu.pct : 0
+    readonly property real memPct: ready && info.mem ? info.mem.pct : 0
+    readonly property real diskPct: ready && info.disk ? info.disk.pct : 0
+    readonly property real volume: audio.ok ? audio.volume : 0
+    readonly property bool muted: audio.muted === true
+
+    function refresh() {
+        if (stateFile === "")
+            return;
+        var xhr = new XMLHttpRequest();
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState !== XMLHttpRequest.DONE || xhr.responseText === "")
+                return;
+            try {
+                sys.info = JSON.parse(xhr.responseText);
+                sys.ready = true;
+            } catch (e) {
+                // Mid-write reads cannot happen (the bridge renames atomically); keep last state.
+            }
+        };
+        xhr.open("GET", "file://" + stateFile);
+        xhr.send();
+    }
+
+    function run(action) { Qt.openUrlExternally("asiros-system:" + action); }
+
+    // 0..1; sent after the slider settles so dragging does not start one process per pixel.
+    property real pendingVolume: -1
+    function setVolume(v) { pendingVolume = Math.max(0, Math.min(1, v)); volumeDebounce.restart(); }
+    function toggleMute() { run("mute/toggle"); }
+    function setWifi(on) { run("wifi/" + (on ? "on" : "off")); }
+    function power(what) { run("power/" + what); }   // suspend | reboot | poweroff | logout
+
+    Timer {
+        id: volumeDebounce
+        interval: 180
+        onTriggered: {
+            if (sys.pendingVolume >= 0)
+                sys.run("volume/" + Math.round(sys.pendingVolume * 100));
+        }
+    }
+
+    Timer {
+        interval: 2000
+        running: true
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: sys.refresh()
+    }
+}

@@ -21,11 +21,14 @@ Window {
     property bool settingsOpen: false
     property bool welcomeOpen: false
     property bool securityOpen: false
-    property real volumeLevel: 0.72
+    // Real system state from Ubuntu's own tools, via /usr/libexec/asiros-system (AsirSystem.qml).
+    readonly property real volumeLevel: sys.volume
     property real brightnessLevel: 0.88
     property string clockTime: Qt.formatTime(new Date(), "HH:mm")
     property string clockFull: Qt.formatDateTime(new Date(), "ddd, MMM d  •  HH:mm")
     property string dateFull: Qt.formatDate(new Date(), "dddd, MMMM d, yyyy")
+
+    AsirSystem { id: sys }
 
     Timer {
         interval: 1000
@@ -304,10 +307,13 @@ Window {
                             Rectangle {
                                 width: 8; height: 8; radius: 4
                                 anchors.verticalCenter: parent.verticalCenter
-                                color: AsirTheme.success
+                                color: !sys.ready ? AsirTheme.textMuted
+                                     : (sys.security.firewall && sys.security.apparmor) ? AsirTheme.success
+                                     : AsirTheme.warning
                             }
                             Text {
-                                text: "Protected"
+                                text: !sys.ready ? "…"
+                                    : (sys.security.firewall && sys.security.apparmor) ? "Protected" : "Check security"
                                 font.family: AsirTheme.fontFamily
                                 font.pixelSize: 12
                                 color: AsirTheme.textSecondary
@@ -315,7 +321,14 @@ Window {
                         }
 
                         Text {
-                            text: "♫ " + Math.round(shellWindow.volumeLevel * 100) + "%"
+                            text: "⇅"
+                            font.family: AsirTheme.fontFamily
+                            font.pixelSize: 12
+                            color: sys.net.state === "connected" ? AsirTheme.textPrimary : AsirTheme.textMuted
+                        }
+
+                        Text {
+                            text: !sys.audio.ok ? "♫ —" : sys.muted ? "♫ Muted" : "♫ " + Math.round(shellWindow.volumeLevel * 100) + "%"
                             font.family: AsirTheme.fontFamily
                             font.pixelSize: 12
                             color: AsirTheme.textPrimary
@@ -484,7 +497,7 @@ Window {
                         }
                         Item { Layout.fillWidth: true }
                         Text {
-                            text: "Live Session"
+                            text: sys.osInfo.name || "Ubuntu"
                             font.family: AsirTheme.fontFamily
                             font.pixelSize: 11
                             font.weight: Font.Medium
@@ -494,9 +507,9 @@ Window {
 
                     Repeater {
                         model: [
-                            { label: "Compositor", detail: "KWin 6 + Glass Blur", pct: 0.92, col: AsirTheme.accent },
-                            { label: "Security", detail: "AppArmor + nftables", pct: 1.0, col: AsirTheme.success },
-                            { label: "Audio", detail: "PipeWire + WirePlumber", pct: shellWindow.volumeLevel, col: AsirTheme.accentHover }
+                            { label: "CPU", detail: sys.ready ? "load " + sys.info.cpu.load1 + " · " + sys.info.cpu.cores + " cores" : "…", pct: sys.cpuPct, col: AsirTheme.accent },
+                            { label: "Memory", detail: Math.round(sys.memPct * 100) + "% used", pct: sys.memPct, col: AsirTheme.success },
+                            { label: "Disk (/)", detail: Math.round(sys.diskPct * 100) + "% used", pct: sys.diskPct, col: AsirTheme.accentHover }
                         ]
                         delegate: ColumnLayout {
                             required property var modelData
@@ -961,13 +974,84 @@ Window {
                         Layout.fillWidth: true
                         Text { text: "PipeWire Volume"; font.family: AsirTheme.fontFamily; font.pixelSize: 12; color: AsirTheme.textSecondary }
                         Item { Layout.fillWidth: true }
-                        Text { text: Math.round(shellWindow.volumeLevel * 100) + "%"; font.family: AsirTheme.fontFamily; font.pixelSize: 12; color: AsirTheme.textPrimary }
+                        Text {
+                            text: !sys.audio.ok ? "no output" : sys.muted ? "Muted" : Math.round(volSlider.value * 100) + "%"
+                            font.family: AsirTheme.fontFamily; font.pixelSize: 12; color: AsirTheme.textPrimary
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: sys.toggleMute() }
+                        }
                     }
                     Slider {
+                        id: volSlider
                         Layout.fillWidth: true
+                        enabled: sys.audio.ok === true
                         from: 0.0; to: 1.0
-                        value: shellWindow.volumeLevel
-                        onMoved: shellWindow.volumeLevel = value
+                        onMoved: sys.setVolume(value)      // wpctl set-volume @DEFAULT_AUDIO_SINK@
+                        Binding on value { value: shellWindow.volumeLevel; when: !volSlider.pressed }
+                    }
+                }
+
+                // Network (nmcli)
+                RowLayout {
+                    Layout.fillWidth: true
+                    Text {
+                        text: sys.net.state === "connected" ? "Network · " + sys.net.connection
+                            : "Network · " + (sys.net.state || "unknown")
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
+                        font.family: AsirTheme.fontFamily; font.pixelSize: 12; color: AsirTheme.textSecondary
+                    }
+                    Rectangle {
+                        implicitWidth: wifiLabel.implicitWidth + 18; implicitHeight: 26; radius: 13
+                        color: sys.net.wifi ? AsirTheme.accentSoft : AsirTheme.glassFillSubtle
+                        border.width: 1
+                        border.color: sys.net.wifi ? AsirTheme.accent : AsirTheme.glassBorderSubtle
+                        Text { id: wifiLabel; anchors.centerIn: parent; text: sys.net.wifi ? "Wi-Fi on" : "Wi-Fi off"
+                               font.family: AsirTheme.fontFamily; font.pixelSize: 11; color: AsirTheme.textPrimary }
+                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: sys.setWifi(!sys.net.wifi) }
+                    }
+                }
+
+                // Session & power (loginctl / systemctl, authorised by logind + polkit)
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+                    Repeater {
+                        model: [
+                            { id: "logout",   label: "Log Out" },
+                            { id: "suspend",  label: "Sleep" },
+                            { id: "reboot",   label: "Restart" },
+                            { id: "poweroff", label: "Power Off" }
+                        ]
+                        delegate: Rectangle {
+                            id: powerButton
+                            required property var modelData
+                            // Ending the session needs a second click within 3 s; Sleep acts at once.
+                            property bool armed: false
+                            Layout.fillWidth: true
+                            implicitHeight: 32
+                            radius: 10
+                            color: armed ? AsirTheme.danger : powerArea.containsMouse ? AsirTheme.accentSoft : AsirTheme.glassFillSubtle
+                            border.width: 1
+                            border.color: powerArea.containsMouse ? AsirTheme.accent : AsirTheme.glassBorderSubtle
+                            Text { anchors.centerIn: parent; text: powerButton.armed ? "Confirm?" : modelData.label
+                                   font.family: AsirTheme.fontFamily; font.pixelSize: 11
+                                   color: powerButton.armed ? "#FFFFFF" : AsirTheme.textPrimary }
+                            Timer { id: disarm; interval: 3000; onTriggered: powerButton.armed = false }
+                            MouseArea {
+                                id: powerArea
+                                anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (modelData.id !== "suspend" && !powerButton.armed) {
+                                        powerButton.armed = true;
+                                        disarm.restart();
+                                        return;
+                                    }
+                                    powerButton.armed = false;
+                                    shellWindow.closePopovers();
+                                    sys.power(modelData.id);
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -1319,11 +1403,11 @@ Window {
 
                 Repeater {
                     model: [
-                        { k: "nftables Firewall", v: "Default-Deny Inbound", ok: true },
-                        { k: "AppArmor MAC", v: "Enforcing", ok: true },
-                        { k: "Kernel Hardening", v: "sysctl 99-zz-asiros", ok: true },
-                        { k: "Display Server", v: "Wayland Isolated (KWin 6)", ok: true },
-                        { k: "Root Account", v: "Locked (Zero Hardcoded Passwords)", ok: true }
+                        { k: "nftables Firewall", v: sys.security.firewall ? "Active (default-deny inbound)" : "Not active", ok: sys.security.firewall === true },
+                        { k: "AppArmor MAC", v: sys.security.apparmor ? "Enabled" : "Not enabled", ok: sys.security.apparmor === true },
+                        { k: "Kernel Hardening", v: sys.security.hardening ? "sysctl 99-zz-asiros applied" : "Not applied", ok: sys.security.hardening === true },
+                        { k: "Display Server", v: sys.security.wayland ? "Wayland (KWin 6)" : "Not Wayland", ok: sys.security.wayland === true },
+                        { k: "Root Account", v: "Locked at build · verify: sudo passwd -S root", ok: null }
                     ]
                     delegate: Rectangle {
                         required property var modelData
@@ -1337,7 +1421,7 @@ Window {
                             anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12
                             Text { text: modelData.k; font.family: AsirTheme.fontFamily; font.pixelSize: 12; font.weight: Font.Medium; color: AsirTheme.textPrimary }
                             Item { Layout.fillWidth: true }
-                            Text { text: "● " + modelData.v; font.family: AsirTheme.fontFamily; font.pixelSize: 12; color: AsirTheme.success }
+                            Text { text: "● " + modelData.v; font.family: AsirTheme.fontFamily; font.pixelSize: 12; color: modelData.ok === null ? AsirTheme.textMuted : modelData.ok ? AsirTheme.success : AsirTheme.danger }
                         }
                     }
                 }

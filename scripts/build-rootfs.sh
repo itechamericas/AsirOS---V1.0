@@ -324,6 +324,11 @@ if [[ "${ASIROS_PROFILE}" == "desktop" ]]; then
     # Application launching for the QML shell: asiros-launch: URLs -> /usr/libexec/asiros-launch.
     install -Dm0755 "${REPO_ROOT}/desktop/session/asiros-launch" "${ROOTFS}/usr/libexec/asiros-launch"
     install -Dm0644 "${REPO_ROOT}/desktop/session/asiros-launch.desktop" "${ROOTFS}/usr/share/applications/asiros-launch.desktop"
+    # System bridge: the shell reads real state from Ubuntu's CLI tools and changes it through
+    # allow-listed asiros-system: URLs -> /usr/libexec/asiros-system.
+    install -Dm0755 "${REPO_ROOT}/desktop/session/asiros-system" "${ROOTFS}/usr/libexec/asiros-system"
+    install -Dm0644 "${REPO_ROOT}/desktop/session/asiros-system.desktop" "${ROOTFS}/usr/share/applications/asiros-system.desktop"
+    install -Dm0644 "${REPO_ROOT}/desktop/shell/qml/AsirSystem.qml" "${ROOTFS}/usr/share/asiros/ade/AsirSystem.qml"
     install -Dm0644 "${REPO_ROOT}/desktop/session/ade-mimeapps.list" "${ROOTFS}/etc/xdg/ade-mimeapps.list"
     chroot "${ROOTFS}" update-desktop-database -q /usr/share/applications
     # Live ISO only: the live user (locked password) may install apps; target-setup removes this.
