@@ -429,13 +429,15 @@ Phase 2 — Minimal Ubuntu-based AsirOS root filesystem and bootable command-lin
 
 Phase 3 — Core system services, networking, package management, and security foundation.
 
+Phase 3.5 — Graphical installer MVP: boot the ISO, then install AsirOS to disk through a graphical installer (language, keyboard, timezone, disk, user account, password, and computer name), like other Linux distributions, before the desktop environment exists.
+
 Phase 4 — Graphical stack and initial Asir Desktop Environment.
 
 Phase 5 — Modern desktop shell, dock, launcher, settings, notifications, and design system.
 
 Phase 6 — Native AsirOS applications and software store.
 
-Phase 7 — Graphical installer, live environment, recovery, updates, and repository infrastructure.
+Phase 7 — Polished graphical installer (building on Phase 3.5), live environment, recovery, updates, and repository infrastructure.
 
 Phase 8 — Security hardening, performance optimization, and hardware compatibility.
 

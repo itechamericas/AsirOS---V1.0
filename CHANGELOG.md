@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Sema
 
 ## [Unreleased]
 
+### Added — Phase 3.5: Graphical Installer MVP (in progress)
+- Calamares 3.3.5 graphical installer on the ISO, launched in a `cage` kiosk session by `asiros-installer.service`; "Install AsirOS 1.0" is now the default GRUB entry (Try AsirOS stays available; Serial Console remains entry index 2). Covers language, timezone, keyboard, erase-disk or manual partitioning (ext4 default, Btrfs option, optional LUKS2), full name, username, password (`libpam-pwquality`), computer name, AsirOS branding and slideshow.
+- Live-to-installed transformation: `removeuser` runs before `users` so the new account gets uid 1000; `asiros-installer-target-setup` installs the firmware-matching GRUB package offline with `dpkg`, removes the live user, live sudoers, autologin drop-ins, installer files and live-only packages, and regenerates the machine ID and initramfs. ESP mounted with `umask=0077`; `/dev/pts` bind-mounted into the target.
+- Fixes found by installing in QEMU: `fdisk` (sfdisk) is required by kpmcore or no disks are detected; `qml-module-qtquick2` is required by the slideshow; Calamares 3.3.5 matches mount options on `vfat`, not `efi`.
+- `tests/smoke/qemu-install-test.py` (`make install-test`): drives the GUI over QMP with a random per-run password, installs onto a blank disk, boots the disk without the ISO, logs in as the created user and runs `guest-runtime-checks.sh` plus the new `guest-install-checks.sh`. ADR `docs/adr/0005-graphical-installer-mvp.md`.
+- Verified so far (QEMU/KVM, UEFI): a manual GUI erase-disk install completed, booted from disk, and the created user logged in; on that system the live user was gone, root locked, no autologin or passwordless `sudo`, `sudo` asked for the password, and the Phase 3 runtime checks passed 17/17. The automated test, on the ISO with all fixes, completed the GUI install, booted from disk and logged in as the created user. Not yet verified: the automated post-login checks, BIOS, LUKS2, Btrfs, physical hardware, CI.
+
 ### Verified — Phase 2 Milestone 1: Bootable CLI ISO (2026-12-16)
 - `AsirOS-1.0-amd64.iso` builds end to end on the Ubuntu 26.04.1 LTS build VM and boots in QEMU/KVM: live shell verified (OS identity, APT/DPKG, nftables), and UEFI and Legacy BIOS boots reach the AsirOS login prompt.
 - Fixes during Milestone 1: lintian-clean `asir-base` (FHS interpreter path, documented APT pin override); BIOS bootloader built as `i386-pc-eltorito` to fit GRUB's core size limit; rootfs now fails fast when the live user cannot be created (missing `netdev` group, `set -e` leak); smoke test rewritten with direct kernel boot and firmware login checks.

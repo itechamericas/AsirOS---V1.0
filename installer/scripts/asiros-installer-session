@@ -1,0 +1,31 @@
+#!/bin/sh
+# AsirOS 1.0 — live-session launcher for the graphical installer (Phase 3.5).
+# Started by asiros-installer.service on tty7 when the kernel command line has asiros.installer=1.
+# Runs Calamares full-screen inside the cage kiosk Wayland compositor; no desktop is needed.
+set -u
+
+if [ -z "${XDG_RUNTIME_DIR:-}" ]; then
+    XDG_RUNTIME_DIR="/run/user/$(id -u)"
+    export XDG_RUNTIME_DIR
+fi
+install -d -m 0700 "${XDG_RUNTIME_DIR}"
+
+export XDG_SESSION_TYPE=wayland
+export QT_QPA_PLATFORM=wayland
+export QT_WAYLAND_DISABLE_WINDOWDECORATION=1
+# VMs and unsupported GPUs have no hardware renderer: let wlroots use Mesa llvmpipe, and draw
+# the cursor in software (virtual GPUs often lack a usable hardware cursor plane).
+export WLR_RENDERER_ALLOW_SOFTWARE=1
+export WLR_NO_HARDWARE_CURSORS=1
+
+chvt 7 2>/dev/null || true
+# -d: no client-side decorations; -s: allow switching VTs (Ctrl+Alt+F1 reaches the live console).
+cage -d -s -- /usr/bin/calamares
+rc=$?
+
+# Installer closed (or the compositor could not start): return to the live console on tty1.
+if [ "${rc}" -ne 0 ]; then
+    echo "asiros-installer: installer session exited with status ${rc}" >&2
+fi
+chvt 1 2>/dev/null || true
+exit "${rc}"

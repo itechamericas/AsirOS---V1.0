@@ -1,4 +1,4 @@
-.PHONY: help verify test lint setup-dev packages rootfs iso all qemu-uefi qemu-bios smoke-test runtime-checks repo-dev
+.PHONY: help verify test lint setup-dev packages rootfs iso all qemu-uefi qemu-bios smoke-test runtime-checks install-test repo-dev
 
 SHELL := /usr/bin/env bash
 PYTHON ?= python3
@@ -17,6 +17,7 @@ help:
 	@echo "  make qemu-bios   - Boot built ISO in QEMU/KVM (Legacy BIOS)"
 	@echo "  make smoke-test  - Run automated QEMU serial boot smoke test"
 	@echo "  make runtime-checks - Boot ISO in QEMU and run Phase 2/3 runtime acceptance checks"
+	@echo "  make install-test - Install via the graphical installer in QEMU (UEFI and BIOS), boot the disk, run checks"
 	@echo "  make repo-dev    - Build signed local APT repo (INSECURE dev key, testing only)"
 
 verify:
@@ -26,7 +27,7 @@ test:
 	$(PYTHON) -m unittest discover -s tests/unit -v
 
 lint:
-	shellcheck scripts/*.sh tests/smoke/*.sh packages/asir-base/files/usr/libexec/asiros-firstboot
+	shellcheck scripts/*.sh tests/smoke/*.sh installer/scripts/* packages/asir-base/files/usr/libexec/asiros-firstboot
 
 setup-dev:
 	sudo ./scripts/setup-dev-env.sh
@@ -53,6 +54,10 @@ smoke-test:
 
 runtime-checks:
 	$(PYTHON) tests/smoke/qemu-runtime-checks.py
+
+install-test:
+	$(PYTHON) tests/smoke/qemu-install-test.py --firmware uefi
+	$(PYTHON) tests/smoke/qemu-install-test.py --firmware bios
 
 repo-dev:
 	./scripts/build-repo.sh --dev-key
