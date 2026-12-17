@@ -25,6 +25,16 @@ if [[ -x /usr/libexec/asiros-system ]] && ! pgrep -u "$(id -u)" -f "asiros-syste
     /usr/libexec/asiros-system state "${STATE_FILE}" &
 fi
 
+# Live session (not the installer-only boot): open the installer once, as Ubuntu and Fedora do.
+# The launcher exists only on the live medium; installed systems never have it.
+INSTALLER_ENTRY="/usr/share/applications/asiros-install.desktop"
+INSTALLER_OFFERED="${RUNTIME_DIR}/asiros/installer-offered"
+if [[ -d /run/live/medium && -f "${INSTALLER_ENTRY}" && ! -e "${INSTALLER_OFFERED}" ]] \
+        && ! grep -qw "asiros.installer=1" /proc/cmdline; then
+    mkdir -p "${RUNTIME_DIR}/asiros" && : > "${INSTALLER_OFFERED}"
+    (sleep 4 && exec gio launch "${INSTALLER_ENTRY}") >/dev/null 2>&1 &
+fi
+
 # The layer-shell desktop (AsirDesktop.qml: top bar, dock, launcher as separate surfaces) runs in
 # its own program, asiros-shell-bin, which KWin grants the window list for the dock
 # (org.asiros.shell.desktop). Without its QML modules, fall back to the single-window shell.

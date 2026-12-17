@@ -144,6 +144,8 @@ class InstallerIntegrationTests(unittest.TestCase):
             "/etc/polkit-1/rules.d/49-asiros-live-packagekit.rules",
             "/etc/xdg/kscreenlockerrc",
             "Live screen-lock override still installed",
+            "/usr/share/applications/asiros-install.desktop",
+            "Live installer launcher still installed",
             "asiros-installer.service",
             "live-boot",
             "passwd -l root",
@@ -153,10 +155,23 @@ class InstallerIntegrationTests(unittest.TestCase):
             with self.subTest(needle=needle):
                 self.assertIn(needle, text)
 
+    def test_grub_pc_postinst_never_runs_grub_install(self) -> None:
+        # BIOS: grub-pc's postinst runs grub-install for every recorded install device and fails
+        # the step if that fails; the Calamares bootloader module installs GRUB afterwards.
+        text = TARGET_SETUP.read_text(encoding="utf-8")
+        empty = text.index("printf 'grub-pc grub-pc/install_devices multiselect\\n' | debconf-set-selections")
+        dpkg_pc = text.index('dpkg -i "${grub_debs[0]}"', text.index("if ! pkg_installed grub-pc; then"))
+        record = text.index('printf \'grub-pc grub-pc/install_devices multiselect %s\\n\' "${grub_pc_device}"')
+        self.assertLess(empty, dpkg_pc)
+        self.assertLess(dpkg_pc, record)
+        self.assertLess(text.index("export DEBIAN_FRONTEND=noninteractive"), dpkg_pc)
+
     def test_grub_menu_keeps_serial_entry_third(self) -> None:
         cfg = (REPO_ROOT / "boot/grub/grub.cfg").read_text(encoding="utf-8")
         entries = re.findall(r'^menuentry "([^"]+)"', cfg, flags=re.M)
-        self.assertTrue(entries[0].startswith("Install AsirOS"))
+        self.assertTrue(entries[0].startswith("Try or Install AsirOS"))
+        self.assertNotIn("asiros.installer=1", cfg.split("menuentry")[1])
+        self.assertTrue(entries[1].startswith("Install AsirOS"))
         self.assertIn("Serial Console", entries[2], "tests/smoke/qemu-boot-test.py sends Down,Down")
         installer_lines = [l for l in cfg.splitlines() if "asiros.installer=1" in l]
         self.assertTrue(installer_lines)

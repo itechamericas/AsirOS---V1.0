@@ -356,6 +356,11 @@ if [[ "${ASIROS_PROFILE}" == "desktop" ]]; then
     # Live ISO only: no idle/resume screen lock for the password-locked live account;
     # target-setup removes this so installed systems lock as usual.
     install -Dm0644 "${REPO_ROOT}/desktop/session/kscreenlockerrc.live" "${ROOTFS}/etc/xdg/kscreenlockerrc"
+    # Live ISO only: "Install AsirOS" in the dock and launcher, opened once at live login; it
+    # replaces Calamares' generic "Install System" entry. target-setup removes it.
+    install -Dm0644 "${REPO_ROOT}/desktop/session/asiros-install.desktop" \
+        "${ROOTFS}/usr/share/applications/asiros-install.desktop"
+    rm -f "${ROOTFS}/usr/share/applications/calamares.desktop"
     # Boot splash: the AsirOS logo (watermark.png) with the stock spinner and dialog images.
     log "Installing the AsirOS boot splash (Plymouth)..."
     command -v rsvg-convert >/dev/null 2>&1 || die "rsvg-convert not found (install librsvg2-bin; see scripts/setup-dev-env.sh)."

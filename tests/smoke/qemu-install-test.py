@@ -177,9 +177,15 @@ class QMP:
 
 
 def qemu_base(qemu_bin: str, memory: int, firmware: str, vars_fd: Path, disk: Path, qmp_sock: Path,
-              boot_helpers) -> list[str]:
-    cmd = [qemu_bin, "-machine", "q35", "-m", str(memory), "-smp", "2",
-           "-drive", f"file={disk},if=virtio,format=qcow2",
+              boot_helpers, disk_bus: str = "virtio") -> list[str]:
+    if disk_bus == "scsi":
+        # SCSI disk (/dev/sda), as Hyper-V Generation 2 and most physical machines present it.
+        disk_args = ["-device", "virtio-scsi-pci,id=scsi0",
+                     "-drive", f"file={disk},if=none,id=hd0,format=qcow2",
+                     "-device", "scsi-hd,drive=hd0,bus=scsi0.0"]
+    else:
+        disk_args = ["-drive", f"file={disk},if=virtio,format=qcow2"]
+    cmd = [qemu_bin, "-machine", "q35", "-m", str(memory), "-smp", "2", *disk_args,
            "-vga", "std", "-display", "none", "-device", "qemu-xhci", "-device", "usb-tablet",
            "-netdev", "user,id=net0", "-device", "virtio-net-pci,netdev=net0",
            "-qmp", f"unix:{qmp_sock},server=on,wait=off",
@@ -228,7 +234,7 @@ def run_installer(args, boot, runtime, workdir: Path, disk: Path, vars_fd: Path,
                   artifacts: Path) -> bool:
     kernel, initrd = boot.extract_live_boot_files(Path(args.iso), workdir)
     qmp_sock = workdir / "install-qmp.sock"
-    cmd = qemu_base(args.qemu, args.memory, args.firmware, vars_fd, disk, qmp_sock, boot) + [
+    cmd = qemu_base(args.qemu, args.memory, args.firmware, vars_fd, disk, qmp_sock, boot, args.disk_bus) + [
         "-cdrom", args.iso, "-kernel", str(kernel), "-initrd", str(initrd), "-append", INSTALL_CMDLINE]
     print(f"[install-test] Installer VM: {' '.join(cmd)}", flush=True)
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -303,7 +309,7 @@ def run_installer(args, boot, runtime, workdir: Path, disk: Path, vars_fd: Path,
 def run_installed(args, boot, runtime, workdir: Path, disk: Path, vars_fd: Path, password: str,
                   artifacts: Path) -> int:
     qmp_sock = workdir / "disk-qmp.sock"
-    cmd = qemu_base(args.qemu, args.memory, args.firmware, vars_fd, disk, qmp_sock, boot)
+    cmd = qemu_base(args.qemu, args.memory, args.firmware, vars_fd, disk, qmp_sock, boot, args.disk_bus)
     print(f"[install-test] Installed-system VM: {' '.join(cmd)}", flush=True)
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     session = runtime.SerialSession(proc)
@@ -380,6 +386,8 @@ def main() -> int:
     parser.add_argument("--firmware", choices=("uefi", "bios"), default="uefi")
     parser.add_argument("--memory", type=int, default=2560, help="guest memory in MiB")
     parser.add_argument("--disk-size", default="20G")
+    parser.add_argument("--disk-bus", choices=("virtio", "scsi"), default="virtio",
+                        help="virtio: /dev/vda; scsi: /dev/sda (Hyper-V Gen 2, physical machines)")
     parser.add_argument("--timeout", type=int, default=1800, help="seconds per phase")
     parser.add_argument("--artifacts", default=None, help="directory for step screenshots")
     parser.add_argument("--workdir", default=None,

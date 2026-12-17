@@ -19,6 +19,7 @@ Window {
     // Applications pinned to the dock (desktop entry ids). Running windows of other
     // applications are added after them while they are open.
     readonly property var wanted: [
+        "asiros-install.desktop",
         "org.kde.dolphin.desktop",
         "org.kde.falkon.desktop",
         "org.kde.discover.desktop",
