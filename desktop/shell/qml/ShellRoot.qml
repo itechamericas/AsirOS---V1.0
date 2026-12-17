@@ -121,7 +121,7 @@ Window {
 
                         Text {
                             text: "AsirOS"
-                            font.families: AsirTheme.fontFamilies
+                            font.family: AsirTheme.fontFamily
                             font.pixelSize: 13
                             font.weight: Font.DemiBold
                             color: AsirTheme.textPrimary
@@ -174,7 +174,7 @@ Window {
                             Text {
                                 anchors.centerIn: parent
                                 text: deskNum
-                                font.families: AsirTheme.fontFamilies
+                                font.family: AsirTheme.fontFamily
                                 font.pixelSize: 11
                                 font.weight: active ? Font.Bold : Font.Medium
                                 color: active ? "#FFFFFF" : AsirTheme.textSecondary
@@ -191,7 +191,7 @@ Window {
 
                 Text {
                     text: "Dawn Desktop " + shellWindow.currentDesktop
-                    font.families: AsirTheme.fontFamilies
+                    font.family: AsirTheme.fontFamily
                     font.pixelSize: 12
                     color: AsirTheme.textMuted
                     Layout.leftMargin: 6
@@ -214,7 +214,7 @@ Window {
                         id: clockLabel
                         anchors.centerIn: parent
                         text: shellWindow.clockFull
-                        font.families: AsirTheme.fontFamilies
+                        font.family: AsirTheme.fontFamily
                         font.pixelSize: 13
                         font.weight: Font.Medium
                         color: AsirTheme.textPrimary
@@ -253,7 +253,7 @@ Window {
                         }
                         Text {
                             text: AsirTheme.darkMode ? "Light" : "Dark"
-                            font.families: AsirTheme.fontFamilies
+                            font.family: AsirTheme.fontFamily
                             font.pixelSize: 12
                             font.weight: Font.Medium
                             color: AsirTheme.textPrimary
@@ -295,7 +295,7 @@ Window {
                             }
                             Text {
                                 text: "Protected"
-                                font.families: AsirTheme.fontFamilies
+                                font.family: AsirTheme.fontFamily
                                 font.pixelSize: 12
                                 color: AsirTheme.textSecondary
                             }
@@ -303,7 +303,7 @@ Window {
 
                         Text {
                             text: "♫ " + Math.round(shellWindow.volumeLevel * 100) + "%"
-                            font.families: AsirTheme.fontFamilies
+                            font.family: AsirTheme.fontFamily
                             font.pixelSize: 12
                             color: AsirTheme.textPrimary
                         }
@@ -357,7 +357,7 @@ Window {
                         Layout.fillWidth: true
                         Text {
                             text: shellWindow.clockTime
-                            font.families: AsirTheme.fontFamilies
+                            font.family: AsirTheme.fontFamily
                             font.pixelSize: 52
                             font.weight: Font.Light
                             color: AsirTheme.textPrimary
@@ -371,7 +371,7 @@ Window {
                             Text {
                                 anchors.centerIn: parent
                                 text: "A"
-                                font.families: AsirTheme.fontFamilies
+                                font.family: AsirTheme.fontFamily
                                 font.pixelSize: 22
                                 font.weight: Font.Bold
                                 color: AsirTheme.accent
@@ -381,7 +381,7 @@ Window {
 
                     Text {
                         text: shellWindow.dateFull
-                        font.families: AsirTheme.fontFamilies
+                        font.family: AsirTheme.fontFamily
                         font.pixelSize: 14
                         font.weight: Font.Medium
                         color: AsirTheme.textSecondary
@@ -389,7 +389,7 @@ Window {
 
                     Text {
                         text: "AsirOS 1.0 Dawn  •  Asir Desktop Environment"
-                        font.families: AsirTheme.fontFamilies
+                        font.family: AsirTheme.fontFamily
                         font.pixelSize: 12
                         color: AsirTheme.textMuted
                     }
@@ -415,7 +415,7 @@ Window {
                                     id: chipLbl
                                     anchors.centerIn: parent
                                     text: modelData
-                                    font.families: AsirTheme.fontFamilies
+                                    font.family: AsirTheme.fontFamily
                                     font.pixelSize: 11
                                     font.weight: Font.Medium
                                     color: AsirTheme.textSecondary
@@ -464,7 +464,7 @@ Window {
                         Layout.fillWidth: true
                         Text {
                             text: "System Telemetry"
-                            font.families: AsirTheme.fontFamilies
+                            font.family: AsirTheme.fontFamily
                             font.pixelSize: 13
                             font.weight: Font.DemiBold
                             color: AsirTheme.textPrimary
@@ -472,7 +472,7 @@ Window {
                         Item { Layout.fillWidth: true }
                         Text {
                             text: "Live Session"
-                            font.families: AsirTheme.fontFamilies
+                            font.family: AsirTheme.fontFamily
                             font.pixelSize: 11
                             font.weight: Font.Medium
                             color: AsirTheme.success
@@ -494,14 +494,14 @@ Window {
                                 Layout.fillWidth: true
                                 Text {
                                     text: modelData.label
-                                    font.families: AsirTheme.fontFamilies
+                                    font.family: AsirTheme.fontFamily
                                     font.pixelSize: 12
                                     color: AsirTheme.textSecondary
                                 }
                                 Item { Layout.fillWidth: true }
                                 Text {
                                     text: modelData.detail
-                                    font.families: AsirTheme.fontFamilies
+                                    font.family: AsirTheme.fontFamily
                                     font.pixelSize: 11
                                     color: AsirTheme.textMuted
                                 }
@@ -574,7 +574,7 @@ Window {
                                 id: tipText
                                 anchors.centerIn: parent
                                 text: dockItem.modelData.name
-                                font.families: AsirTheme.fontFamilies
+                                font.family: AsirTheme.fontFamily
                                 font.pixelSize: 12
                                 font.weight: Font.Medium
                                 color: AsirTheme.textPrimary
@@ -681,7 +681,7 @@ Window {
                     placeholderText: "Search applications & settings..."
                     color: AsirTheme.textPrimary
                     placeholderTextColor: AsirTheme.textMuted
-                    font.families: AsirTheme.fontFamilies
+                    font.family: AsirTheme.fontFamily
                     font.pixelSize: 13
                     onTextChanged: launcherPopover.searchQuery = text.toLowerCase()
                     background: Rectangle {
@@ -694,7 +694,7 @@ Window {
 
                 Text {
                     text: "Pinned Applications"
-                    font.families: AsirTheme.fontFamilies
+                    font.family: AsirTheme.fontFamily
                     font.pixelSize: 12
                     font.weight: Font.DemiBold
                     color: AsirTheme.textMuted
@@ -740,7 +740,7 @@ Window {
                                 Text {
                                     Layout.alignment: Qt.AlignHCenter
                                     text: modelData.title
-                                    font.families: AsirTheme.fontFamilies
+                                    font.family: AsirTheme.fontFamily
                                     font.pixelSize: 12
                                     font.weight: Font.DemiBold
                                     color: AsirTheme.textPrimary
@@ -748,7 +748,7 @@ Window {
                                 Text {
                                     Layout.alignment: Qt.AlignHCenter
                                     text: modelData.sub
-                                    font.families: AsirTheme.fontFamilies
+                                    font.family: AsirTheme.fontFamily
                                     font.pixelSize: 10
                                     color: AsirTheme.textMuted
                                 }
@@ -800,7 +800,7 @@ Window {
                         }
                         Text {
                             text: "asir  •  AsirOS 1.0 Live"
-                            font.families: AsirTheme.fontFamilies
+                            font.family: AsirTheme.fontFamily
                             font.pixelSize: 12
                             font.weight: Font.Medium
                             color: AsirTheme.textPrimary
@@ -808,7 +808,7 @@ Window {
                         Item { Layout.fillWidth: true }
                         Text {
                             text: "Wayland"
-                            font.families: AsirTheme.fontFamilies
+                            font.family: AsirTheme.fontFamily
                             font.pixelSize: 11
                             color: AsirTheme.textMuted
                         }
@@ -843,7 +843,7 @@ Window {
                     Layout.fillWidth: true
                     Text {
                         text: "Quick Settings"
-                        font.families: AsirTheme.fontFamilies
+                        font.family: AsirTheme.fontFamily
                         font.pixelSize: 15
                         font.weight: Font.DemiBold
                         color: AsirTheme.textPrimary
@@ -851,7 +851,7 @@ Window {
                     Item { Layout.fillWidth: true }
                     Text {
                         text: "ADE Control Center"
-                        font.families: AsirTheme.fontFamilies
+                        font.family: AsirTheme.fontFamily
                         font.pixelSize: 11
                         color: AsirTheme.textMuted
                     }
@@ -886,7 +886,7 @@ Window {
                                 anchors.rightMargin: 12
                                 Text {
                                     text: modelData.label
-                                    font.families: AsirTheme.fontFamilies
+                                    font.family: AsirTheme.fontFamily
                                     font.pixelSize: 12
                                     font.weight: Font.Medium
                                     color: AsirTheme.textPrimary
@@ -918,9 +918,9 @@ Window {
                     spacing: 4
                     RowLayout {
                         Layout.fillWidth: true
-                        Text { text: "PipeWire Volume"; font.families: AsirTheme.fontFamilies; font.pixelSize: 12; color: AsirTheme.textSecondary }
+                        Text { text: "PipeWire Volume"; font.family: AsirTheme.fontFamily; font.pixelSize: 12; color: AsirTheme.textSecondary }
                         Item { Layout.fillWidth: true }
-                        Text { text: Math.round(shellWindow.volumeLevel * 100) + "%"; font.families: AsirTheme.fontFamilies; font.pixelSize: 12; color: AsirTheme.textPrimary }
+                        Text { text: Math.round(shellWindow.volumeLevel * 100) + "%"; font.family: AsirTheme.fontFamily; font.pixelSize: 12; color: AsirTheme.textPrimary }
                     }
                     Slider {
                         Layout.fillWidth: true
@@ -936,7 +936,7 @@ Window {
                     spacing: 8
                     Text {
                         text: "Accent Glow"
-                        font.families: AsirTheme.fontFamilies
+                        font.family: AsirTheme.fontFamily
                         font.pixelSize: 12
                         color: AsirTheme.textSecondary
                     }
@@ -993,21 +993,21 @@ Window {
 
                 Text {
                     text: shellWindow.clockTime
-                    font.families: AsirTheme.fontFamilies
+                    font.family: AsirTheme.fontFamily
                     font.pixelSize: 32
                     font.weight: Font.Light
                     color: AsirTheme.textPrimary
                 }
                 Text {
                     text: shellWindow.dateFull
-                    font.families: AsirTheme.fontFamilies
+                    font.family: AsirTheme.fontFamily
                     font.pixelSize: 13
                     color: AsirTheme.accent
                 }
                 Rectangle { Layout.fillWidth: true; height: 1; color: AsirTheme.glassBorderSubtle }
                 Text {
                     text: AsirTheme.doNotDisturb ? "Do Not Disturb is active." : "No new notifications — all security services healthy."
-                    font.families: AsirTheme.fontFamilies
+                    font.family: AsirTheme.fontFamily
                     font.pixelSize: 12
                     color: AsirTheme.textSecondary
                     wrapMode: Text.WordWrap
@@ -1044,7 +1044,7 @@ Window {
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: "AsirOS System Settings — Appearance & Glass"
-                            font.families: AsirTheme.fontFamilies
+                            font.family: AsirTheme.fontFamily
                             font.pixelSize: 15
                             font.weight: Font.DemiBold
                             color: AsirTheme.textPrimary
@@ -1085,7 +1085,7 @@ Window {
 
                 Text {
                     text: "Accent Color Theme"
-                    font.families: AsirTheme.fontFamilies
+                    font.family: AsirTheme.fontFamily
                     font.pixelSize: 13
                     font.weight: Font.DemiBold
                     color: AsirTheme.textSecondary
@@ -1119,7 +1119,7 @@ Window {
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: modelData.name
-                                font.families: AsirTheme.fontFamilies
+                                font.family: AsirTheme.fontFamily
                                 font.pixelSize: 10
                                 color: AsirTheme.textMuted
                             }
@@ -1139,10 +1139,10 @@ Window {
                         anchors.fill: parent
                         anchors.margins: 14
                         spacing: 6
-                        Text { text: "About AsirOS 1.0 (Dawn)"; font.families: AsirTheme.fontFamilies; font.pixelSize: 13; font.weight: Font.DemiBold; color: AsirTheme.textPrimary }
-                        Text { text: "Base: Ubuntu 26.04 LTS (Resolute)  •  Compositor: KWin 6 Wayland"; font.families: AsirTheme.fontFamilies; font.pixelSize: 12; color: AsirTheme.textSecondary }
-                        Text { text: "UI Stack: Qt 6.10 QML + AsirDesign Glassmorphism  •  Audio: PipeWire"; font.families: AsirTheme.fontFamilies; font.pixelSize: 12; color: AsirTheme.textSecondary }
-                        Text { text: "Security: AppArmor Enforcing, nftables Default-Deny, Hardened sysctl"; font.families: AsirTheme.fontFamilies; font.pixelSize: 12; color: AsirTheme.success }
+                        Text { text: "About AsirOS 1.0 (Dawn)"; font.family: AsirTheme.fontFamily; font.pixelSize: 13; font.weight: Font.DemiBold; color: AsirTheme.textPrimary }
+                        Text { text: "Base: Ubuntu 26.04 LTS (Resolute)  •  Compositor: KWin 6 Wayland"; font.family: AsirTheme.fontFamily; font.pixelSize: 12; color: AsirTheme.textSecondary }
+                        Text { text: "UI Stack: Qt 6.10 QML + AsirDesign Glassmorphism  •  Audio: PipeWire"; font.family: AsirTheme.fontFamily; font.pixelSize: 12; color: AsirTheme.textSecondary }
+                        Text { text: "Security: AppArmor Enforcing, nftables Default-Deny, Hardened sysctl"; font.family: AsirTheme.fontFamily; font.pixelSize: 12; color: AsirTheme.success }
                     }
                 }
             }
@@ -1174,7 +1174,7 @@ Window {
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: "Welcome to AsirOS 1.0 — Dawn"
-                            font.families: AsirTheme.fontFamilies
+                            font.family: AsirTheme.fontFamily
                             font.pixelSize: 16; font.weight: Font.DemiBold; color: AsirTheme.textPrimary
                         }
                         DragHandler { target: welcomeWin }
@@ -1193,7 +1193,7 @@ Window {
 
                 Text {
                     text: "A modern, secure, Wayland-native Linux desktop built on Ubuntu 26.04 LTS with KWin 6 and the Asir Design System."
-                    font.families: AsirTheme.fontFamilies
+                    font.family: AsirTheme.fontFamily
                     font.pixelSize: 13
                     color: AsirTheme.textSecondary
                     wrapMode: Text.WordWrap
@@ -1224,8 +1224,8 @@ Window {
                             border.color: AsirTheme.glassBorderSubtle
                             ColumnLayout {
                                 anchors.fill: parent; anchors.margins: 12; spacing: 4
-                                Text { text: modelData.t; font.families: AsirTheme.fontFamilies; font.pixelSize: 13; font.weight: Font.DemiBold; color: AsirTheme.accent }
-                                Text { text: modelData.d; font.families: AsirTheme.fontFamilies; font.pixelSize: 11; color: AsirTheme.textSecondary; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                                Text { text: modelData.t; font.family: AsirTheme.fontFamily; font.pixelSize: 13; font.weight: Font.DemiBold; color: AsirTheme.accent }
+                                Text { text: modelData.d; font.family: AsirTheme.fontFamily; font.pixelSize: 11; color: AsirTheme.textSecondary; wrapMode: Text.WordWrap; Layout.fillWidth: true }
                             }
                         }
                     }
@@ -1259,7 +1259,7 @@ Window {
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: "AsirOS Security Posture"
-                            font.families: AsirTheme.fontFamilies
+                            font.family: AsirTheme.fontFamily
                             font.pixelSize: 16; font.weight: Font.DemiBold; color: AsirTheme.textPrimary
                         }
                         DragHandler { target: securityWin }
@@ -1294,9 +1294,9 @@ Window {
                         border.color: AsirTheme.glassBorderSubtle
                         RowLayout {
                             anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12
-                            Text { text: modelData.k; font.families: AsirTheme.fontFamilies; font.pixelSize: 12; font.weight: Font.Medium; color: AsirTheme.textPrimary }
+                            Text { text: modelData.k; font.family: AsirTheme.fontFamily; font.pixelSize: 12; font.weight: Font.Medium; color: AsirTheme.textPrimary }
                             Item { Layout.fillWidth: true }
-                            Text { text: "● " + modelData.v; font.families: AsirTheme.fontFamilies; font.pixelSize: 12; color: AsirTheme.success }
+                            Text { text: "● " + modelData.v; font.family: AsirTheme.fontFamily; font.pixelSize: 12; color: AsirTheme.success }
                         }
                     }
                 }
