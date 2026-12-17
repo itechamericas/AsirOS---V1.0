@@ -1,0 +1,11 @@
+// AsirOS 1.0 — LIVE ISO ONLY: lets the live user install software from the app store.
+// The live account has a locked password, so it could never answer an authentication prompt;
+// it already has passwordless sudo on the live ISO, so this grants nothing new.
+// Removed from installed systems by the installer's target-setup step: there, PackageKit
+// asks for the password of a user in the sudo group (10-asiros-admin.rules).
+polkit.addRule(function(action, subject) {
+    if (action.id.indexOf("org.freedesktop.packagekit.") === 0 &&
+        subject.user === "asir" && subject.local && subject.active) {
+        return polkit.Result.YES;
+    }
+});

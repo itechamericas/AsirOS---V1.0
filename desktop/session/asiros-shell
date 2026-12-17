@@ -6,6 +6,15 @@ export QML_IMPORT_PATH="/usr/lib/x86_64-linux-gnu/qt6/qml:/usr/share/asiros/qml$
 export QML2_IMPORT_PATH="${QML_IMPORT_PATH}"
 export QT_QPA_PLATFORM="wayland;xcb"
 export QT_ENABLE_HIGHDPI_SCALING="1"
+# The All Applications grid (AsirAppGrid.qml) reads .desktop entries with XMLHttpRequest.
+export QML_XHR_ALLOW_FILE_READ="1"
+
+# Polkit authentication agent: the App Store (Discover/PackageKit) asks for the user's password
+# through it. ADE does not run XDG autostart, so start it here, inside the KWin session.
+POLKIT_AGENT="/usr/lib/x86_64-linux-gnu/libexec/polkit-kde-authentication-agent-1"
+if [[ -x "${POLKIT_AGENT}" ]] && ! pgrep -u "$(id -u)" -f "${POLKIT_AGENT}" >/dev/null 2>&1; then
+    "${POLKIT_AGENT}" &
+fi
 
 QML_BIN="/usr/lib/qt6/bin/qml"
 if [[ ! -x "${QML_BIN}" ]]; then

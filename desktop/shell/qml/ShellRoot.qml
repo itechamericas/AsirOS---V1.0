@@ -45,6 +45,12 @@ Window {
         calendarOpen = false;
     }
 
+    // Starts an installed application through /usr/libexec/asiros-launch (asiros-launch: URLs).
+    function launchApp(appId) {
+        closePopovers();
+        Qt.openUrlExternally("asiros-launch:" + appId);
+    }
+
     Item {
         id: rootCanvas
         anchors.fill: parent
@@ -547,6 +553,8 @@ Window {
                     model: [
                         { id: "launcher", name: "Launcher", glyph: "❖", tint: "#3B82F6", active: shellWindow.launcherOpen },
                         { id: "welcome",  name: "Welcome",  glyph: "✦", tint: "#8B5CF6", active: shellWindow.welcomeOpen },
+                        { id: "terminal", name: "Terminal", glyph: "❯_", tint: "#64748B", active: false, app: "org.kde.konsole" },
+                        { id: "store",    name: "App Store", glyph: "🛍", tint: "#EC4899", active: false, app: "org.kde.discover" },
                         { id: "settings", name: "Settings", glyph: "⚙", tint: "#06B6D4", active: shellWindow.settingsOpen },
                         { id: "security", name: "Security", glyph: "🛡", tint: "#10B981", active: shellWindow.securityOpen },
                         { id: "theme",    name: AsirTheme.darkMode ? "Light" : "Dark", glyph: AsirTheme.darkMode ? "☀" : "☾", tint: "#F59E0B", active: false }
@@ -644,6 +652,8 @@ Window {
                                     shellWindow.securityOpen = !shellWindow.securityOpen;
                                 } else if (dockItem.modelData.id === "theme") {
                                     AsirTheme.darkMode = !AsirTheme.darkMode;
+                                } else if (dockItem.modelData.app) {
+                                    shellWindow.launchApp(dockItem.modelData.app);
                                 }
                             }
                         }
@@ -660,8 +670,8 @@ Window {
             anchors.left: parent.left
             anchors.topMargin: 10
             anchors.leftMargin: 14
-            width: 440
-            height: 430
+            width: 460
+            height: Math.min(700, rootCanvas.height - topPanel.height - 110)
             radius: 20
             strong: true
             backdropSource: wallpaper
@@ -702,13 +712,14 @@ Window {
 
                 GridLayout {
                     Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    columns: 3
-                    columnSpacing: 10
-                    rowSpacing: 10
+                    columns: 4
+                    columnSpacing: 8
+                    rowSpacing: 8
 
                     Repeater {
                         model: [
+                            { id: "terminal", title: "Terminal",     sub: "Konsole",         glyph: "❯_", app: "org.kde.konsole" },
+                            { id: "store",    title: "App Store",    sub: "Install apps",    glyph: "🛍", app: "org.kde.discover" },
                             { id: "welcome",  title: "Asir Welcome", sub: "Getting Started", glyph: "✦" },
                             { id: "settings", title: "Settings",     sub: "Theme & Glass",   glyph: "⚙" },
                             { id: "security", title: "Security",     sub: "AppArmor & FW",   glyph: "🛡" },
@@ -722,7 +733,7 @@ Window {
                                      modelData.title.toLowerCase().indexOf(launcherPopover.searchQuery) !== -1 ||
                                      modelData.sub.toLowerCase().indexOf(launcherPopover.searchQuery) !== -1
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 92
+                            Layout.preferredHeight: 70
                             radius: 14
                             color: appArea.containsMouse ? AsirTheme.accentSoft : AsirTheme.glassFillSubtle
                             border.width: 1
@@ -760,6 +771,7 @@ Window {
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
+                                    if (modelData.app) { shellWindow.launchApp(modelData.app); return; }
                                     if (modelData.id === "welcome") shellWindow.welcomeOpen = true;
                                     else if (modelData.id === "settings") shellWindow.settingsOpen = true;
                                     else if (modelData.id === "security") shellWindow.securityOpen = true;
@@ -771,6 +783,22 @@ Window {
                             }
                         }
                     }
+                }
+
+                Text {
+                    text: "All Applications"
+                    font.family: AsirTheme.fontFamily
+                    font.pixelSize: 12
+                    font.weight: Font.DemiBold
+                    color: AsirTheme.textMuted
+                }
+
+                // Every installed application, including those installed from the App Store.
+                AsirAppGrid {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    query: launcherPopover.searchQuery
+                    onLaunched: shellWindow.closePopovers()
                 }
 
                 // User profile footer

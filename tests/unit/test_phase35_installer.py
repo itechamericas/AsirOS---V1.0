@@ -141,6 +141,7 @@ class InstallerIntegrationTests(unittest.TestCase):
             "/etc/sddm.conf.d/20-asiros-live-autologin.conf",
             "sddm.service.d/10-asiros-installer-mode.conf",
             "SDDM autologin still configured",
+            "/etc/polkit-1/rules.d/49-asiros-live-packagekit.rules",
             "asiros-installer.service",
             "live-boot",
             "passwd -l root",

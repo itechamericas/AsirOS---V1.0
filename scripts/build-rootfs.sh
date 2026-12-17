@@ -320,6 +320,36 @@ if [[ "${ASIROS_PROFILE}" == "desktop" ]]; then
     install -Dm0755 "${REPO_ROOT}/desktop/session/asiros-shell" "${ROOTFS}/usr/libexec/asiros-shell"
     install -Dm0644 "${REPO_ROOT}/desktop/session/asiros-ade.desktop" "${ROOTFS}/usr/share/wayland-sessions/asiros-ade.desktop"
     install -Dm0644 "${REPO_ROOT}/desktop/shell/qml/ShellRoot.qml" "${ROOTFS}/usr/share/asiros/ade/ShellRoot.qml"
+    install -Dm0644 "${REPO_ROOT}/desktop/shell/qml/AsirAppGrid.qml" "${ROOTFS}/usr/share/asiros/ade/AsirAppGrid.qml"
+    # Application launching for the QML shell: asiros-launch: URLs -> /usr/libexec/asiros-launch.
+    install -Dm0755 "${REPO_ROOT}/desktop/session/asiros-launch" "${ROOTFS}/usr/libexec/asiros-launch"
+    install -Dm0644 "${REPO_ROOT}/desktop/session/asiros-launch.desktop" "${ROOTFS}/usr/share/applications/asiros-launch.desktop"
+    install -Dm0644 "${REPO_ROOT}/desktop/session/ade-mimeapps.list" "${ROOTFS}/etc/xdg/ade-mimeapps.list"
+    chroot "${ROOTFS}" update-desktop-database -q /usr/share/applications
+    # Live ISO only: the live user (locked password) may install apps; target-setup removes this.
+    install -Dm0644 "${REPO_ROOT}/security/polkit/49-asiros-live-packagekit.rules" \
+        "${ROOTFS}/etc/polkit-1/rules.d/49-asiros-live-packagekit.rules"
+    grep -q "subject.user === \"${ASIROS_LIVE_USER}\"" "${ROOTFS}/etc/polkit-1/rules.d/49-asiros-live-packagekit.rules" \
+        || die "security/polkit/49-asiros-live-packagekit.rules does not name ASIROS_LIVE_USER='${ASIROS_LIVE_USER}'."
+    # Boot splash: the AsirOS logo (watermark.png) with the stock spinner and dialog images.
+    log "Installing the AsirOS boot splash (Plymouth)..."
+    command -v rsvg-convert >/dev/null 2>&1 || die "rsvg-convert not found (install librsvg2-bin; see scripts/setup-dev-env.sh)."
+    PLY_THEME="${ROOTFS}/usr/share/plymouth/themes/asiros"
+    PLY_SPINNER="${ROOTFS}/usr/share/plymouth/themes/spinner"
+    [[ -f "${PLY_THEME}/asiros.plymouth" ]] || die "asir-branding did not install the AsirOS Plymouth theme."
+    rsvg-convert -w 160 -h 160 -o "${PLY_THEME}/watermark.png" "${REPO_ROOT}/branding/logos/asiros-logo-dark.svg"
+    cp "${PLY_SPINNER}"/throbber-*.png "${PLY_THEME}/"
+    for img in bullet entry lock capslock keyboard keymap-render; do
+        if [[ -f "${PLY_SPINNER}/${img}.png" ]]; then
+            cp "${PLY_SPINNER}/${img}.png" "${PLY_THEME}/"
+        fi
+    done
+    chroot "${ROOTFS}" update-alternatives --install /usr/share/plymouth/themes/default.plymouth default.plymouth \
+        /usr/share/plymouth/themes/asiros/asiros.plymouth 200
+    chroot "${ROOTFS}" update-alternatives --set default.plymouth /usr/share/plymouth/themes/asiros/asiros.plymouth
+    if [[ -x "${ROOTFS}/usr/sbin/plymouth-set-default-theme" ]]; then
+        chroot "${ROOTFS}" plymouth-set-default-theme asiros
+    fi
     install -Dm0644 "${REPO_ROOT}/desktop/compositor/kwinrc.asiros" "${ROOTFS}/etc/xdg/kwinrc"
     mkdir -p "${ROOTFS}/usr/share/asiros/qml/AsirDesign"
     cp -a "${REPO_ROOT}/desktop/design-system/qml/AsirDesign/." "${ROOTFS}/usr/share/asiros/qml/AsirDesign/"
