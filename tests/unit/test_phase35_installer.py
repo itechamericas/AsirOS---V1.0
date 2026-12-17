@@ -142,6 +142,8 @@ class InstallerIntegrationTests(unittest.TestCase):
             "sddm.service.d/10-asiros-installer-mode.conf",
             "SDDM autologin still configured",
             "/etc/polkit-1/rules.d/49-asiros-live-packagekit.rules",
+            "/etc/xdg/kscreenlockerrc",
+            "Live screen-lock override still installed",
             "asiros-installer.service",
             "live-boot",
             "passwd -l root",

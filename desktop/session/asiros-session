@@ -10,6 +10,11 @@ export QT_ENABLE_HIGHDPI_SCALING="1"
 export QT_SCALE_FACTOR_ROUNDING_POLICY="PassThrough"
 export MOZ_ENABLE_WAYLAND="1"
 export ELECTRON_OZONE_PLATFORM_HINT="auto"
+# KDE's service database (KSycoca) indexes applications through an XDG menu file. ADE uses the
+# one plasma-workspace ships (/etc/xdg/menus/plasma-applications.menu); without a menu KSycoca
+# sees no applications at all, so KWin cannot find the shell's X-KDE-Wayland-Interfaces grant
+# (org.asiros.shell.desktop) and KDE apps cannot look up other applications.
+export XDG_MENU_PREFIX="plasma-"
 
 # Detect the display path before any effects are chosen: ASIROS_GRAPHICS_TIER (full|software|minimal)
 # and, without a GPU render node (e.g. Hyper-V hyperv_drm), QT_QUICK_BACKEND=software.

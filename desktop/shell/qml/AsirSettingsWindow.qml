@@ -312,19 +312,19 @@ Window {
                 Row_ {
                     label: "Frosted glass"
                     detail: "Blur what is behind the top bar, dock and pop-ups (KWin)."
-                    Switch { checked: AsirTheme.blurEnabled; onToggled: AsirTheme.blurEnabled = checked }
+                    AsirSwitch { checked: AsirTheme.blurEnabled; onToggled: AsirTheme.blurEnabled = checked }
                 }
                 Divider {}
                 Row_ {
                     label: "Night light"
                     detail: "Warm tint over the whole screen to reduce blue light."
-                    Switch { checked: AsirTheme.nightLight; onToggled: AsirTheme.nightLight = checked }
+                    AsirSwitch { checked: AsirTheme.nightLight; onToggled: AsirTheme.nightLight = checked }
                 }
                 Divider {}
                 Row_ {
                     label: "Right-to-left layout"
                     detail: "Mirror the shell for Persian and Arabic."
-                    Switch { checked: AsirTheme.isRtl; onToggled: AsirTheme.activeLocale = checked ? "fa_IR" : "en_US" }
+                    AsirSwitch { checked: AsirTheme.isRtl; onToggled: AsirTheme.activeLocale = checked ? "fa_IR" : "en_US" }
                 }
             }
         }
@@ -339,7 +339,7 @@ Window {
                 Row_ {
                     label: "Desktop widgets"
                     detail: "Clock and system overview on the desktop."
-                    Switch { checked: win.shell.showWidgets; onToggled: win.shell.showWidgets = checked }
+                    AsirSwitch { checked: win.shell.showWidgets; onToggled: win.shell.showWidgets = checked }
                 }
                 Divider {}
                 Row_ {
@@ -374,7 +374,7 @@ Window {
                 Row_ {
                     label: "Wi-Fi"
                     detail: "Turns the wireless radio on or off (nmcli radio wifi)."
-                    Switch { checked: win.ubuntu.net.wifi === true; onToggled: win.ubuntu.setWifi(checked) }
+                    AsirSwitch { checked: win.ubuntu.net.wifi === true; onToggled: win.ubuntu.setWifi(checked) }
                 }
             }
         }
@@ -402,7 +402,7 @@ Window {
                 Divider {}
                 Row_ {
                     label: "Mute"
-                    Switch { checked: win.ubuntu.muted; enabled: win.ubuntu.audio.ok === true; onToggled: win.ubuntu.toggleMute() }
+                    AsirSwitch { checked: win.ubuntu.muted; enabled: win.ubuntu.audio.ok === true; onToggled: win.ubuntu.toggleMute() }
                 }
             }
         }

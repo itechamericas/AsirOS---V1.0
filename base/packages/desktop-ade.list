@@ -82,3 +82,19 @@ plymouth-theme-spinner
 # ADE system bridge (/usr/libexec/asiros-system): reads and changes the real system through
 # Ubuntu's CLI tools; wpctl comes from wireplumber and nmcli from network-manager.
 python3
+
+# ADE layer-shell desktop (/usr/libexec/asiros-shell-bin, desktop/shell/qml/AsirDesktop.qml):
+# top bar, dock and pop-ups are wlr-layer-shell surfaces; applications are real KWin windows.
+layer-shell-qt
+qml6-module-org-kde-layershell
+qml6-module-org-kde-kirigami
+qml6-module-qtcore
+# Runtime of the compositor blur used by the shell's WindowEffects (the -dev package from
+# desktop-shell-build.list is purged after the build, so the library must be listed here).
+libkf6windowsystem6
+# plasma-workspace provides org.kde.taskmanager (the dock's running windows, through KWin's
+# restricted plasma-window-management protocol), the KDE screen locker greeter's QML modules
+# (without them kscreenlocker_greet crashes and the session shows "The screen locker is broken"),
+# KWin Overview's QML and /etc/xdg/menus/plasma-applications.menu (XDG_MENU_PREFIX=plasma- in
+# asiros-session). Its Plasma session files are removed by build-rootfs.sh: ADE stays the session.
+plasma-workspace

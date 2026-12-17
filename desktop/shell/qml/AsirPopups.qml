@@ -61,6 +61,7 @@ Window {
 
         AsirLauncher {
             id: launcher
+            tintColor: host.shell.solidPopups ? host.shell.popupFill : (strong ? AsirTheme.glassFillStrong : AsirTheme.glassFill)
             shell: host.shell
             visible: host.shell.launcherOpen
             width: Math.min(760, host.width - 48)
@@ -72,6 +73,7 @@ Window {
 
         AsirControlCenter {
             id: control
+            tintColor: host.shell.solidPopups ? host.shell.popupFill : (strong ? AsirTheme.glassFillStrong : AsirTheme.glassFill)
             shell: host.shell
             visible: host.shell.controlOpen
             width: 380
@@ -83,6 +85,7 @@ Window {
 
         AsirCalendar {
             id: calendar
+            tintColor: host.shell.solidPopups ? host.shell.popupFill : (strong ? AsirTheme.glassFillStrong : AsirTheme.glassFill)
             shell: host.shell
             visible: host.shell.calendarOpen
             width: 340
@@ -93,6 +96,7 @@ Window {
 
         AsirNotifications {
             id: notifications
+            tintColor: host.shell.solidPopups ? host.shell.popupFill : (strong ? AsirTheme.glassFillStrong : AsirTheme.glassFill)
             visible: host.shell.notificationsOpen
             anchors.right: parent.right
             anchors.rightMargin: 8

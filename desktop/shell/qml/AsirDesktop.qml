@@ -56,6 +56,14 @@ Window {
     property bool welcomeOpen: false
     readonly property bool popupOpen: launcherOpen || controlOpen || calendarOpen || notificationsOpen
 
+    // Pop-ups float over application windows. When KWin is not blurring behind them
+    // (software rendering, or blur turned off) a translucent tint lets window text show
+    // through, so they switch to a near-opaque fill instead.
+    property bool compositorBlur: WindowEffects.blurAvailable()
+    readonly property bool solidPopups: !AsirTheme.blurEnabled || !compositorBlur
+    readonly property color popupFill: AsirTheme.darkMode ? "#F2101828" : "#F5FFFFFF"
+    onPopupOpenChanged: if (popupOpen) compositorBlur = WindowEffects.blurAvailable()
+
     readonly property int topBarHeight: 48      // reserved at the top (bar + margins)
     readonly property int dockReserve: 84       // reserved at the bottom (dock + margins)
 

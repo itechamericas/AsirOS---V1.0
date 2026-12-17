@@ -24,3 +24,8 @@ void WindowEffects::setBlur(QWindow *window, const QRectF &rect, qreal radius, b
     // KWin takes a region; a polygon of the rounded rectangle keeps the corners clean.
     KWindowEffects::enableBlurBehind(window, true, QRegion(path.toFillPolygon().toPolygon()));
 }
+
+bool WindowEffects::blurAvailable() const
+{
+    return KWindowEffects::isEffectAvailable(KWindowEffects::BlurBehind);
+}

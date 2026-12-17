@@ -19,6 +19,14 @@ AsirGlass {
         }
     }
 
+    // On Wayland, Qt starts the application only after KWin hands out an activation token for
+    // this window; hiding the pop-up at once would drop the request, so close it a moment later.
+    Timer {
+        id: closeAfterLaunch
+        interval: 350
+        onTriggered: launcher.shell.closePopups()
+    }
+
     // Swallow clicks on the panel itself so they do not close the pop-up.
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
 
@@ -116,7 +124,7 @@ AsirGlass {
             Layout.fillWidth: true
             Layout.fillHeight: true
             query: search.text.toLowerCase()
-            onLaunched: launcher.shell.closePopups()
+            onLaunched: closeAfterLaunch.restart()
         }
 
         Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: AsirTheme.glassBorderSubtle }

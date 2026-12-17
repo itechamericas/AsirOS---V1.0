@@ -84,6 +84,21 @@ Item {
         visible: mouse.containsMouse && item.label !== "" && !menu.visible
         delay: 400
         text: item.label
+        padding: 0
+        contentItem: Text {
+            text: item.label
+            leftPadding: 10; rightPadding: 10; topPadding: 5; bottomPadding: 5
+            font.family: AsirTheme.fontFamily
+            font.pixelSize: 12
+            font.weight: Font.Medium
+            color: AsirTheme.textPrimary
+        }
+        background: Rectangle {
+            radius: AsirTheme.radiusSm
+            color: AsirTheme.surfaceElevated
+            border.width: 1
+            border.color: AsirTheme.glassBorderSubtle
+        }
     }
 
     Menu {

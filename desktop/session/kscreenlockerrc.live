@@ -1,0 +1,8 @@
+# AsirOS 1.0 — live ISO only: no automatic screen lock.
+# The live account has a locked password, so the KDE screen locker could never be unlocked.
+# Installed to /etc/xdg/kscreenlockerrc by scripts/build-rootfs.sh and removed by
+# installer/scripts/asiros-installer-target-setup: installed systems keep KDE's default
+# (lock after idle and on resume, unlocked with the user's password).
+[Daemon]
+Autolock=false
+LockOnResume=false

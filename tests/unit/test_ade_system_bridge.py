@@ -66,9 +66,12 @@ class SystemBridgeTests(unittest.TestCase):
         self.assertIn("Exec=/usr/libexec/asiros-system action %u", handler)
         self.assertIn("x-scheme-handler/asiros-system=asiros-system.desktop", read("desktop/session/ade-mimeapps.list"))
         build = read("scripts/build-rootfs.sh")
-        for target in ("/usr/libexec/asiros-system", "/usr/share/applications/asiros-system.desktop",
-                       "/usr/share/asiros/ade/AsirSystem.qml"):
+        for target in ("/usr/libexec/asiros-system", "/usr/share/applications/asiros-system.desktop"):
             self.assertIn(target, build)
+        # Every shell QML file (AsirSystem.qml included) is installed to /usr/share/asiros/ade.
+        self.assertIn('for qml in "${REPO_ROOT}"/desktop/shell/qml/*.qml; do', build)
+        self.assertIn('"${ROOTFS}/usr/share/asiros/ade/$(basename "${qml}")"', build)
+        self.assertTrue((REPO_ROOT / "desktop/shell/qml/AsirSystem.qml").is_file())
 
     def test_shell_controls_are_wired_to_the_system(self) -> None:
         shell = read("desktop/shell/qml/ShellRoot.qml")
@@ -82,8 +85,8 @@ class SystemBridgeTests(unittest.TestCase):
 
     def test_shell_qml_ids_are_unique(self) -> None:
         # QML refuses to load a file with a duplicate id, and the whole shell then fails to start.
-        for rel in ("desktop/shell/qml/ShellRoot.qml", "desktop/shell/qml/AsirAppGrid.qml",
-                    "desktop/shell/qml/AsirSystem.qml"):
+        for path in sorted((REPO_ROOT / "desktop/shell/qml").glob("*.qml")):
+            rel = path.relative_to(REPO_ROOT).as_posix()
             ids = re.findall(r"\bid:\s*([A-Za-z_][A-Za-z0-9_]*)\s*(?:[;}\n])", read(rel))
             dupes = sorted({i for i in ids if ids.count(i) > 1})
             with self.subTest(file=rel):

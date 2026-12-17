@@ -81,12 +81,16 @@ AsirGlass {
         MonthGrid {
             id: grid
             Layout.fillWidth: true
+            // A MonthGrid always shows six weeks; inside a layout its implicit height can
+            // come out as zero, so give it one.
+            Layout.preferredHeight: 6 * 34
             month: cal.month
             year: cal.year
             locale: Qt.locale()
             delegate: Item {
                 required property var model
                 implicitHeight: 34
+                implicitWidth: 34
                 readonly property bool today: model.today
                 Rectangle {
                     anchors.centerIn: parent

@@ -19,4 +19,9 @@ public:
 
     // rect is in the window's own coordinates; an empty rect blurs the whole window.
     Q_INVOKABLE void setBlur(QWindow *window, const QRectF &rect, qreal radius, bool enabled = true);
+
+    // Whether the compositor will actually blur behind surfaces. KWin turns its
+    // blur effect off on software rendering, and the shell then draws its
+    // pop-ups near-opaque so the windows behind them do not show through.
+    Q_INVOKABLE bool blurAvailable() const;
 };

@@ -18,12 +18,33 @@ Window {
 
     // Applications pinned to the dock (desktop entry ids). Running windows of other
     // applications are added after them while they are open.
-    readonly property var pinned: [
-        "applications:org.kde.dolphin.desktop",
-        "applications:org.kde.falkon.desktop",
-        "applications:org.kde.discover.desktop",
-        "applications:org.kde.kate.desktop"
+    readonly property var wanted: [
+        "org.kde.dolphin.desktop",
+        "org.kde.falkon.desktop",
+        "org.kde.discover.desktop",
+        "org.kde.kate.desktop"
     ]
+    // Only pinned applications that are installed (removing one from the App Store drops it).
+    property var pinned: []
+    function refreshPinned() {
+        var found = {};
+        var left = wanted.length;
+        wanted.forEach(function (id) {
+            var xhr = new XMLHttpRequest();
+            xhr.onreadystatechange = function () {
+                if (xhr.readyState !== XMLHttpRequest.DONE)
+                    return;
+                found[id] = xhr.responseText.length > 0;
+                if (--left === 0)
+                    dock.pinned = dock.wanted.filter(function (w) { return found[w]; })
+                                             .map(function (w) { return "applications:" + w; });
+            };
+            xhr.open("GET", "file:///usr/share/applications/" + id);
+            xhr.send();
+        });
+    }
+    Component.onCompleted: refreshPinned()
+    Timer { interval: 30000; running: true; repeat: true; onTriggered: dock.refreshPinned() }
 
     transientParent: null
     LayerShell.Window.scope: "asiros-dock"
@@ -98,23 +119,31 @@ Window {
                     required property int index
                     required property var model
                     // The shell's own windows (terminal, settings) have their own dock items.
-                    visible: model.AppId !== "org.asiros.shell"
+                    visible: !/^(org\.asiros\.shell|asiros-shell(-bin)?)(\.desktop)?$/.test(String(model.AppId || ""))
                     label: model.display || ""
                     iconSource: model.decoration
                     running: model.IsWindow === true
                     active: model.IsActive === true
                     attention: model.IsDemandingAttention === true
+                    // Starting an application goes through asiros-launch, like the launcher grid;
+                    // windows are activated and minimized through KWin (TasksModel).
+                    function startApp() {
+                        var id = String(model.LauncherUrlWithoutIcon || "").replace(/^applications:/, "")
+                                 || model.AppId;
+                        if (id)
+                            dock.shell.launchApp(id);
+                    }
                     onActivated: {
                         var idx = tasks.makeModelIndex(index);
                         dock.shell.closePopups();
                         if (model.IsLauncher || model.IsStartup)
-                            tasks.requestNewInstance(idx);
+                            startApp();
                         else if (model.IsActive)
                             tasks.requestToggleMinimized(idx);
                         else
                             tasks.requestActivate(idx);
                     }
-                    onNewInstance: tasks.requestNewInstance(tasks.makeModelIndex(index))
+                    onNewInstance: startApp()
                     onCloseRequested: tasks.requestClose(tasks.makeModelIndex(index))
                     canClose: model.IsWindow === true
                 }
