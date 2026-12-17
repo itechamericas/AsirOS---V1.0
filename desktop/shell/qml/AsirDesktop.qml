@@ -39,10 +39,14 @@ Window {
     // ---- Live system -------------------------------------------------------------------
     SystemStatus { id: sys }            // /proc, /sys, network interfaces (native)
     TerminalSession { id: term }        // the user's login shell on a pseudo-terminal (native)
+    DesktopTools { id: desk }           // clipboard history and home-directory search
+    NotificationServer { id: notes }    // org.freedesktop.Notifications for this session
     AsirSystem { id: ubuntu }           // Ubuntu CLI bridge: wpctl, nmcli, systemctl, busctl
 
     readonly property alias sys: sys
     readonly property alias term: term
+    readonly property alias desk: desk
+    readonly property alias notes: notes
     readonly property alias ubuntu: ubuntu
 
     // ---- Shell state -------------------------------------------------------------------
@@ -124,6 +128,8 @@ Window {
         property bool nightLight: false
         property bool showWidgets: true
         property bool welcomeShown: false
+        property bool focusMode: false
+        property bool edgeDock: false
     }
     function applyLowResourceDefaults() {
         if (ubuntu.lowResource) {
@@ -138,6 +144,8 @@ Window {
         AsirTheme.blurEnabled = prefs.blur;
         AsirTheme.reducedMotion = prefs.reducedMotion;
         AsirTheme.nightLight = prefs.nightLight;
+        AsirTheme.focusMode = prefs.focusMode;
+        AsirTheme.edgeDock = prefs.edgeDock;
         AsirTheme.applyScheduledTheme(shell.now.getHours());
         applyLowResourceDefaults();
         if (!prefs.welcomeShown)
@@ -158,6 +166,8 @@ Window {
         function onBlurEnabledChanged() { prefs.blur = AsirTheme.blurEnabled; }
         function onReducedMotionChanged() { prefs.reducedMotion = AsirTheme.reducedMotion; }
         function onNightLightChanged() { prefs.nightLight = AsirTheme.nightLight; }
+        function onFocusModeChanged() { prefs.focusMode = AsirTheme.focusMode; }
+        function onEdgeDockChanged() { prefs.edgeDock = AsirTheme.edgeDock; }
     }
     property alias showWidgets: prefs.showWidgets
     function finishWelcome() {
@@ -179,7 +189,7 @@ Window {
     }
 
     AsirDesktopWidgets {
-        visible: shell.showWidgets
+        visible: shell.showWidgets && !AsirTheme.focusMode
         shell: shell
         anchors.left: parent.left
         anchors.top: parent.top

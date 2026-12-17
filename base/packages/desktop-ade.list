@@ -97,3 +97,11 @@ libkf6windowsystem6
 # KWin Overview's QML and /etc/xdg/menus/plasma-applications.menu (XDG_MENU_PREFIX=plasma- in
 # asiros-session). Its Plasma session files are removed by build-rootfs.sh: ADE stays the session.
 plasma-workspace
+# Browser (deb, WebKit). Falkon is not installed: its postinst still expects Qt 5.
+epiphany-browser
+# Asir Backup copies the home directory with rsync. Screen recording uses wf-recorder (PipeWire).
+rsync
+wf-recorder
+# Asir Settings writes KWin gesture config and scales outputs through these tools.
+libkf6config-bin
+kscreen

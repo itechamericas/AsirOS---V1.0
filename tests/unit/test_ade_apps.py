@@ -42,7 +42,7 @@ class AdeAppsTests(unittest.TestCase):
         # Terminal is Grok's built-in PTY terminal (real bash); Konsole stays in All Applications.
         self.assertIn("shellWindow.toggleTerminal()", shell)
         self.assertIn("konsole", pkgs("base/packages/desktop-ade.list"))
-        self.assertIn('app: "org.kde.discover"', shell)
+        self.assertIn('app: "asir-store"', shell)
         self.assertIn("AsirAppGrid {", shell)
         self.assertIn('QML_XHR_ALLOW_FILE_READ="1"', read("desktop/session/asiros-shell"))
         self.assertIn("polkit-kde-authentication-agent-1", read("desktop/session/asiros-shell"))
@@ -97,15 +97,15 @@ class AdeAppsTests(unittest.TestCase):
         self.assertLess(qt5, build.index("apt-get install -y --no-install-recommends \"${PKGS[@]}\""))
         mime = read("desktop/session/ade-mimeapps.list")
         for expected in (
-            "inode/directory=org.kde.dolphin.desktop",
-            "x-scheme-handler/https=org.kde.falkon.desktop",
-            "text/plain=org.kde.kate.desktop",
+            "inode/directory=asir-files.desktop",
+            "x-scheme-handler/https=org.gnome.Epiphany.desktop",
+            "text/plain=asir-editor.desktop",
             "application/pdf=org.kde.okular.desktop",
             "image/png=org.kde.gwenview.desktop",
             "application/zip=org.kde.ark.desktop",
         ):
             self.assertIn(expected, mime)
-        self.assertIn('app: "org.kde.falkon"', read("desktop/shell/qml/ShellRoot.qml"))
+        self.assertIn('app: "org.gnome.Epiphany"', read("desktop/shell/qml/ShellRoot.qml"))
 
 
 if __name__ == "__main__":

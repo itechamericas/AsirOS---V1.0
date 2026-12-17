@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Asir Backup
+Comment=Copy the home directory to another folder with rsync
+Exec=asir-backup
+Icon=document-save
+Categories=Utility;Archiving;Qt;
+StartupNotify=true

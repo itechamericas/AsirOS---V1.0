@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Asir Update
+Comment=See and apply Ubuntu package updates
+Exec=asir-update
+Icon=system-software-update
+Categories=System;Settings;Qt;
+StartupNotify=true

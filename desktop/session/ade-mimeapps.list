@@ -2,11 +2,11 @@
 [Default Applications]
 x-scheme-handler/asiros-launch=asiros-launch.desktop
 x-scheme-handler/asiros-system=asiros-system.desktop
-inode/directory=org.kde.dolphin.desktop
-x-scheme-handler/http=org.kde.falkon.desktop
-x-scheme-handler/https=org.kde.falkon.desktop
-text/html=org.kde.falkon.desktop
-text/plain=org.kde.kate.desktop
+inode/directory=asir-files.desktop
+x-scheme-handler/http=org.gnome.Epiphany.desktop
+x-scheme-handler/https=org.gnome.Epiphany.desktop
+text/html=org.gnome.Epiphany.desktop
+text/plain=asir-editor.desktop
 application/pdf=org.kde.okular.desktop
 image/png=org.kde.gwenview.desktop
 image/jpeg=org.kde.gwenview.desktop

@@ -108,7 +108,7 @@ Window {
 
             AsirBarButton {
                 Layout.leftMargin: 4
-                tip: "Overview (Meta+W)"
+                tip: "Flow — every workspace (Meta+W)"
                 iconName: "view-app-grid-symbolic"
                 onClicked: { bar.shell.closePopups(); bar.ubuntu.toggleOverview(); }
             }
@@ -144,7 +144,7 @@ Window {
             AsirBarButton {
                 active: bar.shell.controlOpen
                 onClicked: bar.shell.togglePopup("control")
-                tip: "Control Center"
+                tip: "Command Center"
                 contentItem: Row {
                     spacing: 12
                     Kirigami.Icon {

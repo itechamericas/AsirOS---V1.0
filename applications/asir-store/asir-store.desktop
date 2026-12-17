@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Asir Store
+Comment=Search and install Ubuntu archive and Flatpak applications
+Exec=asir-store
+Icon=system-software-install
+Categories=System;PackageManager;Qt;
+StartupNotify=true

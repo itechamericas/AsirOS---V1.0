@@ -60,7 +60,7 @@ AsirGlass {
                 TextField {
                     id: search
                     Layout.fillWidth: true
-                    placeholderText: "Search applications"
+                    placeholderText: "Search applications and files"
                     placeholderTextColor: AsirTheme.textMuted
                     color: AsirTheme.textPrimary
                     font.family: AsirTheme.fontFamily
@@ -125,6 +125,38 @@ AsirGlass {
             Layout.fillHeight: true
             query: search.text.toLowerCase()
             onLaunched: closeAfterLaunch.restart()
+        }
+
+        ListView {
+            Layout.fillWidth: true
+            Layout.preferredHeight: Math.min(140, contentHeight)
+            visible: search.text.trim().length >= 2 && fileHits.length > 0
+            clip: true
+            spacing: 4
+            model: fileHits
+            property var fileHits: []
+            function refresh() {
+                fileHits = launcher.shell.desk ? launcher.shell.desk.searchFiles(search.text) : [];
+            }
+            Connections {
+                target: search
+                function onTextChanged() { fileTimer.restart(); }
+            }
+            Timer {
+                id: fileTimer
+                interval: 180
+                onTriggered: parent.refresh()
+            }
+            delegate: ItemDelegate {
+                required property string modelData
+                width: ListView.view.width
+                text: modelData
+                font.family: AsirTheme.fontFamily
+                onClicked: {
+                    Qt.openUrlExternally("asiros-system:open/" + modelData);
+                    closeAfterLaunch.restart();
+                }
+            }
         }
 
         Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: AsirTheme.glassBorderSubtle }

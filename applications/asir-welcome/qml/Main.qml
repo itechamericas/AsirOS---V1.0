@@ -55,7 +55,7 @@ ApplicationWindow {
 
                 Text {
                     text: win.currentGreeting.heading
-                    font.families: AsirTheme.fontFamilies
+                    font.family: AsirTheme.fontFamily
                     font.pixelSize: AsirTheme.fontDisplay
                     font.weight: Font.Bold
                     color: AsirTheme.textPrimary
@@ -65,7 +65,7 @@ ApplicationWindow {
 
                 Text {
                     text: win.currentGreeting.subtitle
-                    font.families: AsirTheme.fontFamilies
+                    font.family: AsirTheme.fontFamily
                     font.pixelSize: AsirTheme.fontHeading
                     color: AsirTheme.textSecondary
                     Layout.fillWidth: true

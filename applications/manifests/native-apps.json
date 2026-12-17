@@ -1,20 +1,140 @@
 {
   "version": "1.0.0",
   "applications": [
-    { "id": "asir-welcome",    "name": "Asir Welcome",    "role": "First-run experience",           "toolkit": "Qt6/QML", "backend": "D-Bus / localed",               "phase": 1, "status": "scaffolded" },
-    { "id": "asir-files",      "name": "Asir Files",      "role": "File manager",                   "toolkit": "Qt6/QML", "backend": "KIO / GIO",                     "phase": 6, "status": "planned" },
-    { "id": "asir-terminal",   "name": "Asir Terminal",   "role": "Terminal emulator",              "toolkit": "Qt6/QML", "backend": "QTermWidget / KonsolePart",     "phase": 6, "status": "planned" },
-    { "id": "asir-settings",   "name": "Asir Settings",   "role": "Unified system settings",        "toolkit": "Qt6/QML", "backend": "NetworkManager/PipeWire/UPower","phase": 5, "status": "planned" },
-    { "id": "asir-store",      "name": "Asir Store",      "role": "Application management",         "toolkit": "Qt6/QML", "backend": "PackageKit(APT) + Flatpak",     "phase": 6, "status": "planned" },
-    { "id": "asir-security",   "name": "Asir Security",   "role": "Security dashboard",             "toolkit": "Qt6/QML", "backend": "AppArmor / nftables / LUKS2",   "phase": 6, "status": "implemented" },
-    { "id": "asir-monitor",    "name": "Asir Monitor",    "role": "System resource monitor",        "toolkit": "Qt6/QML", "backend": "procfs / sysfs / systemd",      "phase": 6, "status": "implemented" },
-    { "id": "asir-update",     "name": "Asir Update",     "role": "System update manager",          "toolkit": "Qt6/QML", "backend": "APT / PackageKit / Snapshots",  "phase": 7, "status": "planned" },
-    { "id": "asir-connect",    "name": "Asir Connect",    "role": "Network management",             "toolkit": "Qt6/QML", "backend": "NetworkManager D-Bus",          "phase": 6, "status": "implemented" },
-    { "id": "asir-disks",      "name": "Asir Disks",      "role": "Storage & LUKS2 management",     "toolkit": "Qt6/QML", "backend": "UDisks2 / cryptsetup",          "phase": 6, "status": "planned" },
-    { "id": "asir-backup",     "name": "Asir Backup",     "role": "Backup & recovery",              "toolkit": "Qt6/QML", "backend": "BorgBackup / Restic",           "phase": 6, "status": "planned" },
-    { "id": "asir-editor",     "name": "Asir Editor",     "role": "Text & code editor",             "toolkit": "Qt6/QML", "backend": "KSyntaxHighlighting",           "phase": 6, "status": "planned" },
-    { "id": "asir-installer",  "name": "Asir Installer",  "role": "Graphical OS installer",         "toolkit": "Qt6/QML", "backend": "Calamares",                     "phase": 7, "status": "configured" },
-    { "id": "asir-diagnostics","name": "Asir Diagnostics","role": "Troubleshooting & logs",         "toolkit": "Qt6/QML", "backend": "journalctl / systemd-analyze",  "phase": 6, "status": "implemented" },
-    { "id": "asir-screenshot", "name": "Asir Screenshot", "role": "Screenshot & screen recording",  "toolkit": "Qt6/QML", "backend": "xdg-desktop-portal / PipeWire", "phase": 6, "status": "planned" }
+    {
+      "id": "asir-welcome",
+      "name": "Asir Welcome",
+      "role": "First-run experience",
+      "toolkit": "Qt6/QML",
+      "backend": "D-Bus / localed",
+      "phase": 1,
+      "status": "implemented"
+    },
+    {
+      "id": "asir-files",
+      "name": "Asir Files",
+      "role": "File manager",
+      "toolkit": "Qt6/QML",
+      "backend": "KIO / GIO",
+      "phase": 6,
+      "status": "implemented"
+    },
+    {
+      "id": "asir-terminal",
+      "name": "Asir Terminal",
+      "role": "Terminal emulator",
+      "toolkit": "Qt6/QML",
+      "backend": "QTermWidget / KonsolePart",
+      "phase": 6,
+      "status": "implemented"
+    },
+    {
+      "id": "asir-settings",
+      "name": "Asir Settings",
+      "role": "Unified system settings",
+      "toolkit": "Qt6/QML",
+      "backend": "NetworkManager/PipeWire/UPower",
+      "phase": 5,
+      "status": "implemented"
+    },
+    {
+      "id": "asir-store",
+      "name": "Asir Store",
+      "role": "Application management",
+      "toolkit": "Qt6/QML",
+      "backend": "PackageKit(APT) + Flatpak",
+      "phase": 6,
+      "status": "implemented"
+    },
+    {
+      "id": "asir-security",
+      "name": "Asir Security",
+      "role": "Security dashboard",
+      "toolkit": "Qt6/QML",
+      "backend": "AppArmor / nftables / LUKS2",
+      "phase": 6,
+      "status": "implemented"
+    },
+    {
+      "id": "asir-monitor",
+      "name": "Asir Monitor",
+      "role": "System resource monitor",
+      "toolkit": "Qt6/QML",
+      "backend": "procfs / sysfs / systemd",
+      "phase": 6,
+      "status": "implemented"
+    },
+    {
+      "id": "asir-update",
+      "name": "Asir Update",
+      "role": "System update manager",
+      "toolkit": "Qt6/QML",
+      "backend": "APT / PackageKit / Snapshots",
+      "phase": 7,
+      "status": "implemented"
+    },
+    {
+      "id": "asir-connect",
+      "name": "Asir Connect",
+      "role": "Network management",
+      "toolkit": "Qt6/QML",
+      "backend": "NetworkManager D-Bus",
+      "phase": 6,
+      "status": "implemented"
+    },
+    {
+      "id": "asir-disks",
+      "name": "Asir Disks",
+      "role": "Storage & LUKS2 management",
+      "toolkit": "Qt6/QML",
+      "backend": "UDisks2 / cryptsetup",
+      "phase": 6,
+      "status": "implemented"
+    },
+    {
+      "id": "asir-backup",
+      "name": "Asir Backup",
+      "role": "Backup & recovery",
+      "toolkit": "Qt6/QML",
+      "backend": "BorgBackup / Restic",
+      "phase": 6,
+      "status": "implemented"
+    },
+    {
+      "id": "asir-editor",
+      "name": "Asir Editor",
+      "role": "Text & code editor",
+      "toolkit": "Qt6/QML",
+      "backend": "KSyntaxHighlighting",
+      "phase": 6,
+      "status": "implemented"
+    },
+    {
+      "id": "asir-installer",
+      "name": "Asir Installer",
+      "role": "Graphical OS installer",
+      "toolkit": "Qt6/QML",
+      "backend": "Calamares",
+      "phase": 7,
+      "status": "configured"
+    },
+    {
+      "id": "asir-diagnostics",
+      "name": "Asir Diagnostics",
+      "role": "Troubleshooting & logs",
+      "toolkit": "Qt6/QML",
+      "backend": "journalctl / systemd-analyze",
+      "phase": 6,
+      "status": "implemented"
+    },
+    {
+      "id": "asir-screenshot",
+      "name": "Asir Screenshot",
+      "role": "Screenshot & screen recording",
+      "toolkit": "Qt6/QML",
+      "backend": "xdg-desktop-portal / PipeWire",
+      "phase": 6,
+      "status": "implemented"
+    }
   ]
 }

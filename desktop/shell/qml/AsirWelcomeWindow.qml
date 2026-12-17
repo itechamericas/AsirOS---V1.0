@@ -119,7 +119,7 @@ Window {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             var s = win.shell;
-                            if (modelData.action === "store") s.launchApp("org.kde.discover");
+                            if (modelData.action === "store") s.launchApp("asir-store");
                             else if (modelData.action === "terminal") s.terminalOpen = true;
                             else s.openSettings(modelData.action);
                         }

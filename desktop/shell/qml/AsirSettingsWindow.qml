@@ -31,6 +31,9 @@ Window {
     readonly property var pages: [
         { id: "appearance", label: "Appearance", icon: "preferences-desktop-theme-global" },
         { id: "desktop",    label: "Desktop",    icon: "preferences-desktop" },
+        { id: "display",    label: "Display",    icon: "preferences-desktop-display" },
+        { id: "input",      label: "Input",      icon: "preferences-desktop-mouse" },
+        { id: "clipboard",  label: "Clipboard",  icon: "edit-copy" },
         { id: "network",    label: "Network",    icon: "preferences-system-network" },
         { id: "sound",      label: "Sound",      icon: "preferences-desktop-sound" },
         { id: "power",      label: "Power",      icon: "preferences-system-power-management" },
@@ -238,7 +241,8 @@ Window {
                     Layout.leftMargin: 28
                     Layout.rightMargin: 28
                     sourceComponent: ({
-                        appearance: appearancePage, desktop: desktopPage, network: networkPage,
+                        appearance: appearancePage, desktop: desktopPage, display: displayPage,
+                        input: inputPage, clipboard: clipboardPage, network: networkPage,
                         sound: soundPage, power: powerPage, security: securityPage, about: aboutPage
                     })[win.shell.settingsPage] || appearancePage
                 }
@@ -518,6 +522,70 @@ Window {
                         onLinkActivated: (link) => Qt.openUrlExternally(link)
                         HoverHandler { cursorShape: Qt.PointingHandCursor }
                     }
+                }
+            }
+        }
+    }
+
+    Component {
+        id: displayPage
+        ColumnLayout {
+            spacing: 10
+            SectionTitle { text: "Display" }
+            Card {
+                Row_ {
+                    label: "Scale"
+                    detail: "Ask KWin to scale the first output. 100, 150 and 200 percent."
+                    Row {
+                        spacing: 8
+                        Button { text: "100%"; onClicked: win.ubuntu.run("display/100") }
+                        Button { text: "150%"; onClicked: win.ubuntu.run("display/150") }
+                        Button { text: "200%"; onClicked: win.ubuntu.run("display/200") }
+                    }
+                }
+            }
+        }
+    }
+
+    Component {
+        id: inputPage
+        ColumnLayout {
+            spacing: 10
+            SectionTitle { text: "Touchpad" }
+            Card {
+                Row_ {
+                    label: "Overview gesture"
+                    detail: "Four-finger swipe opens Flow. This writes KWin's overview plugin and reloads it."
+                    AsirSwitch {
+                        checked: true
+                        onToggled: {
+                            win.ubuntu.run(checked ? "gesture/on" : "gesture/off");
+                            win.ubuntu.run("kwin/reconfigure");
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Component {
+        id: clipboardPage
+        ColumnLayout {
+            spacing: 10
+            SectionTitle { text: "Clipboard" }
+            Card {
+                Row_ {
+                    label: "Current"
+                    detail: win.shell.desk.clipboardText || "Clipboard is empty"
+                }
+            }
+            Repeater {
+                model: win.shell.desk.clipboardHistory
+                delegate: Button {
+                    required property string modelData
+                    Layout.fillWidth: true
+                    text: modelData
+                    onClicked: win.shell.desk.copyText(modelData)
                 }
             }
         }
