@@ -47,7 +47,6 @@ fonts-vazirmatn
 # Pure native Qt 6 / KDE apps (zero Snap dependency; Wayland-native on KWin 6).
 konsole
 dolphin
-falkon
 kate
 kde-spectacle
 okular
