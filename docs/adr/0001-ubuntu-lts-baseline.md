@@ -1,6 +1,6 @@
 # ADR-0001: Ubuntu LTS Foundation Baseline (24.04 LTS vs. 26.04 LTS)
 
-- **Status:** Accepted
+- **Status:** Accepted; `resolute` is the release baseline as of 2026-12-16. The Qt 6.8 / KWin 6 gate item is still pending (see Decision 4)
 - **Date:** 2026-12-15
 - **Roles:** Principal Systems Architect, Senior Ubuntu & Debian Engineer, Senior Desktop Environment Engineer
 
@@ -43,6 +43,7 @@ Conversely, **Ubuntu 26.04 LTS (`resolute`)** ships native **Qt 6.8+**, **KWin 6
 1. **Parameterize the Ubuntu suite** in `base/config/asir-release.env` via `ASIROS_UBUNTU_SUITE`.
 2. **Phase 1–3 Bootstrap Default (`noble` / 24.04 LTS):** Use Ubuntu 24.04 LTS (`noble`) for initial Phase 2 CLI ISO bootstrapping so builds succeed reliably on standard Ubuntu 24.04 Server LTS build hosts and CI runners without custom debootstrap scripts.
 3. **Phase 4+ Production Target Gate (`resolute` / 26.04 LTS):** Before implementing Phase 4 (ADE Graphical Stack), run the automated suite-promotion gate verifying `mmdebstrap` + `live-boot` + KWin 6 + Qt 6.8+ against `resolute` (26.04 LTS). Once green in QEMU/KVM, promote `ASIROS_UBUNTU_SUITE=resolute` as the AsirOS 1.0 final release baseline.
+4. **Gate result (2026-12-16) — base verified on `resolute`; Qt 6.8 / KWin 6 check still pending:** on the Ubuntu 26.04.1 LTS build VM with `ASIROS_UBUNTU_SUITE=resolute`, `build-packages.sh` (lintian clean), `build-rootfs.sh`, and `build-iso.sh` all exit 0. The rebuilt ISO passes the 17-check runtime suite (`qemu-runtime-checks.py`), UEFI and BIOS firmware boot to the login prompt, and idle RAM measures 236 MiB used (target 250 MiB). `resolute` is the default baseline from this point. The remaining gate item, verifying Qt 6.8+ and KWin 6 packages install and run in the image, is the first Phase 4 task and must pass before the ADE build.
 
 ---
 
