@@ -1,15 +1,13 @@
-
 #include <QCoreApplication>
 #include <QDir>
 #include <QGuiApplication>
-#include <QJsonDocument>
 #include <QProcess>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QRegularExpression>
 #include <QUrl>
 
-static QString runCmd(const QString &program, const QStringList &args, int timeoutMs = 8000)
+static QString runCmd(const QString &program, const QStringList &args, int timeoutMs = 20000)
 {
     QProcess proc;
     proc.start(program, args);
@@ -19,12 +17,10 @@ static QString runCmd(const QString &program, const QStringList &args, int timeo
     }
     const QString out = QString::fromUtf8(proc.readAllStandardOutput());
     const QString err = QString::fromUtf8(proc.readAllStandardError());
-    if (proc.exitCode() != 0 && out.trimmed().isEmpty())
-        return err.trimmed().isEmpty() ? QStringLiteral("command failed") : err.trimmed();
     return out.isEmpty() ? err : out;
 }
 
-static bool safeToken(const QString &value)
+static bool safePkg(const QString &value)
 {
     static const QRegularExpression re(QStringLiteral("^[A-Za-z0-9][A-Za-z0-9.+_-]*$"));
     return re.match(value).hasMatch();
@@ -35,29 +31,48 @@ class UpdateBackend : public QObject
     Q_OBJECT
     Q_PROPERTY(QString report READ report NOTIFY changed)
     Q_PROPERTY(QString status READ status NOTIFY changed)
+
 public:
     explicit UpdateBackend(QObject *parent = nullptr) : QObject(parent) { check(); }
     QString report() const { return m_report; }
     QString status() const { return m_status; }
+
     Q_INVOKABLE void check()
     {
-        m_status = QStringLiteral("Checking");
-        m_report = runCmd(QStringLiteral("apt"), {QStringLiteral("list"), QStringLiteral("--upgradable")}, 20000);
-        if (m_report.trimmed().isEmpty())
-            m_report = QStringLiteral("No package list yet. Refresh the package index, then check again.");
+        const QString list = runCmd(QStringLiteral("apt"), {QStringLiteral("list"), QStringLiteral("--upgradable")});
+        const QString autoSec = runCmd(QStringLiteral("systemctl"), {QStringLiteral("is-enabled"), QStringLiteral("unattended-upgrades")}).trimmed();
+        m_report = QStringLiteral("Automatic security updates: ") + autoSec + QStringLiteral("\n\n") + list;
         m_status = QStringLiteral("Ready");
         emit changed();
     }
+
+    Q_INVOKABLE void changelog(const QString &pkg)
+    {
+        if (!safePkg(pkg)) { m_status = QStringLiteral("Enter a valid package name"); emit changed(); return; }
+        m_report = runCmd(QStringLiteral("apt-get"), {QStringLiteral("changelog"), pkg});
+        m_status = QStringLiteral("Changelog for ") + pkg;
+        emit changed();
+    }
+
+    Q_INVOKABLE void refreshIndex()
+    {
+        QProcess::startDetached(QStringLiteral("pkexec"), {QStringLiteral("apt-get"), QStringLiteral("update")});
+        m_status = QStringLiteral("Package index refresh requested");
+        emit changed();
+    }
+
     Q_INVOKABLE void upgrade()
     {
         QProcess::startDetached(QStringLiteral("pkexec"),
                                 {QStringLiteral("sh"), QStringLiteral("-c"),
                                  QStringLiteral("apt-get update && apt-get upgrade -y")});
-        m_status = QStringLiteral("Upgrade requested. Approve the password prompts.");
+        m_status = QStringLiteral("Upgrade requested. Approve the password prompt.");
         emit changed();
     }
+
 signals:
     void changed();
+
 private:
     QString m_report;
     QString m_status;

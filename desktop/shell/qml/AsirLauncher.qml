@@ -60,7 +60,7 @@ AsirGlass {
                 TextField {
                     id: search
                     Layout.fillWidth: true
-                    placeholderText: "Search applications and files"
+                    placeholderText: "Search applications, settings, and files"
                     placeholderTextColor: AsirTheme.textMuted
                     color: AsirTheme.textPrimary
                     font.family: AsirTheme.fontFamily
@@ -125,6 +125,38 @@ AsirGlass {
             Layout.fillHeight: true
             query: search.text.toLowerCase()
             onLaunched: closeAfterLaunch.restart()
+        }
+
+        // Universal search: matching Settings pages
+        Flow {
+            Layout.fillWidth: true
+            spacing: 6
+            visible: search.text.trim().length >= 2 && settingsRepeater.count > 0
+            Repeater {
+                id: settingsRepeater
+                readonly property var allPages: [
+                    { id: "appearance", label: "Settings: Appearance", keys: "appearance theme dark light accent blur" },
+                    { id: "desktop",    label: "Settings: Desktop",    keys: "desktop widgets workspaces welcome" },
+                    { id: "display",    label: "Settings: Display",    keys: "display monitor scale hidpi screen" },
+                    { id: "input",      label: "Settings: Input",      keys: "input touchpad gesture mouse" },
+                    { id: "clipboard",  label: "Settings: Clipboard",  keys: "clipboard history copy paste" },
+                    { id: "network",    label: "Settings: Network",    keys: "network wifi ip ethernet" },
+                    { id: "sound",      label: "Settings: Sound",      keys: "sound audio volume mute pipewire" },
+                    { id: "power",      label: "Settings: Power",      keys: "power battery profile performance" },
+                    { id: "security",   label: "Settings: Security",   keys: "security firewall apparmor luks" },
+                    { id: "about",      label: "Settings: About",      keys: "about system version kernel" }
+                ]
+                model: {
+                    var q = search.text.trim().toLowerCase();
+                    if (q.length < 2) return [];
+                    return allPages.filter(function (p) { return p.keys.indexOf(q) !== -1; });
+                }
+                delegate: AsirButton {
+                    required property var modelData
+                    text: modelData.label
+                    onClicked: launcher.shell.openSettings(modelData.id)
+                }
+            }
         }
 
         ListView {

@@ -221,6 +221,20 @@ AsirGlass {
                 on: false
                 onToggled: cc.ubuntu.run("shot/full")
             }
+            Tile {
+                icon: "window-duplicate-symbolic"
+                title: "Snap Left"
+                subtitle: "Tile active window"
+                on: false
+                onToggled: { cc.shell.closePopups(); cc.ubuntu.tileWindow("left"); }
+            }
+            Tile {
+                icon: "window-duplicate-symbolic"
+                title: "Snap Right"
+                subtitle: "Tile active window"
+                on: false
+                onToggled: { cc.shell.closePopups(); cc.ubuntu.tileWindow("right"); }
+            }
         }
 
         // Volume (PipeWire via wpctl)

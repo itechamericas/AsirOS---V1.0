@@ -47,6 +47,17 @@ class ModularPackagesTests(unittest.TestCase):
         for pkg in ("asiros-design-system", "asiros-session", "asiros-shell", "asiros-desktop"):
             self.assertIn(pkg, script)
 
+    def test_ade_component_and_asset_packages_exist(self) -> None:
+        for pkg in (
+            "asiros-wallpapers", "asiros-icons", "asiros-themes",
+            "asiros-settings", "asiros-files", "asiros-terminal",
+            "asiros-store", "asiros-monitor", "asiros-security",
+            "asiros-notifications", "asiros-launcher", "asiros-control-center",
+        ):
+            pkg_dir = REPO_ROOT / "packages" / pkg / "debian"
+            for f in ("control", "changelog", "copyright", "rules"):
+                self.assertTrue((pkg_dir / f).is_file(), f"Missing packages/{pkg}/debian/{f}")
+
 
 if __name__ == "__main__":
     unittest.main()

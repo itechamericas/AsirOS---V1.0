@@ -1,8 +1,6 @@
-
 #include <QCoreApplication>
 #include <QDir>
 #include <QGuiApplication>
-#include <QJsonDocument>
 #include <QProcess>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
@@ -19,37 +17,57 @@ static QString runCmd(const QString &program, const QStringList &args, int timeo
     }
     const QString out = QString::fromUtf8(proc.readAllStandardOutput());
     const QString err = QString::fromUtf8(proc.readAllStandardError());
-    if (proc.exitCode() != 0 && out.trimmed().isEmpty())
-        return err.trimmed().isEmpty() ? QStringLiteral("command failed") : err.trimmed();
     return out.isEmpty() ? err : out;
 }
 
-static bool safeToken(const QString &value)
+static bool safeDev(const QString &dev)
 {
-    static const QRegularExpression re(QStringLiteral("^[A-Za-z0-9][A-Za-z0-9.+_-]*$"));
-    return re.match(value).hasMatch();
+    static const QRegularExpression re(QStringLiteral("^/dev/[A-Za-z0-9/_-]+$"));
+    return re.match(dev).hasMatch() && !dev.contains(QLatin1String(".."));
 }
 
 class DisksBackend : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(QString report READ report NOTIFY changed)
+    Q_PROPERTY(QString status READ status NOTIFY changed)
+
 public:
     explicit DisksBackend(QObject *parent = nullptr) : QObject(parent) { refresh(); }
     QString report() const { return m_report; }
+    QString status() const { return m_status; }
+
     Q_INVOKABLE void refresh()
     {
-        m_report = runCmd(QStringLiteral("lsblk"), {QStringLiteral("-o"),
+        const QString blk = runCmd(QStringLiteral("lsblk"), {QStringLiteral("-o"),
             QStringLiteral("NAME,SIZE,TYPE,FSTYPE,MOUNTPOINT,MODEL")});
-        const QString luks = runCmd(QStringLiteral("lsblk"), {QStringLiteral("-o"),
-            QStringLiteral("NAME,FSTYPE,TYPE"), QStringLiteral("-J")});
-        m_report += QStringLiteral("\n\n") + luks;
+        const QString df = runCmd(QStringLiteral("df"), {QStringLiteral("-hT"), QStringLiteral("-x"), QStringLiteral("tmpfs"), QStringLiteral("-x"), QStringLiteral("devtmpfs")});
+        m_report = QStringLiteral("=== Block Devices ===\n") + blk
+                 + QStringLiteral("\n=== Mounted Filesystems ===\n") + df;
+        m_status = QStringLiteral("Refreshed");
         emit changed();
     }
+
+    Q_INVOKABLE void mountDevice(const QString &dev)
+    {
+        if (!safeDev(dev)) { m_status = QStringLiteral("Enter a valid /dev/... path"); emit changed(); return; }
+        m_status = runCmd(QStringLiteral("udisksctl"), {QStringLiteral("mount"), QStringLiteral("-b"), dev}).trimmed();
+        refresh();
+    }
+
+    Q_INVOKABLE void unmountDevice(const QString &dev)
+    {
+        if (!safeDev(dev)) { m_status = QStringLiteral("Enter a valid /dev/... path"); emit changed(); return; }
+        m_status = runCmd(QStringLiteral("udisksctl"), {QStringLiteral("unmount"), QStringLiteral("-b"), dev}).trimmed();
+        refresh();
+    }
+
 signals:
     void changed();
+
 private:
     QString m_report;
+    QString m_status;
 };
 
 int main(int argc, char *argv[])

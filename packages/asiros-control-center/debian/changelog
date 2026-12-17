@@ -1,0 +1,5 @@
+asiros-control-center (1.0.0~alpha1) dawn; urgency=medium
+
+  * Modular ADE component package (ADE.md section 12).
+
+ -- AsirOS Release Engineering <release@asiros.org>  Thu, 17 Dec 2026 15:35:00 -0800

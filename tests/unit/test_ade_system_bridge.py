@@ -114,6 +114,14 @@ class SystemBridgeTests(unittest.TestCase):
                          ["gio", "open", "/home/asir/notes.txt"])
         shot = self.bridge.build_action("shot", "full")
         self.assertEqual(shot[:4], ["spectacle", "--fullscreen", "--background", "--nonotify"])
+        self.assertEqual(self.bridge.build_action("tile", "left")[-1], "Window Quick Tile Left")
+        self.assertEqual(self.bridge.build_action("tile", "right")[-1], "Window Quick Tile Right")
+        self.assertIsNone(self.bridge.build_action("tile", "up"))
+        comp = self.bridge.compliance()
+        self.assertTrue(comp["zeroTelemetry"])
+        self.assertIn("auditd", comp)
+        self.assertIn("unattendedUpgrades", comp)
+        self.assertIn("luksEncryption", comp)
 
     def test_recovery_grub_and_security_scan_wired(self) -> None:
         self.assertIn('GRUB_DISABLE_RECOVERY: "false"', read("installer/calamares/modules/grubcfg.conf"))

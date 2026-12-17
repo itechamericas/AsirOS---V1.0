@@ -16,6 +16,42 @@
 
 ---
 
+## Technology Stack & What We Use to Build AsirOS
+
+| Layer | Technology / Tool | Role in AsirOS 1.0 |
+|---|---|---|
+| **Base OS** | Ubuntu 26.04 LTS (`resolute`, `amd64`) | Upstream LTS kernel, glibc, systemd, and APT/DPKG package ecosystem |
+| **Compositor & Display** | KWin 6 (Wayland + XWayland) & SDDM 0.21 | Wayland compositing, layer-shell surfaces, HiDPI scaling, and login greeter |
+| **Desktop Shell (ADE)** | Qt 6.10 / QML + C++20 (`AsirOS 1.0` & `AsirDesign 1.0` modules) | Top bar, floating dock, universal launcher, Command Center, notifications, embedded PTY terminal |
+| **System Bridge** | `/usr/libexec/asiros-system` (Python 3) & `/usr/libexec/asiros-launch` | Strict allow-listed bridge to `wpctl`, `nmcli`, `systemctl`, `loginctl`, `busctl`, `kscreen-doctor` |
+| **Audio & Networking** | PipeWire, WirePlumber, NetworkManager, `systemd-resolved` (DoT) | Low-latency audio, Wi-Fi/Ethernet management, privacy-preserving DNS |
+| **Software & Installer** | APT/DPKG, PackageKit, Flatpak, Polkit, Calamares | Native & Flatpak software management and graphical OS installation |
+| **Native App Suite** | 14 Qt 6 / QML C++ apps (`applications/asir-*`) | Welcome, Files, Terminal, Settings, Store, Security, Monitor, Update, Connect, Disks, Backup, Editor, Diagnostics, Screenshot |
+| **Rootfs & ISO Pipeline** | `mmdebstrap`, `dpkg-buildpackage`, `lintian`, `mksquashfs`, `xorriso`, GRUB (UEFI + BIOS) | Clean, isolated, reproducible rootfs, modular `.deb` packages, and hybrid bootable ISO |
+| **Testing & Supply Chain** | QEMU/KVM, Python `unittest`, ShellCheck, CycloneDX 1.5 SBOM, Trivy/Grype | Automated verification, boot smoke tests, SBOM generation, and vulnerability scanning |
+
+---
+
+## Security, Privacy & Compliance Architecture (OWASP, GDPR, SOC 2)
+
+AsirOS 1.0 is engineered with security, privacy, and auditability built into every layer:
+
+- **OWASP Hardening**:
+  - **Command-Injection Prevention**: `/usr/libexec/asiros-system` and `/usr/libexec/asiros-launch` enforce strict regex/allow-list validation and execute binaries directly via `argv` arrays (`shell=False`), never invoking a shell.
+  - **Least Privilege & Zero Hardcoded Credentials**: Root and live-session passwords are locked; privileged operations use `polkit` (`pkexec`) with explicit user authentication.
+  - **Defense in Depth**: AppArmor mandatory access control (`apparmor-profiles`, `apparmor-profiles-extra`), default-deny `nftables` workstation firewall, and hardened kernel `sysctl` defaults.
+  - **Supply-Chain Integrity**: CycloneDX 1.5 SBOM (`.sbom.cdx.json`) generated for every ISO, SHA-256 checksums, `lintian` package gating, and `scripts/scan-iso-security.sh` (Trivy/Grype).
+- **GDPR Privacy by Design & Default**:
+  - **Zero Telemetry**: No analytics, crash-reporting beacons, or network lookups in the ADE shell, native apps, or Calamares installer.
+  - **Data Protection at Rest & in Transit**: LUKS2 full-disk encryption support in the installer, `systemd-resolved` DNS-over-TLS, and NetworkManager MAC address randomization.
+  - **Data Portability & Control**: Local-first user data with built-in `asir-backup` (`rsync`) export/restore and `asir-disks` storage visibility.
+- **SOC 2 Trust Services Alignment (Security, Availability, Integrity, Confidentiality)**:
+  - **Auditing & Monitoring**: `auditd` + `audispd-plugins` enabled for security event logging, paired with `asir-security` and `asir-diagnostics` (`journalctl` / `systemd-analyze`).
+  - **Automated Patching**: `unattended-upgrades` enabled for timely security updates, surfaced in `asir-update`.
+  - **Availability & Recovery**: Crash-recovering ADE shell launcher (`asiros-shell`), GRUB recovery boot entries, and isolated reproducible build scripts.
+
+---
+
 ## Repository Layout
 
 ```text
@@ -71,24 +107,94 @@ See [`docs/DEV_ENVIRONMENT.md`](docs/DEV_ENVIRONMENT.md) and run the helper scri
 .\infrastructure\windows\provision-windows-host.ps1 -Mode Check
 ```
 
-### 3. Build Milestone 1 (Minimal Bootable CLI ISO) Inside Ubuntu Build VM
+### 3. Build Your Own ISO From Source (Ubuntu Linux Host or VM)
+
+#### Prerequisites
+
+- An `x86_64` Ubuntu Linux host or VM (Ubuntu 24.04 LTS or 26.04 LTS) with `sudo` access and internet connectivity.
+- At least **25 GB free disk space** on a native Linux (`ext4`) filesystem.
+- Do not build inside OneDrive, NTFS, or network-mounted directories.
+
+#### Step 1 — Clone the Source Code
 
 ```bash
-# 1. Install build toolchain on Ubuntu Server LTS build host
-sudo ./scripts/setup-dev-env.sh
+git clone https://github.com/itechamericas/AsirOS---V1.0.git
+cd AsirOS---V1.0
+```
 
-# 2. Build native AsirOS Debian packages
+#### Step 2 — Install the Build Toolchain (One-Time Setup)
+
+```bash
+sudo ./scripts/setup-dev-env.sh
+```
+
+#### Step 3 — Build the Full Desktop ISO (Asir Desktop Environment + Native Apps)
+
+Pass the environment variables explicitly with `sudo env` so `sudo` preserves them:
+
+```bash
+export ASIROS_BUILD_ROOT=/var/lib/asiros-build
+export ASIROS_PROFILE=desktop
+export ASIROS_UBUNTU_SUITE=resolute
+
+# 1. Build native AsirOS Debian packages
 ./scripts/build-packages.sh
 
-# 3. Construct isolated AsirOS root filesystem
-sudo ./scripts/build-rootfs.sh
+# 2. Construct the isolated AsirOS desktop root filesystem (compiles ADE shell + native Qt 6 apps)
+sudo env ASIROS_BUILD_ROOT="${ASIROS_BUILD_ROOT}" \
+         ASIROS_PROFILE="${ASIROS_PROFILE}" \
+         ASIROS_UBUNTU_SUITE="${ASIROS_UBUNTU_SUITE}" \
+         ./scripts/build-rootfs.sh
 
-# 4. Assemble hybrid UEFI/BIOS bootable ISO + checksums + SBOM
-sudo ./scripts/build-iso.sh
+# 3. Assemble the hybrid UEFI/BIOS bootable ISO, checksums, manifest, and SBOM
+sudo env ASIROS_BUILD_ROOT="${ASIROS_BUILD_ROOT}" \
+         ASIROS_PROFILE="${ASIROS_PROFILE}" \
+         ASIROS_UBUNTU_SUITE="${ASIROS_UBUNTU_SUITE}" \
+         ./scripts/build-iso.sh
+```
 
-# 5. Boot and verify inside QEMU/KVM
+#### Alternative — Build the Minimal CLI ISO
+
+To build a smaller headless CLI image instead of the full desktop, set `ASIROS_PROFILE=minimal`:
+
+```bash
+export ASIROS_BUILD_ROOT=/var/lib/asiros-build
+export ASIROS_PROFILE=minimal
+export ASIROS_UBUNTU_SUITE=resolute
+
+./scripts/build-packages.sh
+sudo env ASIROS_BUILD_ROOT="${ASIROS_BUILD_ROOT}" ASIROS_PROFILE=minimal ASIROS_UBUNTU_SUITE=resolute ./scripts/build-rootfs.sh
+sudo env ASIROS_BUILD_ROOT="${ASIROS_BUILD_ROOT}" ASIROS_PROFILE=minimal ASIROS_UBUNTU_SUITE=resolute ./scripts/build-iso.sh
+```
+
+#### Step 4 — Locate and Verify the Output ISO
+
+All build artifacts are written to `${ASIROS_BUILD_ROOT}/out/` (by default `/var/lib/asiros-build/out/`):
+
+- `AsirOS-1.0-amd64.iso` — Hybrid UEFI + Legacy BIOS bootable & installable image
+- `AsirOS-1.0-amd64.iso.sha256` — SHA-256 checksum
+- `AsirOS-1.0-amd64.manifest` — Installed package manifest
+- `AsirOS-1.0-amd64.buildinfo` — Build metadata
+- `AsirOS-1.0-amd64.sbom.cdx.json` — CycloneDX 1.5 SBOM
+
+Verify the checksum:
+
+```bash
+cd "${ASIROS_BUILD_ROOT}/out"
+sha256sum -c AsirOS-1.0-amd64.iso.sha256
+```
+
+#### Step 5 — Boot and Test the ISO in QEMU/KVM
+
+```bash
+# Legacy BIOS boot
+./scripts/test-qemu.sh --mode bios
+
+# UEFI boot (OVMF)
 ./scripts/test-qemu.sh --mode uefi
 ```
+
+You can also flash `AsirOS-1.0-amd64.iso` to a USB drive (for example with `dd`, Balena Etcher, or Rufus in DD mode) or attach it directly to a VM in Hyper-V, VirtualBox, VMware, or Proxmox.
 
 ---
 

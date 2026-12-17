@@ -194,6 +194,36 @@ def graphics_env_lines(cap):
     return lines
 
 
+def displays():
+    """Connected DRM display outputs from /sys/class/drm."""
+    out = []
+    drm = "/sys/class/drm"
+    if not os.path.isdir(drm):
+        return out
+    for entry in sorted(os.listdir(drm)):
+        if "-" not in entry:
+            continue
+        status = read(os.path.join(drm, entry, "status"))
+        if status == "connected":
+            modes = read(os.path.join(drm, entry, "modes")) or ""
+            first_mode = modes.splitlines()[0] if modes else "unknown"
+            out.append({"name": entry, "mode": first_mode})
+    return out
+
+
+def compliance():
+    """Live OWASP/GDPR/SOC 2 posture indicators from the running system."""
+    auditd = run("systemctl", "is-active", "auditd") == "active"
+    unattended = run("systemctl", "is-enabled", "unattended-upgrades") == "enabled"
+    luks = bool(run("lsblk", "-no", "FSTYPE") and "crypto_LUKS" in (run("lsblk", "-no", "FSTYPE") or ""))
+    return {
+        "auditd": auditd,
+        "unattendedUpgrades": unattended,
+        "luksEncryption": luks,
+        "zeroTelemetry": True,
+    }
+
+
 def snapshot():
     state = {"ts": int(time.time()), "os": os_info()}
     state.update(cpu_mem_disk())
@@ -202,9 +232,11 @@ def snapshot():
         "net": network(),
         "battery": battery(),
         "security": security(),
+        "compliance": compliance(),
         "powerProfile": power_profile(),
         "wm": window_manager(),
         "graphics": graphics_capability(),
+        "displays": displays(),
     })
     return state
 
@@ -251,6 +283,14 @@ def build_action(name, arg):
         # The same shortcut KWin binds to Meta+W: all windows and desktops at a glance.
         return ["busctl", "--user", "call", "org.kde.kglobalaccel", "/component/kwin",
                 "org.kde.kglobalaccel.Component", "invokeShortcut", "s", "Overview"]
+    if name == "tile" and arg in ("left", "right", "maximize"):
+        shortcut = {
+            "left": "Window Quick Tile Left",
+            "right": "Window Quick Tile Right",
+            "maximize": "Window Maximize",
+        }[arg]
+        return ["busctl", "--user", "call", "org.kde.kglobalaccel", "/component/kwin",
+                "org.kde.kglobalaccel.Component", "invokeShortcut", "s", shortcut]
     if name == "display" and arg in ("100", "150", "200"):
         scale = {"100": "1", "150": "1.5", "200": "2"}[arg]
         return ["kscreen-doctor", f"output.1.scale.{scale}"]

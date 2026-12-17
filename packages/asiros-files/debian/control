@@ -1,0 +1,13 @@
+Source: asiros-files
+Section: x11
+Priority: optional
+Maintainer: AsirOS Release Engineering <release@asiros.org>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.6.2
+Homepage: https://asiros.org/
+
+Package: asiros-files
+Architecture: all
+Depends: ${misc:Depends}, asiros-design-system
+Description: AsirOS 1.0 Asir Files application package
+ Native Qt 6 / QML file manager for Asir Desktop Environment.

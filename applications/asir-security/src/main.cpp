@@ -13,6 +13,7 @@ class SecurityBackend : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(QVariantMap security READ security NOTIFY securityChanged)
+    Q_PROPERTY(QVariantMap compliance READ compliance NOTIFY securityChanged)
     Q_PROPERTY(bool available READ available NOTIFY securityChanged)
 
 public:
@@ -24,6 +25,7 @@ public:
     }
 
     QVariantMap security() const { return m_security; }
+    QVariantMap compliance() const { return m_compliance; }
     bool available() const { return m_available; }
 
     Q_INVOKABLE void refresh()
@@ -42,6 +44,7 @@ public:
             return;
         }
         m_security = doc.object().value(QStringLiteral("security")).toObject().toVariantMap();
+        m_compliance = doc.object().value(QStringLiteral("compliance")).toObject().toVariantMap();
         m_available = !m_security.isEmpty();
         emit securityChanged();
     }
@@ -51,6 +54,7 @@ signals:
 
 private:
     QVariantMap m_security;
+    QVariantMap m_compliance;
     bool m_available = false;
     QTimer m_timer;
 };

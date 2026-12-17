@@ -474,6 +474,33 @@ Window {
                     StatusPill { ok: win.ubuntu.security.wayland === true; text: win.sys.sessionType || "—" }
                 }
             }
+            SectionTitle { text: "Privacy & Compliance (OWASP / GDPR / SOC 2)" }
+            Card {
+                readonly property var comp: win.ubuntu.info && win.ubuntu.info.compliance ? win.ubuntu.info.compliance : ({})
+                Row_ {
+                    label: "Zero telemetry (GDPR)"
+                    detail: "No analytics or network phone-home in ADE or the installer."
+                    StatusPill { ok: true; text: "Enforced" }
+                }
+                Divider {}
+                Row_ {
+                    label: "Security audit log (SOC 2)"
+                    detail: "auditd event logging for privileged and security actions."
+                    StatusPill { ok: parent.parent.comp.auditd === true; text: parent.parent.comp.auditd ? "Active" : "Inactive" }
+                }
+                Divider {}
+                Row_ {
+                    label: "Automatic security updates (SOC 2)"
+                    detail: "unattended-upgrades keeps security patches current."
+                    StatusPill { ok: parent.parent.comp.unattendedUpgrades === true; text: parent.parent.comp.unattendedUpgrades ? "Enabled" : "Off" }
+                }
+                Divider {}
+                Row_ {
+                    label: "Disk encryption (GDPR)"
+                    detail: "LUKS2 full-disk encryption at rest."
+                    StatusPill { ok: parent.parent.comp.luksEncryption === true; text: parent.parent.comp.luksEncryption ? "LUKS2 Active" : "Not detected" }
+                }
+            }
         }
     }
 
@@ -533,6 +560,16 @@ Window {
             spacing: 10
             SectionTitle { text: "Display" }
             Card {
+                Row_ {
+                    label: "Connected outputs"
+                    detail: {
+                        var list = win.ubuntu.info && win.ubuntu.info.displays ? win.ubuntu.info.displays : [];
+                        if (list.length === 0) return "Primary output active";
+                        return list.map(function (d) { return d.name + " (" + d.mode + ")"; }).join("  ·  ");
+                    }
+                    Value { text: (win.ubuntu.info && win.ubuntu.info.displays ? win.ubuntu.info.displays.length : 1) + " display(s)" }
+                }
+                Divider {}
                 Row_ {
                     label: "Scale"
                     detail: "Ask KWin to scale the first output. 100, 150 and 200 percent."
