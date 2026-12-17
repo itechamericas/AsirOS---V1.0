@@ -189,6 +189,13 @@ class InstallerIntegrationTests(unittest.TestCase):
         self.assertIn("calamares", live)
         self.assertTrue({"grub-pc-bin", "grub-efi-amd64-bin", "cryptsetup-initramfs"} <= target)
 
+    def test_target_setup_never_purges_shared_libraries(self) -> None:
+        # Purging e.g. libgl1-mesa-dri would cascade into removing the desktop that depends on it.
+        text = TARGET_SETUP.read_text(encoding="utf-8")
+        self.assertIn('apt-mark auto "${auto[@]}"', text)
+        self.assertIn("for pkg in calamares cage live-boot live-boot-initramfs-tools; do", text)
+        self.assertNotIn('apt-get purge -y "${auto[@]}"', text)
+
 
 if __name__ == "__main__":
     unittest.main()

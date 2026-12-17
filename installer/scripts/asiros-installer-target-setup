@@ -80,17 +80,28 @@ if id -u "${LIVE_USER}" >/dev/null 2>&1; then
 fi
 passwd -l root >/dev/null
 
-# 3. Purge installer-only and live-boot packages, then their now-unused dependencies.
-mapfile -t live_only < <(grep -Ev '^\s*(#|$)' "${SHARE}/installer-live.list")
-live_only+=( live-boot live-boot-initramfs-tools )
+# 3. Remove the installer and live-boot. Only these are purged outright: purging a shared
+#    library such as libgl1-mesa-dri would also remove everything that depends on it (the
+#    whole desktop). The installer's support packages are marked automatically installed
+#    instead, so autoremove drops only those that nothing on the installed system needs.
+mapfile -t support < <(grep -Ev '^\s*(#|$)' "${SHARE}/installer-live.list")
+auto=()
+for pkg in "${support[@]}"; do
+    if pkg_installed "${pkg}"; then
+        auto+=( "${pkg}" )
+    fi
+done
+if (( ${#auto[@]} )); then
+    apt-mark auto "${auto[@]}" >/dev/null
+fi
 installed=()
-for pkg in "${live_only[@]}"; do
+for pkg in calamares cage live-boot live-boot-initramfs-tools; do
     if pkg_installed "${pkg}"; then
         installed+=( "${pkg}" )
     fi
 done
 if (( ${#installed[@]} )); then
-    log "Purging live-only packages: ${installed[*]}"
+    log "Purging installer packages: ${installed[*]}"
     apt-get purge -y "${installed[@]}"
 fi
 apt-get autoremove --purge -y
@@ -109,6 +120,7 @@ grep -Eqs '^[[:space:]]*User[[:space:]]*=[[:space:]]*[^[:space:]]' /etc/sddm.con
     && die "SDDM autologin still configured"
 passwd -S root | awk '{exit ($2 == "L") ? 0 : 1}' || die "root account is not locked"
 pkg_installed live-boot && die "live-boot still installed"
+pkg_installed calamares && die "calamares still installed"
 log "Target system prepared"
 # Delete this script last (bash keeps reading it from the open file descriptor).
 rm -rf /usr/libexec/asiros-installer

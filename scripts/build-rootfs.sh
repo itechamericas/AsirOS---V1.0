@@ -174,6 +174,9 @@ fi
 # installer's target-setup step) plus packages an installed system keeps (GRUB, LUKS, filesystems).
 mapfile -t INSTALLER_LIVE_PKGS < <(read_pkg_list "${REPO_ROOT}/base/packages/installer-live.list")
 mapfile -t INSTALLER_TARGET_PKGS < <(read_pkg_list "${REPO_ROOT}/base/packages/installer-target.list")
+# Packages that only the installer asked for: the profile's own lists keep theirs on installed systems.
+mapfile -t INSTALLER_ONLY_PKGS < <(comm -23 <(printf '%s\n' "${INSTALLER_LIVE_PKGS[@]}" | sort -u) \
+    <(printf '%s\n' "${PKGS[@]}" "${INSTALLER_TARGET_PKGS[@]}" | sort -u))
 PKGS+=("${INSTALLER_LIVE_PKGS[@]}" "${INSTALLER_TARGET_PKGS[@]}")
 
 log "Installing ${#PKGS[@]} packages inside chroot..."
@@ -281,7 +284,9 @@ install -Dm0755 "${REPO_ROOT}/installer/scripts/asiros-installer-target-setup" "
 install -Dm0644 "${REPO_ROOT}/services/systemd/asiros-installer.service" "${ROOTFS}/etc/systemd/system/asiros-installer.service"
 install -Dm0644 "${REPO_ROOT}/installer/systemd/sddm-installer-mode.conf" \
     "${ROOTFS}/etc/systemd/system/sddm.service.d/10-asiros-installer-mode.conf"
-install -Dm0644 "${REPO_ROOT}/base/packages/installer-live.list" "${ROOTFS}/usr/share/asiros-installer/installer-live.list"
+# target-setup marks these automatically installed, so autoremove drops only those nothing still needs.
+mkdir -p "${ROOTFS}/usr/share/asiros-installer"
+printf '%s\n' "${INSTALLER_ONLY_PKGS[@]}" > "${ROOTFS}/usr/share/asiros-installer/installer-live.list"
 # The removeuser module and the target-setup script both name the live account literally.
 grep -qx "username: ${ASIROS_LIVE_USER}" "${ROOTFS}/etc/calamares/modules/removeuser.conf" \
     || die "installer/calamares/modules/removeuser.conf does not name ASIROS_LIVE_USER='${ASIROS_LIVE_USER}'."
