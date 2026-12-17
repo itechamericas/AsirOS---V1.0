@@ -13,9 +13,21 @@ install -d -m 0700 "${XDG_RUNTIME_DIR}"
 export XDG_SESSION_TYPE=wayland
 export QT_QPA_PLATFORM=wayland
 export QT_WAYLAND_DISABLE_WINDOWDECORATION=1
-# VMs and unsupported GPUs have no hardware renderer: let wlroots use Mesa llvmpipe, and draw
-# the cursor in software (virtual GPUs often lack a usable hardware cursor plane).
-export WLR_RENDERER_ALLOW_SOFTWARE=1
+# Choose the renderer from the desktop's graphics detector (ASIROS_GRAPHICS_TIER, and
+# QT_QUICK_BACKEND=software when there is no GPU render node). A failure falls back to defaults.
+set -a
+eval "$(/usr/libexec/asiros-system graphics-env 2>/dev/null || true)"
+set +a
+if [ "${ASIROS_GRAPHICS_TIER:-full}" != "full" ]; then
+    # No render node (Hyper-V hyperv_drm, bochs, simpledrm): OpenGL would be Mesa llvmpipe on
+    # the CPU for both cage and Calamares, which makes the installer lag. The pixman renderer
+    # draws straight into the KMS buffers with exact damage, so the cursor leaves no trails.
+    export WLR_RENDERER=pixman
+else
+    # A GPU is present; still allow llvmpipe if its driver cannot be used.
+    export WLR_RENDERER_ALLOW_SOFTWARE=1
+fi
+# Virtual GPUs often lack a usable hardware cursor plane: draw the cursor in the compositor.
 export WLR_NO_HARDWARE_CURSORS=1
 
 chvt 7 2>/dev/null || true

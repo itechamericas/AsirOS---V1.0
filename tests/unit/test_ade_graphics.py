@@ -102,6 +102,19 @@ class GraphicsWiringTests(unittest.TestCase):
         eval_at = text.index("asiros-system graphics-env")
         self.assertLess(eval_at, text.index("exec /usr/bin/kwin_wayland"))
         self.assertIn("|| true", text[eval_at - 80:eval_at + 80])
+        # The NAME=value lines only reach KWin and the shell when they are exported.
+        self.assertLess(text.rindex("set -a", 0, eval_at), eval_at)
+        self.assertLess(eval_at, text.index("set +a", eval_at))
+
+    def test_installer_kiosk_uses_pixman_without_render_node(self) -> None:
+        text = (REPO_ROOT / "installer/scripts/asiros-installer-session").read_text(encoding="utf-8")
+        eval_at = text.index("asiros-system graphics-env")
+        self.assertLess(text.rindex("set -a", 0, eval_at), eval_at)
+        self.assertIn('if [ "${ASIROS_GRAPHICS_TIER:-full}" != "full" ]; then', text)
+        self.assertIn("export WLR_RENDERER=pixman", text)
+        self.assertLess(text.index("export WLR_RENDERER=pixman"), text.index("cage -d -s"))
+        branding = (REPO_ROOT / "installer/calamares/branding/asiros/branding.desc").read_text(encoding="utf-8")
+        self.assertIn("windowExpanding: fullscreen", branding)
 
     def test_bridge_snapshot_publishes_graphics_section(self) -> None:
         self.assertIn('"graphics": graphics_capability()', BRIDGE.read_text(encoding="utf-8"))
