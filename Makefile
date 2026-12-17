@@ -61,3 +61,6 @@ install-test:
 
 repo-dev:
 	./scripts/build-repo.sh --dev-key
+
+security-scan:
+	./scripts/scan-iso-security.sh

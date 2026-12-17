@@ -35,6 +35,7 @@ Item {
     readonly property real diskPct: ready && info.disk ? info.disk.pct : 0
     readonly property real volume: audio.ok ? audio.volume : 0
     readonly property bool muted: audio.muted === true
+    readonly property string powerProfile: ready && info.powerProfile ? info.powerProfile : "unknown"
 
     function refresh() {
         if (stateFile === "")
@@ -61,7 +62,9 @@ Item {
     function setVolume(v) { pendingVolume = Math.max(0, Math.min(1, v)); volumeDebounce.restart(); }
     function toggleMute() { run("mute/toggle"); }
     function setWifi(on) { run("wifi/" + (on ? "on" : "off")); }
-    function power(what) { run("power/" + what); }   // suspend | reboot | poweroff | logout
+    function power(what) { run("power/" + what); }   // lock | suspend | reboot | poweroff | logout
+    function lockSession() { run("power/lock"); }
+    function setPowerProfile(mode) { run("profile/" + mode); }   // power-saver | balanced | performance
 
     Timer {
         id: volumeDebounce

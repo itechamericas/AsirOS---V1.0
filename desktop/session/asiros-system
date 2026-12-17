@@ -125,10 +125,21 @@ def security():
     }
 
 
+def power_profile():
+    mode = run("powerprofilesctl", "get")
+    return mode if mode in ("power-saver", "balanced", "performance") else "unknown"
+
+
 def snapshot():
     state = {"ts": int(time.time()), "os": os_info()}
     state.update(cpu_mem_disk())
-    state.update({"audio": audio(), "net": network(), "battery": battery(), "security": security()})
+    state.update({
+        "audio": audio(),
+        "net": network(),
+        "battery": battery(),
+        "security": security(),
+        "powerProfile": power_profile(),
+    })
     return state
 
 
@@ -159,9 +170,14 @@ def build_action(name, arg):
         return ["nmcli", "radio", "wifi", arg]
     if name == "power" and arg in ("suspend", "reboot", "poweroff"):
         return ["systemctl", arg]
+    if name == "power" and arg == "lock":
+        session = os.environ.get("XDG_SESSION_ID", "")
+        return ["loginctl", "lock-session", session] if session else ["loginctl", "lock-session"]
     if name == "power" and arg == "logout":
         session = os.environ.get("XDG_SESSION_ID", "")
         return ["loginctl", "terminate-session", session] if session else None
+    if name == "profile" and arg in ("power-saver", "balanced", "performance"):
+        return ["powerprofilesctl", "set", arg]
     return None
 
 

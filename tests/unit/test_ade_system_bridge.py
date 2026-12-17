@@ -99,5 +99,19 @@ class SystemBridgeTests(unittest.TestCase):
         self.assertIn("id: terminalWin", shell)
         self.assertEqual(shell.count("{") , shell.count("}"))
 
+    def test_power_lock_and_profile_actions_are_allowlisted(self) -> None:
+        self.assertEqual(self.bridge.build_action("power", "lock")[:2], ["loginctl", "lock-session"])
+        for mode in ("power-saver", "balanced", "performance"):
+            self.assertEqual(self.bridge.build_action("profile", mode), ["powerprofilesctl", "set", mode])
+        self.assertIsNone(self.bridge.build_action("profile", "turbo;rm -rf /"))
+
+    def test_recovery_grub_and_security_scan_wired(self) -> None:
+        self.assertIn('GRUB_DISABLE_RECOVERY: "false"', read("installer/calamares/modules/grubcfg.conf"))
+        scan = read("scripts/scan-iso-security.sh")
+        self.assertIn("set -euo pipefail", scan)
+        self.assertIn("grype", scan)
+        self.assertIn("trivy", scan)
+        self.assertIn("security-scan:", read("Makefile"))
+
 if __name__ == "__main__":
     unittest.main()
