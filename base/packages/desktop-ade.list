@@ -43,9 +43,16 @@ fonts-noto-color-emoji
 fonts-jetbrains-mono
 fonts-vazirmatn
 
-# Default desktop applications (dock/launcher: Terminal, Files)
+# Default desktop applications (dock/launcher: Terminal, Files, Browser, Editor, Media)
+# Pure native Qt 6 / KDE apps (zero Snap dependency; Wayland-native on KWin 6).
 konsole
 dolphin
+falkon
+kate
+spectacle
+okular
+gwenview
+ark
 
 # Power, hardware & boot splash
 upower

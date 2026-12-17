@@ -87,6 +87,22 @@ class AdeAppsTests(unittest.TestCase):
             build,
         )
 
+    def test_everyday_desktop_apps_and_mime_defaults(self) -> None:
+        ade_pkgs = pkgs("base/packages/desktop-ade.list")
+        for pkg in ("falkon", "kate", "spectacle", "okular", "gwenview", "ark"):
+            self.assertIn(pkg, ade_pkgs)
+        mime = read("desktop/session/ade-mimeapps.list")
+        for expected in (
+            "inode/directory=org.kde.dolphin.desktop",
+            "x-scheme-handler/https=org.kde.falkon.desktop",
+            "text/plain=org.kde.kate.desktop",
+            "application/pdf=org.kde.okular.desktop",
+            "image/png=org.kde.gwenview.desktop",
+            "application/zip=org.kde.ark.desktop",
+        ):
+            self.assertIn(expected, mime)
+        self.assertIn('app: "org.kde.falkon"', read("desktop/shell/qml/ShellRoot.qml"))
+
 
 if __name__ == "__main__":
     unittest.main()

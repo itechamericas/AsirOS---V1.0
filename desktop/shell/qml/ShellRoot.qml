@@ -597,6 +597,7 @@ Window {
                         { id: "welcome",  name: "Welcome",  glyph: "✦", tint: "#8B5CF6", active: shellWindow.welcomeOpen },
                         { id: "terminal", name: "Terminal", glyph: "⌨", tint: "#22C55E", active: shellWindow.terminalOpen },
                         { id: "files",    name: "Files",    glyph: "▤", tint: "#F97316", active: false },
+                        { id: "browser",  name: "Browser",  glyph: "🌐", tint: "#0EA5E9", active: false, app: "org.kde.falkon" },
                         { id: "store",    name: "App Store", glyph: "🛍", tint: "#EC4899", active: false, app: "org.kde.discover" },
                         { id: "settings", name: "Settings", glyph: "⚙", tint: "#06B6D4", active: shellWindow.settingsOpen },
                         { id: "security", name: "Security", glyph: "🛡", tint: "#10B981", active: shellWindow.securityOpen },
