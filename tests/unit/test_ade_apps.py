@@ -91,6 +91,10 @@ class AdeAppsTests(unittest.TestCase):
         ade_pkgs = pkgs("base/packages/desktop-ade.list")
         for pkg in ("falkon", "kate", "kde-spectacle", "okular", "gwenview", "ark"):
             self.assertIn(pkg, ade_pkgs)
+        # falkon's postinst needs /usr/share/qt5 to exist before apt-get install runs.
+        build = read("scripts/build-rootfs.sh")
+        qt5 = build.index('install -d -m0755 "${ROOTFS}/usr/share/qt5"')
+        self.assertLess(qt5, build.index("apt-get install -y --no-install-recommends \"${PKGS[@]}\""))
         mime = read("desktop/session/ade-mimeapps.list")
         for expected in (
             "inode/directory=org.kde.dolphin.desktop",

@@ -175,10 +175,14 @@ fi
 mapfile -t INSTALLER_LIVE_PKGS < <(read_pkg_list "${REPO_ROOT}/base/packages/installer-live.list")
 mapfile -t INSTALLER_TARGET_PKGS < <(read_pkg_list "${REPO_ROOT}/base/packages/installer-target.list")
 # Packages that only the installer asked for: the profile's own lists keep theirs on installed systems.
-mapfile -t INSTALLER_ONLY_PKGS < <(comm -23 <(printf '%s\n' "${INSTALLER_LIVE_PKGS[@]}" | sort -u) \
-    <(printf '%s\n' "${PKGS[@]}" "${INSTALLER_TARGET_PKGS[@]}" | sort -u))
+# comm needs both inputs in its own collation order: pin sort and comm to the C locale.
+mapfile -t INSTALLER_ONLY_PKGS < <(LC_ALL=C comm -23 <(printf '%s\n' "${INSTALLER_LIVE_PKGS[@]}" | LC_ALL=C sort -u) \
+    <(printf '%s\n' "${PKGS[@]}" "${INSTALLER_TARGET_PKGS[@]}" | LC_ALL=C sort -u))
 PKGS+=("${INSTALLER_LIVE_PKGS[@]}" "${INSTALLER_TARGET_PKGS[@]}")
 
+# Ubuntu's falkon postinst links /usr/share/qt5/qtwebengine_dictionaries without creating
+# /usr/share/qt5, which does not exist on a Qt 6-only system; the failed ln aborts the install.
+install -d -m0755 "${ROOTFS}/usr/share/qt5"
 log "Installing ${#PKGS[@]} packages inside chroot..."
 chroot "${ROOTFS}" /usr/bin/env DEBIAN_FRONTEND=noninteractive apt-get update
 chroot "${ROOTFS}" /usr/bin/env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "${PKGS[@]}"
