@@ -1,0 +1,67 @@
+"""ADE terminal, App Store, application launcher and boot splash (Phase 4)."""
+from __future__ import annotations
+
+import re
+import unittest
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+def read(rel: str) -> str:
+    return (REPO_ROOT / rel).read_text(encoding="utf-8")
+
+
+def pkgs(rel: str) -> set[str]:
+    return {l.strip() for l in read(rel).splitlines() if l.strip() and not l.lstrip().startswith("#")}
+
+
+class AdeAppsTests(unittest.TestCase):
+    def test_desktop_ships_terminal_store_and_polkit_agent(self) -> None:
+        desktop = pkgs("base/packages/desktop-ade.list")
+        for pkg in ("konsole", "plasma-discover", "packagekit", "polkit-kde-agent-1",
+                    "libglib2.0-bin", "qml6-module-qt-labs-folderlistmodel", "plymouth-label"):
+            with self.subTest(pkg=pkg):
+                self.assertIn(pkg, desktop)
+        # docs/PACKAGE_COMPATIBILITY.md: Snap is optional, never installed by default.
+        self.assertFalse({"snapd", "plasma-discover-backend-snap"} & desktop)
+
+    def test_launcher_accepts_only_desktop_ids(self) -> None:
+        script = read("desktop/session/asiros-launch")
+        self.assertIn('=~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]', script)
+        self.assertIn('exec gio launch "${entry}"', script)
+        self.assertNotIn("eval", script)
+        handler = read("desktop/session/asiros-launch.desktop")
+        self.assertIn("MimeType=x-scheme-handler/asiros-launch;", handler)
+        self.assertIn("NoDisplay=true", handler)
+        self.assertIn("x-scheme-handler/asiros-launch=asiros-launch.desktop", read("desktop/session/ade-mimeapps.list"))
+
+    def test_shell_launches_terminal_and_store(self) -> None:
+        shell = read("desktop/shell/qml/ShellRoot.qml")
+        self.assertIn('Qt.openUrlExternally("asiros-launch:" + appId)', shell)
+        self.assertIn('app: "org.kde.konsole"', shell)
+        self.assertIn('app: "org.kde.discover"', shell)
+        self.assertIn("AsirAppGrid {", shell)
+        self.assertIn('QML_XHR_ALLOW_FILE_READ="1"', read("desktop/session/asiros-shell"))
+        self.assertIn("polkit-kde-authentication-agent-1", read("desktop/session/asiros-shell"))
+
+    def test_live_packagekit_rule_is_scoped_and_removed_on_install(self) -> None:
+        rule = read("security/polkit/49-asiros-live-packagekit.rules")
+        live_user = re.search(r'^ASIROS_LIVE_USER="([^"]+)"', read("base/config/asir-release.env"), re.M).group(1)
+        self.assertIn(f'subject.user === "{live_user}"', rule)
+        self.assertIn('action.id.indexOf("org.freedesktop.packagekit.") === 0', rule)
+        self.assertIn("subject.local && subject.active", rule)
+        self.assertIn("49-asiros-live-packagekit.rules", read("installer/scripts/asiros-installer-target-setup"))
+
+    def test_boot_splash_uses_the_asiros_logo(self) -> None:
+        theme = read("boot/plymouth/asiros/asiros.plymouth")
+        self.assertIn("ModuleName=two-step", theme)
+        self.assertIn("ImageDir=/usr/share/plymouth/themes/asiros", theme)
+        build = read("scripts/build-rootfs.sh")
+        self.assertIn('-o "${PLY_THEME}/watermark.png" "${REPO_ROOT}/branding/logos/asiros-logo-dark.svg"', build)
+        self.assertIn("update-alternatives --set default.plymouth /usr/share/plymouth/themes/asiros/asiros.plymouth", build)
+        self.assertIn('"splash"', read("installer/calamares/modules/grubcfg.conf"))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,205 @@
+#!/usr/bin/python3
+# AsirOS 1.0 — ADE system bridge.
+#
+# The Dawn shell is plain QML and cannot run programs. This helper is its link to Ubuntu: it
+# uses the same command-line tools a user would type in the terminal (wpctl, nmcli, systemctl,
+# loginctl, /proc, /sys), so the GUI shows and changes the real system, never a mock-up.
+#
+#   asiros-system state <file>   write the system state as JSON to <file> every 2 s
+#   asiros-system action <url>   run one allow-listed action from an asiros-system: URL
+#
+# Actions run with the session user's own rights; anything privileged (reboot, power off) is
+# decided by systemd-logind and polkit exactly as for the same command in a terminal.
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+
+INTERVAL_S = 2.0
+SINK = "@DEFAULT_AUDIO_SINK@"
+
+
+def run(*cmd, timeout=3):
+    """Run a command; return its stdout, or None if it is missing, fails or hangs."""
+    try:
+        res = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, check=False)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return res.stdout.strip() if res.returncode == 0 else None
+
+
+def read(path):
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return handle.read().strip()
+    except OSError:
+        return None
+
+
+def os_info():
+    pretty = "Ubuntu"
+    for line in (read("/etc/os-release") or "").splitlines():
+        if line.startswith("PRETTY_NAME="):
+            pretty = line.split("=", 1)[1].strip().strip('"')
+    uptime = read("/proc/uptime")
+    return {
+        "name": pretty,
+        "kernel": os.uname().release,
+        "host": os.uname().nodename,
+        "uptime_s": int(float(uptime.split()[0])) if uptime else 0,
+        "session": os.environ.get("XDG_SESSION_TYPE", ""),
+    }
+
+
+def cpu_mem_disk():
+    cores = os.cpu_count() or 1
+    load = os.getloadavg()[0]
+    mem = {}
+    for line in (read("/proc/meminfo") or "").splitlines():
+        key, _, value = line.partition(":")
+        mem[key] = int(value.split()[0]) if value.split() else 0
+    total = mem.get("MemTotal", 0)
+    avail = mem.get("MemAvailable", 0)
+    stv = os.statvfs("/")
+    disk_total = stv.f_blocks * stv.f_frsize
+    disk_free = stv.f_bavail * stv.f_frsize
+    return {
+        "cpu": {"load1": round(load, 2), "cores": cores, "pct": round(min(1.0, load / cores), 3)},
+        "mem": {"total_kb": total, "pct": round(1 - avail / total, 3) if total else 0},
+        "disk": {"total_b": disk_total, "pct": round(1 - disk_free / disk_total, 3) if disk_total else 0},
+    }
+
+
+def audio():
+    out = run("wpctl", "get-volume", SINK)  # e.g. "Volume: 0.40 [MUTED]"
+    match = re.search(r"Volume:\s*([0-9.]+)", out or "")
+    if not match:
+        return {"ok": False, "volume": 0, "muted": False}
+    return {"ok": True, "volume": round(float(match.group(1)), 2), "muted": "[MUTED]" in out}
+
+
+def network():
+    state = run("nmcli", "-t", "-f", "STATE", "general")
+    if state is None:
+        return {"ok": False, "state": "unavailable", "connection": "", "type": "", "wifi": False}
+    conn, ctype = "", ""
+    for line in (run("nmcli", "-t", "-f", "NAME,TYPE", "connection", "show", "--active") or "").splitlines():
+        name, _, kind = line.rpartition(":")
+        if kind not in ("loopback", "bridge") and name:
+            conn, ctype = name.replace("\\:", ":"), kind
+            break
+    return {
+        "ok": True,
+        "state": state,
+        "connection": conn,
+        "type": ctype,
+        "wifi": run("nmcli", "radio", "wifi") == "enabled",
+    }
+
+
+def battery():
+    base = "/sys/class/power_supply"
+    try:
+        names = sorted(n for n in os.listdir(base) if read(f"{base}/{n}/type") == "Battery")
+    except OSError:
+        names = []
+    if not names:
+        return {"present": False, "pct": 0, "status": ""}
+    cap = read(f"{base}/{names[0]}/capacity")
+    return {"present": True, "pct": int(cap) if cap and cap.isdigit() else 0,
+            "status": read(f"{base}/{names[0]}/status") or ""}
+
+
+def security():
+    def active(unit):
+        return run("systemctl", "is-active", unit) == "active"
+
+    return {
+        "firewall": active("nftables.service"),
+        "apparmor": active("apparmor.service") and read("/sys/module/apparmor/parameters/enabled") == "Y",
+        "hardening": os.path.exists("/etc/sysctl.d/99-zz-asiros-hardening.conf")
+        and read("/proc/sys/kernel/kptr_restrict") == "2",
+        "wayland": os.environ.get("XDG_SESSION_TYPE") == "wayland",
+    }
+
+
+def snapshot():
+    state = {"ts": int(time.time()), "os": os_info()}
+    state.update(cpu_mem_disk())
+    state.update({"audio": audio(), "net": network(), "battery": battery(), "security": security()})
+    return state
+
+
+def write_state(path):
+    tmp = f"{path}.tmp"
+    with open(tmp, "w", encoding="utf-8") as handle:
+        json.dump(snapshot(), handle)
+    os.replace(tmp, path)  # atomic: the shell never reads a half-written file
+
+
+def state_loop(path):
+    os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
+    while True:
+        try:
+            write_state(path)
+        except Exception as exc:  # keep the bridge alive; the shell shows stale data at worst
+            print(f"[asiros-system] state: {exc}", file=sys.stderr)
+        time.sleep(INTERVAL_S)
+
+
+# Allow-listed actions: asiros-system:<name>[/<arg>] -> argv. Nothing else is ever executed.
+def build_action(name, arg):
+    if name == "volume" and re.fullmatch(r"\d{1,3}", arg) and int(arg) <= 100:
+        return ["wpctl", "set-volume", "-l", "1.0", SINK, f"{int(arg)}%"]
+    if name == "mute" and arg == "toggle":
+        return ["wpctl", "set-mute", SINK, "toggle"]
+    if name == "wifi" and arg in ("on", "off"):
+        return ["nmcli", "radio", "wifi", arg]
+    if name == "power" and arg in ("suspend", "reboot", "poweroff"):
+        return ["systemctl", arg]
+    if name == "power" and arg == "logout":
+        session = os.environ.get("XDG_SESSION_ID", "")
+        return ["loginctl", "terminate-session", session] if session else None
+    return None
+
+
+def action(url):
+    body = url.split(":", 1)[1] if url.startswith("asiros-system:") else ""
+    body = body.lstrip("/").rstrip("/")
+    name, _, arg = body.partition("/")
+    argv = build_action(name, arg)
+    if argv is None:
+        print(f"[asiros-system] refused: {url!r}", file=sys.stderr)
+        return 2
+    rc = subprocess.run(argv, check=False).returncode
+    state_file = os.environ.get("ASIROS_STATE_FILE") or default_state_file()
+    if os.path.isdir(os.path.dirname(state_file)):
+        try:
+            write_state(state_file)  # refresh now so the shell reflects the change at once
+        except OSError:
+            pass
+    return rc
+
+
+def default_state_file():
+    runtime = os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"
+    return os.path.join(runtime, "asiros", "state.json")
+
+
+def main(argv):
+    if len(argv) == 3 and argv[1] == "state":
+        state_loop(argv[2])
+        return 0
+    if len(argv) == 3 and argv[1] == "action":
+        return action(argv[2])
+    if len(argv) == 2 and argv[1] == "--once":
+        print(json.dumps(snapshot(), indent=2))
+        return 0
+    print("usage: asiros-system state <file> | action <asiros-system:url> | --once", file=sys.stderr)
+    return 64
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

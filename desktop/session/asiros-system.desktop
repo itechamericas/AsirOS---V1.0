@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=AsirOS System Bridge
+Comment=Runs allow-listed Ubuntu commands (volume, Wi-Fi, power) for the ADE shell
+Exec=/usr/libexec/asiros-system action %u
+NoDisplay=true
+Terminal=false
+MimeType=x-scheme-handler/asiros-system;

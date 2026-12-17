@@ -1,0 +1,30 @@
+# AsirOS 1.0 — graphical installer session for the live ISO (Phase 3.5)
+# Starts only when booted from the "Install AsirOS 1.0" GRUB entry (asiros.installer=1).
+# Removed from installed systems by /usr/libexec/asiros-installer/target-setup.
+[Unit]
+Description=AsirOS Graphical Installer
+ConditionKernelCommandLine=asiros.installer=1
+ConditionPathIsDirectory=/run/live/medium
+After=systemd-user-sessions.service systemd-logind.service plymouth-quit-wait.service
+Conflicts=getty@tty7.service
+After=getty@tty7.service
+
+[Service]
+Type=simple
+ExecStart=/usr/libexec/asiros-installer/session
+# A logind session on tty7 gives the compositor access to the seat (DRM and input devices).
+User=root
+PAMName=login
+TTYPath=/dev/tty7
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+StandardInput=tty-fail
+StandardOutput=journal
+StandardError=journal
+UtmpIdentifier=tty7
+UtmpMode=user
+Restart=no
+
+[Install]
+WantedBy=multi-user.target

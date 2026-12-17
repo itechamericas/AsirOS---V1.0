@@ -72,6 +72,7 @@ REQUIRED_PACKAGES=(
     # ISO & bootloader generation
     squashfs-tools
     xorriso
+    librsvg2-bin
     grub-common
     grub2-common
     grub-pc-bin
@@ -109,7 +110,7 @@ if [[ -n "${SUDO_USER:-}" ]]; then
 fi
 
 log "Tool verification:"
-for tool in mmdebstrap mksquashfs xorriso grub-mkstandalone dpkg-buildpackage qemu-system-x86_64 shellcheck python3 nft; do
+for tool in mmdebstrap mksquashfs xorriso rsvg-convert grub-mkstandalone dpkg-buildpackage qemu-system-x86_64 shellcheck python3 nft; do
     if command -v "${tool}" >/dev/null 2>&1; then
         printf '  [OK] %s -> %s\n' "${tool}" "$(command -v "${tool}")"
     else

@@ -1,0 +1,30 @@
+# AsirOS 1.0 — Graphical installer, packages kept on the installed system (Phase 3.5)
+# Installed into the live rootfs by scripts/build-rootfs.sh and copied to disk with it.
+# These provide what an installed AsirOS needs to boot and maintain itself.
+# Lines starting with '#' and blank lines are ignored.
+
+# Partitioning: kpmcore (Calamares' partition backend) drives sfdisk; without it no disks are
+# detected at all. Also a standard tool on an installed system.
+fdisk
+
+# Filesystems the installer can create
+dosfstools
+e2fsprogs
+btrfs-progs
+
+# LUKS2 full-disk encryption (root unlocked by the initramfs; /boot stays unencrypted)
+cryptsetup
+cryptsetup-initramfs
+
+# GRUB tooling for both firmware types. The firmware-specific package (grub-efi-amd64 or
+# grub-pc) is bundled as a .deb and installed offline by the target-setup step.
+grub-common
+grub2-common
+grub-pc-bin
+grub-efi-amd64-bin
+ucf
+efibootmgr
+
+# Keyboard layout chosen in the installer applies to the console too
+keyboard-configuration
+console-setup

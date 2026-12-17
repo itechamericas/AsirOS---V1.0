@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# AsirOS 1.0 — ADE application launcher helper (Phase 4)
+# The ADE shell is plain QML and cannot start processes, so it opens "asiros-launch:<desktop-id>"
+# URLs (Qt.openUrlExternally -> xdg-open), which this handler resolves to an installed .desktop
+# entry and starts with "gio launch". Only installed applications can be started, never commands,
+# and no arguments are passed through.
+set -euo pipefail
+
+id="${1:-}"
+id="${id#asiros-launch:}"
+id="${id#//}"
+id="${id%/}"
+id="${id%.desktop}"
+if [[ ! "${id}" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]; then
+    printf 'asiros-launch: invalid application id\n' >&2
+    exit 2
+fi
+
+data_home="${XDG_DATA_HOME:-${HOME}/.local/share}"
+for dir in "${data_home}/applications" \
+           "${data_home}/flatpak/exports/share/applications" \
+           /usr/local/share/applications \
+           /usr/share/applications \
+           /var/lib/flatpak/exports/share/applications \
+           /var/lib/snapd/desktop/applications; do
+    entry="${dir}/${id}.desktop"
+    if [[ -f "${entry}" ]]; then
+        exec gio launch "${entry}"
+    fi
+done
+printf 'asiros-launch: application not installed: %s\n' "${id}" >&2
+exit 1

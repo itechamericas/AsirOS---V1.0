@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=AsirOS Application Launcher
+Comment=Starts installed applications for the ADE shell
+Exec=/usr/libexec/asiros-launch %u
+NoDisplay=true
+Terminal=false
+MimeType=x-scheme-handler/asiros-launch;

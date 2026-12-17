@@ -1,0 +1,129 @@
+#!/bin/bash
+# AsirOS 1.0 — turn the copied live system into an installed system (Phase 3.5).
+# Calamares runs this inside the target (chroot) after unpackfs, users, removeuser and initramfscfg,
+# and before grubcfg and bootloader. It must leave no live-session access behind.
+set -euo pipefail
+
+log() { printf '[asiros-target-setup] %s\n' "$*"; }
+pkg_installed() { [[ "$(dpkg-query -W -f='${db:Status-Status}' "$1" 2>/dev/null || true)" == "installed" ]]; }
+die() { printf '[asiros-target-setup] ERROR: %s\n' "$*" >&2; exit 1; }
+
+export DEBIAN_FRONTEND=noninteractive
+SHARE=/usr/share/asiros-installer
+DEBS="${SHARE}/bootloader"
+LIVE_USER="asir"
+
+[[ -d "${DEBS}" ]] || die "Bundled bootloader packages missing: ${DEBS}"
+
+# 1. Firmware-specific GRUB package, installed offline from the .debs bundled at build time.
+#    The Calamares bootloader module runs grub-install and grub-mkconfig after this step.
+if [[ -d /sys/firmware/efi ]]; then
+    log "UEFI system: installing grub-efi-amd64 (offline)"
+    shopt -s nullglob
+    grub_debs=( "${DEBS}"/grub-efi-amd64_*.deb )
+else
+    log "BIOS system: installing grub-pc (offline)"
+    shopt -s nullglob
+    grub_debs=( "${DEBS}"/grub-pc_*.deb )
+    # Record the boot disk so future grub-pc upgrades reinstall the boot code there.
+    boot_disk="$(grub-probe --target=disk /boot 2>/dev/null || true)"
+    if [[ -n "${boot_disk}" ]]; then
+        stable="${boot_disk}"
+        for link in /dev/disk/by-id/*; do
+            [[ -e "${link}" && "${link}" != *-part* ]] || continue
+            if [[ "$(readlink -f "${link}")" == "${boot_disk}" ]]; then
+                stable="${link}"
+                break
+            fi
+        done
+        log "Recording grub-pc install device: ${stable}"
+        printf 'grub-pc grub-pc/install_devices multiselect %s\n' "${stable}" | debconf-set-selections
+    fi
+fi
+shopt -u nullglob
+(( ${#grub_debs[@]} == 1 )) || die "Expected exactly one bundled GRUB package, found ${#grub_debs[@]}"
+# dpkg, not apt: the target has no package indexes, and apt's offline handling of a local
+# .deb fails ("Pathname to install is not absolute"). All dependencies are already present
+# (grub-common, grub2-common, grub-*-bin, ucf from installer-target.list).
+if [[ -d /sys/firmware/efi ]]; then
+    # grub-pc ships in the base image (the kernel pulls in a bootloader); it conflicts with
+    # grub-efi-amd64, so remove it and anything that depends on it first.
+    for pkg in grub-gfxpayload-lists grub-pc; do
+        if pkg_installed "${pkg}"; then dpkg --remove "${pkg}"; fi
+    done
+    dpkg -i "${grub_debs[0]}"
+elif ! pkg_installed grub-pc; then
+    dpkg -i "${grub_debs[0]}"
+fi
+
+# 2. Remove live-session access: autologin, passwordless sudo, and the live account.
+log "Removing live-session configuration"
+rm -f /etc/sudoers.d/90-asiros-live
+rm -f /etc/systemd/system/getty@tty1.service.d/autologin.conf \
+      /etc/systemd/system/serial-getty@ttyS0.service.d/autologin.conf
+# Desktop image: SDDM live autologin, the installer-mode SDDM drop-in, and the live user's
+# App Store polkit grant (installed systems ask for a sudo-group user's password instead).
+rm -f /etc/sddm.conf.d/20-asiros-live-autologin.conf \
+      /etc/systemd/system/sddm.service.d/10-asiros-installer-mode.conf \
+      /etc/polkit-1/rules.d/49-asiros-live-packagekit.rules
+rmdir --ignore-fail-on-non-empty \
+      /etc/systemd/system/getty@tty1.service.d \
+      /etc/systemd/system/serial-getty@ttyS0.service.d \
+      /etc/systemd/system/sddm.service.d 2>/dev/null || true
+# unattended-upgrades is masked only to save RAM in the live session; installed systems run it.
+if [[ "$(readlink /etc/systemd/system/unattended-upgrades.service 2>/dev/null || true)" == "/dev/null" ]]; then
+    rm -f /etc/systemd/system/unattended-upgrades.service
+fi
+rm -f /etc/systemd/system/multi-user.target.wants/asiros-installer.service \
+      /etc/systemd/system/asiros-installer.service
+if id -u "${LIVE_USER}" >/dev/null 2>&1; then
+    log "Live account still present; removing it"
+    userdel -f -r "${LIVE_USER}" 2>/dev/null || userdel -f "${LIVE_USER}"
+fi
+passwd -l root >/dev/null
+
+# 3. Remove the installer and live-boot. Only these are purged outright: purging a shared
+#    library such as libgl1-mesa-dri would also remove everything that depends on it (the
+#    whole desktop). The installer's support packages are marked automatically installed
+#    instead, so autoremove drops only those that nothing on the installed system needs.
+mapfile -t support < <(grep -Ev '^\s*(#|$)' "${SHARE}/installer-live.list")
+auto=()
+for pkg in "${support[@]}"; do
+    if pkg_installed "${pkg}"; then
+        auto+=( "${pkg}" )
+    fi
+done
+if (( ${#auto[@]} )); then
+    apt-mark auto "${auto[@]}" >/dev/null
+fi
+installed=()
+for pkg in calamares cage live-boot live-boot-initramfs-tools; do
+    if pkg_installed "${pkg}"; then
+        installed+=( "${pkg}" )
+    fi
+done
+if (( ${#installed[@]} )); then
+    log "Purging installer packages: ${installed[*]}"
+    apt-get purge -y "${installed[@]}"
+fi
+apt-get autoremove --purge -y
+
+# 4. Remove installer files, then rebuild the initramfs without live-boot (with LUKS hooks
+#    from initramfscfg when the root filesystem is encrypted).
+rm -rf /etc/calamares "${SHARE}"
+log "Rebuilding initramfs"
+update-initramfs -u -k all
+
+# 5. Verify nothing from the live session is left.
+id -u "${LIVE_USER}" >/dev/null 2>&1 && die "Live account '${LIVE_USER}' still exists"
+[[ -e /etc/sudoers.d/90-asiros-live ]] && die "Live passwordless sudo rule still exists"
+[[ -e /etc/systemd/system/getty@tty1.service.d/autologin.conf ]] && die "tty1 autologin still configured"
+grep -Eqs '^[[:space:]]*User[[:space:]]*=[[:space:]]*[^[:space:]]' /etc/sddm.conf /etc/sddm.conf.d/*.conf \
+    && die "SDDM autologin still configured"
+[[ -e /etc/polkit-1/rules.d/49-asiros-live-packagekit.rules ]] && die "Live polkit rule still installed"
+passwd -S root | awk '{exit ($2 == "L") ? 0 : 1}' || die "root account is not locked"
+pkg_installed live-boot && die "live-boot still installed"
+pkg_installed calamares && die "calamares still installed"
+log "Target system prepared"
+# Delete this script last (bash keeps reading it from the open file descriptor).
+rm -rf /usr/libexec/asiros-installer

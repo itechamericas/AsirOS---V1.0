@@ -9,5 +9,5 @@ HOME_URL="https://asiros.org/"
 SUPPORT_URL="https://asiros.org/support"
 BUG_REPORT_URL="https://github.com/itechamericas/AsirOS---V1.0/issues"
 PRIVACY_POLICY_URL="https://asiros.org/privacy"
-UBUNTU_CODENAME=noble
+UBUNTU_CODENAME=resolute
 LOGO=asiros-logo
