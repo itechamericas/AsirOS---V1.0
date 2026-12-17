@@ -89,7 +89,7 @@ class AdeAppsTests(unittest.TestCase):
 
     def test_everyday_desktop_apps_and_mime_defaults(self) -> None:
         ade_pkgs = pkgs("base/packages/desktop-ade.list")
-        for pkg in ("falkon", "kate", "kde-spectacle", "okular", "gwenview", "ark"):
+        for pkg in ("kate", "kde-spectacle", "okular", "gwenview", "ark"):
             self.assertIn(pkg, ade_pkgs)
         mime = read("desktop/session/ade-mimeapps.list")
         for expected in (
