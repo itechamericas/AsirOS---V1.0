@@ -22,6 +22,9 @@ qt_add_qml_module(asiros_shell_native
         src/systemstatus.cpp
 )
 
+# The generated QML type registration includes the headers by name.
+target_include_directories(asiros_shell_native PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+
 target_link_libraries(asiros_shell_native PRIVATE
     Qt6::Core
     Qt6::Gui

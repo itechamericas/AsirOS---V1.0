@@ -110,8 +110,9 @@ void TerminalSession::start(int columns, int rows)
             ::close(fd);
         // Become the user's login shell on the pseudo-terminal.
         const char *home = std::getenv("HOME");
-        if (home && *home)
-            (void)chdir(home);
+        if (home && *home && chdir(home) != 0) {
+            // Keep the inherited working directory if the home directory is unavailable.
+        }
         setenv("TERM", "xterm-256color", 1);
         setenv("COLORTERM", "truecolor", 1);
         const char *shell = std::getenv("SHELL");
