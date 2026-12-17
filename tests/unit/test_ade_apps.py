@@ -39,7 +39,9 @@ class AdeAppsTests(unittest.TestCase):
     def test_shell_launches_terminal_and_store(self) -> None:
         shell = read("desktop/shell/qml/ShellRoot.qml")
         self.assertIn('Qt.openUrlExternally("asiros-launch:" + appId)', shell)
-        self.assertIn('app: "org.kde.konsole"', shell)
+        # Terminal is Grok's built-in PTY terminal (real bash); Konsole stays in All Applications.
+        self.assertIn("shellWindow.toggleTerminal()", shell)
+        self.assertIn("konsole", pkgs("base/packages/desktop-ade.list"))
         self.assertIn('app: "org.kde.discover"', shell)
         self.assertIn("AsirAppGrid {", shell)
         self.assertIn('QML_XHR_ALLOW_FILE_READ="1"', read("desktop/session/asiros-shell"))

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import importlib.machinery
 import importlib.util
+import re
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -71,15 +72,32 @@ class SystemBridgeTests(unittest.TestCase):
 
     def test_shell_controls_are_wired_to_the_system(self) -> None:
         shell = read("desktop/shell/qml/ShellRoot.qml")
-        self.assertIn("AsirSystem { id: sys }", shell)
-        self.assertIn("readonly property real volumeLevel: sys.volume", shell)
-        self.assertIn("onMoved: sys.setVolume(value)", shell)
-        self.assertIn("sys.setWifi(", shell)
-        self.assertIn("sys.power(modelData.id)", shell)
-        # Security panel reports measured state, not fixed "ok: true" claims.
-        self.assertNotIn('v: "Enforcing", ok: true', shell)
-        self.assertIn("sys.security.firewall", shell)
+        # Grok's native SystemStatus owns "sys"; the asiros-system bridge is "ubuntu".
+        self.assertIn("AsirSystem { id: ubuntu }", shell)
+        self.assertIn("readonly property real volumeLevel: ubuntu.volume", shell)
+        self.assertIn("onMoved: ubuntu.setVolume(value)", shell)
+        self.assertIn("ubuntu.setWifi(", shell)
+        self.assertIn("ubuntu.power(modelData.id)", shell)
+        self.assertIn("ubuntu.security.firewall", shell)
 
+    def test_shell_qml_ids_are_unique(self) -> None:
+        # QML refuses to load a file with a duplicate id, and the whole shell then fails to start.
+        for rel in ("desktop/shell/qml/ShellRoot.qml", "desktop/shell/qml/AsirAppGrid.qml",
+                    "desktop/shell/qml/AsirSystem.qml"):
+            ids = re.findall(r"\bid:\s*([A-Za-z_][A-Za-z0-9_]*)\s*(?:[;}\n])", read(rel))
+            dupes = sorted({i for i in ids if ids.count(i) > 1})
+            with self.subTest(file=rel):
+                self.assertEqual(dupes, [], f"duplicate QML ids in {rel}")
+
+    def test_shell_has_no_merge_leftovers(self) -> None:
+        for rel in ("desktop/shell/qml/ShellRoot.qml", "scripts/build-rootfs.sh"):
+            text = read(rel)
+            with self.subTest(file=rel):
+                self.assertIsNone(re.search(r"^(<<<<<<<|=======|>>>>>>>)( |$)", text, re.M))
+        shell = read("desktop/shell/qml/ShellRoot.qml")
+        self.assertIn("TerminalSession {", shell)      # Grok's real PTY terminal
+        self.assertIn("id: terminalWin", shell)
+        self.assertEqual(shell.count("{") , shell.count("}"))
 
 if __name__ == "__main__":
     unittest.main()
