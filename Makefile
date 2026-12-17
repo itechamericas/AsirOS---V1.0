@@ -64,3 +64,6 @@ repo-dev:
 
 security-scan:
 	./scripts/scan-iso-security.sh
+
+release-sign:
+	./scripts/sign-release.sh

@@ -112,6 +112,13 @@ class SystemBridgeTests(unittest.TestCase):
         self.assertIn("grype", scan)
         self.assertIn("trivy", scan)
         self.assertIn("security-scan:", read("Makefile"))
+        sign = read("scripts/sign-release.sh")
+        self.assertIn("ASIROS_RELEASE_GPG_KEY", sign)
+        self.assertIn("sha256sum -c", sign)
+        self.assertIn("release-sign:", read("Makefile"))
+        shell = read("desktop/shell/qml/ShellRoot.qml")
+        self.assertIn("ubuntu.setPowerProfile(modelData.id)", shell)
+        self.assertIn('{ id: "lock",', shell)
 
 if __name__ == "__main__":
     unittest.main()
