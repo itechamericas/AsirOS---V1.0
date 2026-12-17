@@ -49,8 +49,8 @@ QEMU_ARGS=(
     -smp "${CPUS}"
     -cdrom "${ISO_PATH}"
     -boot d
-    -netdev user,id=net0
-    -device virtio-net-pci,netdev=net0
+    -netdev "user,id=net0"
+    -device "virtio-net-pci,netdev=net0"
     -rtc base=utc
 )
 

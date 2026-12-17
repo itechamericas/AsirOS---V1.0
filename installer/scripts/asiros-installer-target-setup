@@ -61,9 +61,13 @@ log "Removing live-session configuration"
 rm -f /etc/sudoers.d/90-asiros-live
 rm -f /etc/systemd/system/getty@tty1.service.d/autologin.conf \
       /etc/systemd/system/serial-getty@ttyS0.service.d/autologin.conf
+# Desktop image: SDDM live autologin and the installer-mode SDDM drop-in.
+rm -f /etc/sddm.conf.d/20-asiros-live-autologin.conf \
+      /etc/systemd/system/sddm.service.d/10-asiros-installer-mode.conf
 rmdir --ignore-fail-on-non-empty \
       /etc/systemd/system/getty@tty1.service.d \
-      /etc/systemd/system/serial-getty@ttyS0.service.d 2>/dev/null || true
+      /etc/systemd/system/serial-getty@ttyS0.service.d \
+      /etc/systemd/system/sddm.service.d 2>/dev/null || true
 # unattended-upgrades is masked only to save RAM in the live session; installed systems run it.
 if [[ "$(readlink /etc/systemd/system/unattended-upgrades.service 2>/dev/null || true)" == "/dev/null" ]]; then
     rm -f /etc/systemd/system/unattended-upgrades.service
@@ -101,6 +105,8 @@ update-initramfs -u -k all
 id -u "${LIVE_USER}" >/dev/null 2>&1 && die "Live account '${LIVE_USER}' still exists"
 [[ -e /etc/sudoers.d/90-asiros-live ]] && die "Live passwordless sudo rule still exists"
 [[ -e /etc/systemd/system/getty@tty1.service.d/autologin.conf ]] && die "tty1 autologin still configured"
+grep -Eqs '^[[:space:]]*User[[:space:]]*=[[:space:]]*[^[:space:]]' /etc/sddm.conf /etc/sddm.conf.d/*.conf \
+    && die "SDDM autologin still configured"
 passwd -S root | awk '{exit ($2 == "L") ? 0 : 1}' || die "root account is not locked"
 pkg_installed live-boot && die "live-boot still installed"
 log "Target system prepared"

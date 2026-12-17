@@ -138,6 +138,9 @@ class InstallerIntegrationTests(unittest.TestCase):
             "/etc/sudoers.d/90-asiros-live",
             "getty@tty1.service.d/autologin.conf",
             "serial-getty@ttyS0.service.d/autologin.conf",
+            "/etc/sddm.conf.d/20-asiros-live-autologin.conf",
+            "sddm.service.d/10-asiros-installer-mode.conf",
+            "SDDM autologin still configured",
             "asiros-installer.service",
             "live-boot",
             "passwd -l root",
@@ -161,6 +164,13 @@ class InstallerIntegrationTests(unittest.TestCase):
         unit = (REPO_ROOT / "services/systemd/asiros-installer.service").read_text(encoding="utf-8")
         self.assertIn("ConditionKernelCommandLine=asiros.installer=1", unit)
         self.assertIn("ConditionPathIsDirectory=/run/live/medium", unit)
+
+    def test_sddm_stays_off_in_installer_mode(self) -> None:
+        # Desktop image: SDDM would autologin the live user next to the installer kiosk.
+        dropin = (REPO_ROOT / "installer/systemd/sddm-installer-mode.conf").read_text(encoding="utf-8")
+        self.assertIn("ConditionKernelCommandLine=!asiros.installer=1", dropin)
+        build = (REPO_ROOT / "scripts/build-rootfs.sh").read_text(encoding="utf-8")
+        self.assertIn("sddm.service.d/10-asiros-installer-mode.conf", build)
 
     def test_rootfs_build_wires_installer(self) -> None:
         build = (REPO_ROOT / "scripts/build-rootfs.sh").read_text(encoding="utf-8")

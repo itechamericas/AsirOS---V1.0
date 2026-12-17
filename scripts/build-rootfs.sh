@@ -229,6 +229,7 @@ chroot "${ROOTFS}" bash -c '
 # Root password is locked; ephemeral live user autologins on local TTY1 only.
 # Serial autologin is gated strictly on kernel cmdline 'asiros.serial_autologin=1' (QEMU test entry only).
 log "Configuring passwordless local live console session (root locked, SSH disabled)..."
+# shellcheck disable=SC2016  # the script expands its own "$1" inside the chroot
 chroot "${ROOTFS}" bash -c '
     set -euo pipefail
     live_user="$1"
@@ -278,6 +279,8 @@ install -m0644 "${REPO_ROOT}/installer/calamares/branding/asiros/"* "${ROOTFS}/e
 install -Dm0755 "${REPO_ROOT}/installer/scripts/asiros-installer-session" "${ROOTFS}/usr/libexec/asiros-installer/session"
 install -Dm0755 "${REPO_ROOT}/installer/scripts/asiros-installer-target-setup" "${ROOTFS}/usr/libexec/asiros-installer/target-setup"
 install -Dm0644 "${REPO_ROOT}/services/systemd/asiros-installer.service" "${ROOTFS}/etc/systemd/system/asiros-installer.service"
+install -Dm0644 "${REPO_ROOT}/installer/systemd/sddm-installer-mode.conf" \
+    "${ROOTFS}/etc/systemd/system/sddm.service.d/10-asiros-installer-mode.conf"
 install -Dm0644 "${REPO_ROOT}/base/packages/installer-live.list" "${ROOTFS}/usr/share/asiros-installer/installer-live.list"
 # The removeuser module and the target-setup script both name the live account literally.
 grep -qx "username: ${ASIROS_LIVE_USER}" "${ROOTFS}/etc/calamares/modules/removeuser.conf" \
@@ -331,6 +334,7 @@ chroot "${ROOTFS}" update-initramfs -u -k all
 chroot "${ROOTFS}" dpkg --audit
 
 # Record complete package manifest for SBOM & reproducibility
+# shellcheck disable=SC2016  # ${Package} etc. are dpkg-query format fields, not shell variables
 chroot "${ROOTFS}" dpkg-query -W -f='${Package}\t${Version}\t${Architecture}\n' | sort > "${OUT_DIR}/AsirOS-${ASIROS_VERSION}-${ASIROS_ARCH}.manifest"
 
 # Clean APT caches, restore systemd-resolved stub symlink, and mark machine-id uninitialized for firstboot
