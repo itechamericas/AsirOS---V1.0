@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Asir Files
+Comment=Browse and open files on this AsirOS system
+Exec=asir-files
+Icon=system-file-manager
+Categories=System;FileManager;Qt;
+StartupNotify=true

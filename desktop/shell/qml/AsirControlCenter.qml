@@ -178,6 +178,51 @@ AsirGlass {
             }
         }
 
+        GridLayout {
+            Layout.fillWidth: true
+            columns: 2
+            columnSpacing: 10
+            rowSpacing: 10
+            Tile {
+                icon: "notifications-disabled-symbolic"
+                title: "Focus"
+                subtitle: AsirTheme.focusMode ? "Notifications held" : "Off"
+                on: AsirTheme.focusMode
+                onToggled: AsirTheme.focusMode = !AsirTheme.focusMode
+            }
+            Tile {
+                icon: "sidebar-collapse-symbolic"
+                title: "Edge"
+                subtitle: AsirTheme.edgeDock ? "Dock tucks away" : "Dock stays"
+                on: AsirTheme.edgeDock
+                onToggled: AsirTheme.edgeDock = !AsirTheme.edgeDock
+            }
+            Tile {
+                icon: "lighttable"
+                title: "Adaptive"
+                subtitle: AsirTheme.autoThemeSchedule ? "Follows the clock" : "Manual theme"
+                on: AsirTheme.autoThemeSchedule
+                onToggled: {
+                    AsirTheme.autoThemeSchedule = !AsirTheme.autoThemeSchedule;
+                    AsirTheme.applyScheduledTheme(new Date().getHours());
+                }
+            }
+            Tile {
+                icon: "view-grid-symbolic"
+                title: "Flow"
+                subtitle: "All windows and desktops"
+                on: false
+                onToggled: { cc.shell.closePopups(); cc.ubuntu.toggleOverview(); }
+            }
+            Tile {
+                icon: "camera-photo-symbolic"
+                title: "Screenshot"
+                subtitle: "Save the screen"
+                on: false
+                onToggled: cc.ubuntu.run("shot/full")
+            }
+        }
+
         // Volume (PipeWire via wpctl)
         RowLayout {
             Layout.fillWidth: true

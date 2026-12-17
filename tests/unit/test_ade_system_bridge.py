@@ -107,6 +107,13 @@ class SystemBridgeTests(unittest.TestCase):
         for mode in ("power-saver", "balanced", "performance"):
             self.assertEqual(self.bridge.build_action("profile", mode), ["powerprofilesctl", "set", mode])
         self.assertIsNone(self.bridge.build_action("profile", "turbo;rm -rf /"))
+        self.assertEqual(self.bridge.build_action("display", "150"), ["kscreen-doctor", "output.1.scale.1.5"])
+        self.assertEqual(self.bridge.build_action("gesture", "on")[-1], "true")
+        self.assertIsNone(self.bridge.build_action("open", "/etc/shadow"))
+        self.assertEqual(self.bridge.build_action("open", "/home/asir/notes.txt"),
+                         ["gio", "open", "/home/asir/notes.txt"])
+        shot = self.bridge.build_action("shot", "full")
+        self.assertEqual(shot[:4], ["spectacle", "--fullscreen", "--background", "--nonotify"])
 
     def test_recovery_grub_and_security_scan_wired(self) -> None:
         self.assertIn('GRUB_DISABLE_RECOVERY: "false"', read("installer/calamares/modules/grubcfg.conf"))

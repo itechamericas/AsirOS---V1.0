@@ -20,11 +20,13 @@ Window {
     // applications are added after them while they are open.
     readonly property var wanted: [
         "asiros-install.desktop",
-        "org.kde.dolphin.desktop",
-        "org.kde.falkon.desktop",
-        "org.kde.discover.desktop",
-        "org.kde.kate.desktop"
+        "asir-files.desktop",
+        "org.gnome.Epiphany.desktop",
+        "asir-store.desktop",
+        "asir-editor.desktop"
     ]
+    property bool edgeHot: false
+    readonly property bool tucked: AsirTheme.edgeDock && !edgeHot
     // Only pinned applications that are installed (removing one from the App Store drops it).
     property var pinned: []
     function refreshPinned() {
@@ -51,12 +53,13 @@ Window {
     LayerShell.Window.scope: "asiros-dock"
     LayerShell.Window.layer: LayerShell.Window.LayerTop
     LayerShell.Window.anchors: LayerShell.Window.AnchorBottom
-    LayerShell.Window.exclusionZone: shell.dockReserve
+    LayerShell.Window.exclusionZone: dock.tucked ? 0 : shell.dockReserve
     LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityNone
 
     visible: true
     width: Math.min(shell.width - 32, row.implicitWidth + 2 * 14 + 2 * 10)
-    height: shell.dockReserve
+    height: dock.tucked ? 8 : shell.dockReserve
+    HoverHandler { onHoveredChanged: dock.edgeHot = hovered }
     color: "transparent"
     title: "AsirOS Dock"
 

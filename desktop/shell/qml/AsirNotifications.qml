@@ -9,6 +9,8 @@ AsirGlass {
     id: notifPanel
 
     property ListModel notifications: ListModel {}
+    property var service: null
+    readonly property int liveCount: service ? service.items.length : notifications.count
     signal closeRequested()
 
     width: 340
@@ -52,9 +54,9 @@ AsirGlass {
             }
             AsirButton {
                 text: "Clear"
-                visible: notifPanel.notifications.count > 0
+                visible: notifPanel.liveCount > 0
                 Accessible.name: "Clear all notifications"
-                onClicked: notifPanel.clearAll()
+                onClicked: notifPanel.service ? notifPanel.service.clear() : notifPanel.clearAll()
             }
         }
 
@@ -86,7 +88,7 @@ AsirGlass {
         }
 
         Text {
-            visible: notifPanel.notifications.count === 0
+            visible: notifPanel.liveCount === 0
             text: AsirTheme.doNotDisturb ? "Do Not Disturb is enabled." : "No new notifications."
             font.family: AsirTheme.fontFamily
             font.pixelSize: AsirTheme.fontCaption
@@ -98,17 +100,18 @@ AsirGlass {
         }
 
         ListView {
-            visible: notifPanel.notifications.count > 0
+            visible: notifPanel.liveCount > 0
             Layout.fillWidth: true
             Layout.preferredHeight: Math.min(260, contentHeight)
             clip: true
             spacing: AsirTheme.spaceSm
-            model: notifPanel.notifications
+            model: notifPanel.service ? notifPanel.service.items : notifPanel.notifications
             delegate: Rectangle {
-                required property string title
-                required property string body
-                required property string appName
-                required property string time
+                required property var modelData
+                readonly property string title: modelData.title || ""
+                readonly property string body: modelData.body || ""
+                readonly property string appName: modelData.appName || ""
+                readonly property string time: modelData.time || ""
                 width: ListView.view.width
                 implicitHeight: itemCol.implicitHeight + 16
                 radius: AsirTheme.radiusSm

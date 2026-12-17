@@ -18,6 +18,9 @@ QtObject {
     property bool blurEnabled: true
     property bool nightLight: false
     property bool doNotDisturb: false
+    property bool focusMode: false
+    property bool edgeDock: false
+    onFocusModeChanged: if (focusMode) doNotDisturb = true
     property string accentKey: "sapphire"
     property string activeLocale: "en_US"
 

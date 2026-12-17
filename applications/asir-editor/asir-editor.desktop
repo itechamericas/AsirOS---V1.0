@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Asir Editor
+Comment=Open and save plain text files
+Exec=asir-editor
+Icon=accessories-text-editor
+Categories=Utility;TextEditor;Qt;
+StartupNotify=true

@@ -95,6 +95,7 @@ Window {
         }
 
         AsirNotifications {
+            service: host.shell.notes
             id: notifications
             tintColor: host.shell.solidPopups ? host.shell.popupFill : (strong ? AsirTheme.glassFillStrong : AsirTheme.glassFill)
             visible: host.shell.notificationsOpen

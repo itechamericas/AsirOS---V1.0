@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Asir Terminal
+Comment=Ubuntu login shell on a pseudo-terminal
+Exec=asir-terminal
+Icon=utilities-terminal
+Categories=System;TerminalEmulator;Qt;
+StartupNotify=true

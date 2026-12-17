@@ -597,8 +597,8 @@ Window {
                         { id: "welcome",  name: "Welcome",  glyph: "✦", tint: "#8B5CF6", active: shellWindow.welcomeOpen },
                         { id: "terminal", name: "Terminal", glyph: "⌨", tint: "#22C55E", active: shellWindow.terminalOpen },
                         { id: "files",    name: "Files",    glyph: "▤", tint: "#F97316", active: false },
-                        { id: "browser",  name: "Browser",  glyph: "🌐", tint: "#0EA5E9", active: false, app: "org.kde.falkon" },
-                        { id: "store",    name: "App Store", glyph: "🛍", tint: "#EC4899", active: false, app: "org.kde.discover" },
+                        { id: "browser",  name: "Browser",  glyph: "🌐", tint: "#0EA5E9", active: false, app: "org.gnome.Epiphany" },
+                        { id: "store",    name: "App Store", glyph: "🛍", tint: "#EC4899", active: false, app: "asir-store" },
                         { id: "settings", name: "Settings", glyph: "⚙", tint: "#06B6D4", active: shellWindow.settingsOpen },
                         { id: "security", name: "Security", glyph: "🛡", tint: "#10B981", active: shellWindow.securityOpen },
                         { id: "theme",    name: AsirTheme.darkMode ? "Light" : "Dark", glyph: AsirTheme.darkMode ? "☀" : "☾", tint: "#F59E0B", active: false }
@@ -695,7 +695,7 @@ Window {
                                 } else if (dockItem.modelData.id === "terminal") {
                                     shellWindow.toggleTerminal();
                                 } else if (dockItem.modelData.id === "files") {
-                                    shellWindow.launchDesktop("org.kde.dolphin.desktop");
+                                    shellWindow.launchApp("asir-files");
                                 } else if (dockItem.modelData.id === "security") {
                                     shellWindow.securityOpen = !shellWindow.securityOpen;
                                 } else if (dockItem.modelData.id === "theme") {
@@ -768,7 +768,7 @@ Window {
                         model: [
                             { id: "terminal", title: "Terminal",     sub: "Ubuntu shell (bash)", glyph: "⌨" },
                             { id: "files",    title: "Files",        sub: "Dolphin",             glyph: "▤" },
-                            { id: "store",    title: "App Store",    sub: "Install apps",        glyph: "🛍", app: "org.kde.discover" },
+                            { id: "store",    title: "App Store",    sub: "Install apps",        glyph: "🛍", app: "asir-store" },
                             { id: "welcome",  title: "Asir Welcome", sub: "Getting Started",     glyph: "✦" },
                             { id: "settings", title: "Settings",     sub: "Theme & Glass",       glyph: "⚙" },
                             { id: "security", title: "Security",     sub: "AppArmor & firewall", glyph: "🛡" },
@@ -822,7 +822,7 @@ Window {
                                 onClicked: {
                                     if (modelData.app) { shellWindow.launchApp(modelData.app); return; }
                                     if (modelData.id === "terminal") { shellWindow.toggleTerminal(); return; }
-                                    else if (modelData.id === "files") shellWindow.launchDesktop("org.kde.dolphin.desktop");
+                                    else if (modelData.id === "files") shellWindow.launchApp("asir-files");
                                     else if (modelData.id === "welcome") shellWindow.welcomeOpen = true;
                                     else if (modelData.id === "settings") shellWindow.settingsOpen = true;
                                     else if (modelData.id === "security") shellWindow.securityOpen = true;

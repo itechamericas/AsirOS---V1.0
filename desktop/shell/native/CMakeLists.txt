@@ -9,7 +9,7 @@ project(asiros_shell_native VERSION 1.0.0 LANGUAGES CXX)
 
 include(GNUInstallDirs)
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Qml Quick Network)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Qml Quick Network DBus)
 find_package(KF6WindowSystem 6.0 REQUIRED)
 qt_standard_project_setup(REQUIRES 6.8)
 
@@ -25,6 +25,10 @@ qt_add_qml_module(asiros_shell_native
         src/systemstatus.cpp
         src/windoweffects.h
         src/windoweffects.cpp
+        src/desktoptools.h
+        src/desktoptools.cpp
+        src/notificationserver.h
+        src/notificationserver.cpp
 )
 
 # The generated QML type registration includes the headers by name.
@@ -36,6 +40,7 @@ target_link_libraries(asiros_shell_native PRIVATE
     Qt6::Qml
     Qt6::Quick
     Qt6::Network
+    Qt6::DBus
     KF6::WindowSystem
 )
 

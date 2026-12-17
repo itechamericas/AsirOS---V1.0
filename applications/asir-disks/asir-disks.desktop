@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Asir Disks
+Comment=Block devices, filesystems, and LUKS volumes
+Exec=asir-disks
+Icon=drive-harddisk
+Categories=System;Settings;Qt;
+StartupNotify=true

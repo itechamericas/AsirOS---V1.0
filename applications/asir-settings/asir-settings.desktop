@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Asir Settings
+Comment=Display scale, gestures, lock screen, and live system settings
+Exec=asir-settings
+Icon=preferences-system
+Categories=Settings;System;Qt;
+StartupNotify=true

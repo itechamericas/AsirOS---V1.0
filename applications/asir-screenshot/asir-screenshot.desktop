@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Asir Screenshot
+Comment=Save a screenshot or record the screen
+Exec=asir-screenshot
+Icon=camera-photo
+Categories=Utility;Graphics;Qt;
+StartupNotify=true

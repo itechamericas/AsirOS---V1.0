@@ -411,7 +411,7 @@ if [[ "${ASIROS_PROFILE}" == "desktop" ]]; then
 
     # Build and install the implemented native Qt 6 / QML AsirOS applications while
     # the Qt 6 build toolchain is already present in the chroot.
-    for app_id in asir-monitor asir-security asir-diagnostics asir-connect; do
+    for app_id in asir-welcome asir-files asir-terminal asir-settings asir-store asir-monitor asir-security asir-update asir-connect asir-disks asir-backup asir-editor asir-diagnostics asir-screenshot; do
         log "Building native application ${app_id} in the rootfs..."
         rm -rf "${ROOTFS}/tmp/${app_id}"
         mkdir -p "${ROOTFS}/tmp/${app_id}"
