@@ -408,6 +408,25 @@ if [[ "${ASIROS_PROFILE}" == "desktop" ]]; then
         cmake --install /tmp/asiros-shell-native/build
     ' || die "Failed to compile the AsirOS native shell module."
     rm -rf "${ROOTFS}/tmp/asiros-shell-native"
+
+    # Build and install the implemented native Qt 6 / QML AsirOS applications while
+    # the Qt 6 build toolchain is already present in the chroot.
+    for app_id in asir-monitor asir-security asir-diagnostics asir-connect; do
+        log "Building native application ${app_id} in the rootfs..."
+        rm -rf "${ROOTFS}/tmp/${app_id}"
+        mkdir -p "${ROOTFS}/tmp/${app_id}"
+        cp -a "${REPO_ROOT}/applications/${app_id}/." "${ROOTFS}/tmp/${app_id}/"
+        # shellcheck disable=SC2016  # "$(nproc)" must expand inside the chroot, not on the build host
+        chroot "${ROOTFS}" bash -c '
+            set -euo pipefail
+            app_dir="$1"
+            cmake -S "${app_dir}" -B "${app_dir}/build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+            cmake --build "${app_dir}/build" -j"$(nproc)"
+            cmake --install "${app_dir}/build"
+        ' _ "/tmp/${app_id}" || die "Failed to compile native application ${app_id}."
+        rm -rf "${ROOTFS}/tmp/${app_id}"
+    done
+
     chroot "${ROOTFS}" env DEBIAN_FRONTEND=noninteractive apt-get purge -y "${SHELL_BUILD_PKGS[@]}" \
         || die "Failed to purge native shell build dependencies."
     chroot "${ROOTFS}" env DEBIAN_FRONTEND=noninteractive apt-get autoremove -y --purge
