@@ -284,6 +284,7 @@ if [[ "${ASIROS_PROFILE}" == "desktop" ]]; then
     mkdir -p "${ROOTFS}/usr/share/asiros/qml/AsirDesign"
     cp -a "${REPO_ROOT}/desktop/design-system/qml/AsirDesign/." "${ROOTFS}/usr/share/asiros/qml/AsirDesign/"
     install -Dm0644 "${REPO_ROOT}/desktop/sddm/10-asiros.conf" "${ROOTFS}/etc/sddm.conf.d/10-asiros.conf"
+    install -Dm0644 "${REPO_ROOT}/desktop/sddm/20-asiros-live-autologin.conf" "${ROOTFS}/etc/sddm.conf.d/20-asiros-live-autologin.conf"
     mkdir -p "${ROOTFS}/usr/share/sddm/themes/asiros"
     cp -a "${REPO_ROOT}/desktop/sddm/theme/." "${ROOTFS}/usr/share/sddm/themes/asiros/"
     # SDDM owns the first virtual terminal; the live tty1 autologin would block the login screen.
