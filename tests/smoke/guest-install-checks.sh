@@ -72,7 +72,8 @@ for p in /etc/calamares /usr/share/asiros-installer /usr/libexec/asiros-installe
          /etc/systemd/system/asiros-installer.service \
          /etc/systemd/system/sddm.service.d/10-asiros-installer-mode.conf \
          /etc/polkit-1/rules.d/49-asiros-live-packagekit.rules \
-         /etc/xdg/kscreenlockerrc; do
+         /etc/xdg/kscreenlockerrc \
+         /usr/share/applications/asiros-install.desktop; do
     [[ -e "${p}" ]] && leftover="${p}"
 done
 if [[ -z "${leftover}" ]]; then pass installer-files-removed; else fail installer-files-removed "${leftover}"; fi

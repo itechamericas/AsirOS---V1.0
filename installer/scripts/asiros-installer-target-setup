@@ -25,26 +25,31 @@ else
     log "BIOS system: installing grub-pc (offline)"
     shopt -s nullglob
     grub_debs=( "${DEBS}"/grub-pc_*.deb )
-    # Record the boot disk so future grub-pc upgrades reinstall the boot code there.
+    # The boot disk, by a stable name, so future grub-pc upgrades reinstall the boot code there.
     boot_disk="$(grub-probe --target=disk /boot 2>/dev/null || true)"
+    grub_pc_device=""
     if [[ -n "${boot_disk}" ]]; then
-        stable="${boot_disk}"
+        grub_pc_device="${boot_disk}"
         for link in /dev/disk/by-id/*; do
             [[ -e "${link}" && "${link}" != *-part* ]] || continue
             if [[ "$(readlink -f "${link}")" == "${boot_disk}" ]]; then
-                stable="${link}"
+                grub_pc_device="${link}"
                 break
             fi
         done
-        log "Recording grub-pc install device: ${stable}"
-        printf 'grub-pc grub-pc/install_devices multiselect %s\n' "${stable}" | debconf-set-selections
     fi
+    # Leave install_devices empty while dpkg configures grub-pc: its postinst would otherwise run
+    # grub-install itself (and fail the whole step if that attempt fails), although the Calamares
+    # bootloader module runs grub-install for the boot disk right after this script.
+    printf 'grub-pc grub-pc/install_devices multiselect\n' | debconf-set-selections
 fi
 shopt -u nullglob
 (( ${#grub_debs[@]} == 1 )) || die "Expected exactly one bundled GRUB package, found ${#grub_debs[@]}"
 # dpkg, not apt: the target has no package indexes, and apt's offline handling of a local
 # .deb fails ("Pathname to install is not absolute"). All dependencies are already present
 # (grub-common, grub2-common, grub-*-bin, ucf from installer-target.list).
+# No terminal here: debconf must not try to ask questions.
+export DEBIAN_FRONTEND=noninteractive
 if [[ -d /sys/firmware/efi ]]; then
     # grub-pc ships in the base image (the kernel pulls in a bootloader); it conflicts with
     # grub-efi-amd64, so remove it and anything that depends on it first.
@@ -52,8 +57,14 @@ if [[ -d /sys/firmware/efi ]]; then
         if pkg_installed "${pkg}"; then dpkg --remove "${pkg}"; fi
     done
     dpkg -i "${grub_debs[0]}"
-elif ! pkg_installed grub-pc; then
-    dpkg -i "${grub_debs[0]}"
+else
+    if ! pkg_installed grub-pc; then
+        dpkg -i "${grub_debs[0]}"
+    fi
+    if [[ -n "${grub_pc_device}" ]]; then
+        log "Recording grub-pc install device: ${grub_pc_device}"
+        printf 'grub-pc grub-pc/install_devices multiselect %s\n' "${grub_pc_device}" | debconf-set-selections
+    fi
 fi
 
 # 2. Remove live-session access: autologin, passwordless sudo, and the live account.
@@ -67,7 +78,8 @@ rm -f /etc/systemd/system/getty@tty1.service.d/autologin.conf \
 rm -f /etc/sddm.conf.d/20-asiros-live-autologin.conf \
       /etc/systemd/system/sddm.service.d/10-asiros-installer-mode.conf \
       /etc/polkit-1/rules.d/49-asiros-live-packagekit.rules \
-      /etc/xdg/kscreenlockerrc
+      /etc/xdg/kscreenlockerrc \
+      /usr/share/applications/asiros-install.desktop
 rmdir --ignore-fail-on-non-empty \
       /etc/systemd/system/getty@tty1.service.d \
       /etc/systemd/system/serial-getty@ttyS0.service.d \
@@ -124,6 +136,7 @@ grep -Eqs '^[[:space:]]*User[[:space:]]*=[[:space:]]*[^[:space:]]' /etc/sddm.con
     && die "SDDM autologin still configured"
 [[ -e /etc/polkit-1/rules.d/49-asiros-live-packagekit.rules ]] && die "Live polkit rule still installed"
 [[ -e /etc/xdg/kscreenlockerrc ]] && die "Live screen-lock override still installed"
+[[ -e /usr/share/applications/asiros-install.desktop ]] && die "Live installer launcher still installed"
 passwd -S root | awk '{exit ($2 == "L") ? 0 : 1}' || die "root account is not locked"
 pkg_installed live-boot && die "live-boot still installed"
 pkg_installed calamares && die "calamares still installed"

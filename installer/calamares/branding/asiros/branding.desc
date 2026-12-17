@@ -3,7 +3,7 @@
 componentName: asiros
 welcomeStyleCalamares: false
 welcomeExpandingLogo: true
-windowExpanding: normal
+windowExpanding: fullscreen
 windowSize: 1024px,640px
 windowPlacement: center
 sidebar: widget

@@ -5,6 +5,7 @@ VERSION="1.0 (Dawn)"
 VERSION_CODENAME=dawn
 ID=asiros
 ID_LIKE="ubuntu debian"
+VENDOR_NAME="Nesar Asir"
 HOME_URL="https://asiros.org/"
 SUPPORT_URL="https://asiros.org/support"
 BUG_REPORT_URL="https://github.com/itechamericas/AsirOS---V1.0/issues"

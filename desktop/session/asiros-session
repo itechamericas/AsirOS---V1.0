@@ -19,6 +19,10 @@ export XDG_MENU_PREFIX="plasma-"
 # Detect the display path before any effects are chosen: ASIROS_GRAPHICS_TIER (full|software|minimal)
 # and, without a GPU render node (e.g. Hyper-V hyperv_drm), QT_QUICK_BACKEND=software.
 # A detection failure must never stop the session, so this falls back to the defaults.
+# graphics-env prints plain NAME=value lines: set -a exports them, or KWin and the shell
+# would never see QT_QUICK_BACKEND=software and would render through llvmpipe OpenGL.
+set -a
 eval "$(/usr/libexec/asiros-system graphics-env 2>/dev/null || true)"
+set +a
 
 exec /usr/bin/kwin_wayland --xwayland --exit-with-session="/usr/libexec/asiros-shell"

@@ -505,6 +505,21 @@ Window {
                 Divider {}
                 Row_ { label: "Uptime"; Value { text: win.sys.uptime } }
             }
+            SectionTitle { text: "Created by" }
+            Card {
+                Row_ { label: "Founder"; Value { text: "Nesar Asir" } }
+                Divider {}
+                Row_ {
+                    label: "Contact"
+                    Value {
+                        text: "<a href=\"mailto:n.asir@it-americas.com\">n.asir@it-americas.com</a>"
+                        textFormat: Text.StyledText
+                        linkColor: AsirTheme.accent
+                        onLinkActivated: (link) => Qt.openUrlExternally(link)
+                        HoverHandler { cursorShape: Qt.PointingHandCursor }
+                    }
+                }
+            }
         }
     }
 }

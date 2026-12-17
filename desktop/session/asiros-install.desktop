@@ -1,0 +1,15 @@
+[Desktop Entry]
+# AsirOS 1.0 — "Install AsirOS" launcher for the live session only (pinned in the dock, opened
+# once at live login by asiros-shell). The installer's target-setup step removes it.
+# The live user has passwordless sudo; -E keeps WAYLAND_DISPLAY and XDG_RUNTIME_DIR so the
+# installer window opens in the live desktop.
+Type=Application
+Name=Install AsirOS 1.0
+GenericName=System Installer
+Comment=Install AsirOS on this computer
+Exec=sudo -n -E /usr/bin/calamares
+Icon=/usr/share/pixmaps/asiros-logo-dark.svg
+Terminal=false
+StartupNotify=true
+Categories=System;
+Keywords=install;installer;setup;disk;
