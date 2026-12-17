@@ -1,0 +1,174 @@
+// AsirOS 1.0 — ADE launcher: search, categories, every installed application, session buttons.
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
+import AsirDesign 1.0
+
+AsirGlass {
+    id: launcher
+    required property var shell
+    radius: 22
+    strong: true
+
+    onVisibleChanged: {
+        if (visible) {
+            search.text = "";
+            grid.category = "";
+            search.forceActiveFocus();
+        }
+    }
+
+    // On Wayland, Qt starts the application only after KWin hands out an activation token for
+    // this window; hiding the pop-up at once would drop the request, so close it a moment later.
+    Timer {
+        id: closeAfterLaunch
+        interval: 350
+        onTriggered: launcher.shell.closePopups()
+    }
+
+    // Swallow clicks on the panel itself so they do not close the pop-up.
+    MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
+
+    ColumnLayout {
+        anchors.fill: parent
+        anchors.margins: 22
+        spacing: 16
+
+        // Search
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 46
+            radius: 14
+            color: AsirTheme.glassFillSubtle
+            border.width: 1
+            border.color: search.activeFocus ? AsirTheme.accent : AsirTheme.glassBorderSubtle
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 14
+                anchors.rightMargin: 14
+                spacing: 10
+                Kirigami.Icon {
+                    Layout.preferredWidth: 18
+                    Layout.preferredHeight: 18
+                    isMask: true
+                    color: AsirTheme.textMuted
+                    source: "search-symbolic"
+                    fallback: "edit-find"
+                }
+                TextField {
+                    id: search
+                    Layout.fillWidth: true
+                    placeholderText: "Search applications"
+                    placeholderTextColor: AsirTheme.textMuted
+                    color: AsirTheme.textPrimary
+                    font.family: AsirTheme.fontFamily
+                    font.pixelSize: 15
+                    background: null
+                    Keys.onReturnPressed: grid.launchFirst()
+                    Keys.onEnterPressed: grid.launchFirst()
+                    Keys.onEscapePressed: launcher.shell.closePopups()
+                }
+            }
+        }
+
+        // Categories
+        Flow {
+            Layout.fillWidth: true
+            spacing: 6
+            visible: search.text === ""
+            Repeater {
+                model: [
+                    { key: "", label: "All" },
+                    { key: "Internet", label: "Internet" },
+                    { key: "Office", label: "Office" },
+                    { key: "Graphics", label: "Graphics" },
+                    { key: "Multimedia", label: "Multimedia" },
+                    { key: "Development", label: "Development" },
+                    { key: "System", label: "System" },
+                    { key: "Utilities", label: "Utilities" }
+                ]
+                delegate: Rectangle {
+                    required property var modelData
+                    readonly property bool selected: grid.category === modelData.key
+                    height: 28
+                    width: chipText.implicitWidth + 24
+                    radius: 14
+                    color: selected ? AsirTheme.accent : chipArea.containsMouse ? AsirTheme.glassFillSubtle : "transparent"
+                    border.width: selected ? 0 : 1
+                    border.color: AsirTheme.glassBorderSubtle
+                    Text {
+                        id: chipText
+                        anchors.centerIn: parent
+                        text: modelData.label
+                        font.family: AsirTheme.fontFamily
+                        font.pixelSize: 12
+                        font.weight: Font.Medium
+                        color: parent.selected ? AsirTheme.textOnAccent : AsirTheme.textSecondary
+                    }
+                    MouseArea {
+                        id: chipArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: grid.category = modelData.key
+                    }
+                }
+            }
+        }
+
+        // Every installed application; follows installs and removals live.
+        AsirAppGrid {
+            id: grid
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            query: search.text.toLowerCase()
+            onLaunched: closeAfterLaunch.restart()
+        }
+
+        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: AsirTheme.glassBorderSubtle }
+
+        // User and session
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 10
+
+            Rectangle {
+                Layout.preferredWidth: 34
+                Layout.preferredHeight: 34
+                radius: 17
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: AsirTheme.accentHover }
+                    GradientStop { position: 1.0; color: AsirTheme.accent }
+                }
+                Text {
+                    anchors.centerIn: parent
+                    text: launcher.shell.sys.userName.charAt(0).toUpperCase()
+                    font.family: AsirTheme.fontFamily
+                    font.pixelSize: 15
+                    font.weight: Font.Bold
+                    color: AsirTheme.textOnAccent
+                }
+            }
+            ColumnLayout {
+                spacing: 0
+                Text {
+                    text: launcher.shell.sys.userName
+                    font.family: AsirTheme.fontFamily
+                    font.pixelSize: 13
+                    font.weight: Font.DemiBold
+                    color: AsirTheme.textPrimary
+                }
+                Text {
+                    text: launcher.shell.sys.hostname + "  ·  " + launcher.shell.sys.osName
+                    font.family: AsirTheme.fontFamily
+                    font.pixelSize: 11
+                    color: AsirTheme.textMuted
+                }
+            }
+            Item { Layout.fillWidth: true }
+            AsirSessionButtons { shell: launcher.shell }
+        }
+    }
+}

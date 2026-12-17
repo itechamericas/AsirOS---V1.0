@@ -1,0 +1,5 @@
+asiros-shell (1.0.0~alpha1) dawn; urgency=medium
+
+  * Modular ADE Dawn QML desktop shell package (Milestone 7).
+
+ -- AsirOS Release Engineering <release@asiros.org>  Thu, 17 Dec 2026 10:50:00 -0800

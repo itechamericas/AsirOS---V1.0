@@ -61,11 +61,13 @@ log "Removing live-session configuration"
 rm -f /etc/sudoers.d/90-asiros-live
 rm -f /etc/systemd/system/getty@tty1.service.d/autologin.conf \
       /etc/systemd/system/serial-getty@ttyS0.service.d/autologin.conf
-# Desktop image: SDDM live autologin, the installer-mode SDDM drop-in, and the live user's
-# App Store polkit grant (installed systems ask for a sudo-group user's password instead).
+# Desktop image: SDDM live autologin, the installer-mode SDDM drop-in, the live user's
+# App Store polkit grant (installed systems ask for a sudo-group user's password instead),
+# and the live-only "no automatic screen lock" setting (installed systems lock after idle).
 rm -f /etc/sddm.conf.d/20-asiros-live-autologin.conf \
       /etc/systemd/system/sddm.service.d/10-asiros-installer-mode.conf \
-      /etc/polkit-1/rules.d/49-asiros-live-packagekit.rules
+      /etc/polkit-1/rules.d/49-asiros-live-packagekit.rules \
+      /etc/xdg/kscreenlockerrc
 rmdir --ignore-fail-on-non-empty \
       /etc/systemd/system/getty@tty1.service.d \
       /etc/systemd/system/serial-getty@ttyS0.service.d \
@@ -121,6 +123,7 @@ id -u "${LIVE_USER}" >/dev/null 2>&1 && die "Live account '${LIVE_USER}' still e
 grep -Eqs '^[[:space:]]*User[[:space:]]*=[[:space:]]*[^[:space:]]' /etc/sddm.conf /etc/sddm.conf.d/*.conf \
     && die "SDDM autologin still configured"
 [[ -e /etc/polkit-1/rules.d/49-asiros-live-packagekit.rules ]] && die "Live polkit rule still installed"
+[[ -e /etc/xdg/kscreenlockerrc ]] && die "Live screen-lock override still installed"
 passwd -S root | awk '{exit ($2 == "L") ? 0 : 1}' || die "root account is not locked"
 pkg_installed live-boot && die "live-boot still installed"
 pkg_installed calamares && die "calamares still installed"

@@ -87,17 +87,76 @@ chmod 0755 "${BRAND_SRC}/debian/rules"
 log "Building asir-branding .deb..."
 (cd "${BRAND_SRC}" && dpkg-buildpackage -us -uc -b)
 
+# --- 3. Stage & Build asiros-design-system ---
+log "Staging asiros-design-system..."
+DS_SRC="${WORK_DIR}/asiros-design-system"
+cp -a "${REPO_ROOT}/packages/asiros-design-system" "${DS_SRC}"
+mkdir -p \
+    "${DS_SRC}/files/usr/share/asiros/design-system" \
+    "${DS_SRC}/files/usr/share/asiros/qml/AsirDesign"
+cp "${REPO_ROOT}/desktop/design-system/tokens/tokens.json" "${DS_SRC}/files/usr/share/asiros/design-system/tokens.json"
+cp "${REPO_ROOT}/desktop/design-system/qml/AsirDesign/"* "${DS_SRC}/files/usr/share/asiros/qml/AsirDesign/"
+chmod 0755 "${DS_SRC}/debian/rules"
+log "Building asiros-design-system .deb..."
+(cd "${DS_SRC}" && dpkg-buildpackage -us -uc -b)
+
+# --- 4. Stage & Build asiros-session ---
+log "Staging asiros-session..."
+SESS_SRC="${WORK_DIR}/asiros-session"
+cp -a "${REPO_ROOT}/packages/asiros-session" "${SESS_SRC}"
+mkdir -p \
+    "${SESS_SRC}/files/usr/libexec" \
+    "${SESS_SRC}/files/usr/share/wayland-sessions" \
+    "${SESS_SRC}/files/etc/xdg"
+cp "${REPO_ROOT}/desktop/session/asiros-session" "${SESS_SRC}/files/usr/libexec/asiros-session"
+cp "${REPO_ROOT}/desktop/session/asiros-shell" "${SESS_SRC}/files/usr/libexec/asiros-shell"
+cp "${REPO_ROOT}/desktop/session/asiros-system" "${SESS_SRC}/files/usr/libexec/asiros-system"
+cp "${REPO_ROOT}/desktop/session/asiros-ade.desktop" "${SESS_SRC}/files/usr/share/wayland-sessions/asiros-ade.desktop"
+cp "${REPO_ROOT}/desktop/compositor/kwinrulesrc.asiros" "${SESS_SRC}/files/etc/xdg/kwinrulesrc"
+chmod 0755 "${SESS_SRC}/debian/rules" \
+    "${SESS_SRC}/files/usr/libexec/asiros-session" \
+    "${SESS_SRC}/files/usr/libexec/asiros-shell" \
+    "${SESS_SRC}/files/usr/libexec/asiros-system"
+log "Building asiros-session .deb..."
+(cd "${SESS_SRC}" && dpkg-buildpackage -us -uc -b)
+
+# --- 5. Stage & Build asiros-shell ---
+log "Staging asiros-shell..."
+SHELL_SRC="${WORK_DIR}/asiros-shell"
+cp -a "${REPO_ROOT}/packages/asiros-shell" "${SHELL_SRC}"
+mkdir -p "${SHELL_SRC}/files/usr/share/asiros/ade"
+cp "${REPO_ROOT}/desktop/shell/qml/"*.qml "${SHELL_SRC}/files/usr/share/asiros/ade/"
+chmod 0755 "${SHELL_SRC}/debian/rules"
+log "Building asiros-shell .deb..."
+(cd "${SHELL_SRC}" && dpkg-buildpackage -us -uc -b)
+
+# --- 6. Stage & Build asiros-desktop metapackage ---
+log "Staging asiros-desktop..."
+META_SRC="${WORK_DIR}/asiros-desktop"
+cp -a "${REPO_ROOT}/packages/asiros-desktop" "${META_SRC}"
+chmod 0755 "${META_SRC}/debian/rules"
+log "Building asiros-desktop .deb..."
+(cd "${META_SRC}" && dpkg-buildpackage -us -uc -b)
+
 # Remove stale package versions before publishing fresh builds + SHA256SUMS manifest
-rm -f "${DEB_OUT_DIR}"/asir-base_*.deb "${DEB_OUT_DIR}"/asir-branding_*.deb "${DEB_OUT_DIR}/SHA256SUMS"
-cp -f "${WORK_DIR}"/asir-base_*.deb "${WORK_DIR}"/asir-branding_*.deb "${DEB_OUT_DIR}/"
-(cd "${DEB_OUT_DIR}" && sha256sum asir-base_*.deb asir-branding_*.deb > SHA256SUMS)
+rm -f "${DEB_OUT_DIR}"/asir-base_*.deb "${DEB_OUT_DIR}"/asir-branding_*.deb \
+      "${DEB_OUT_DIR}"/asiros-design-system_*.deb "${DEB_OUT_DIR}"/asiros-session_*.deb \
+      "${DEB_OUT_DIR}"/asiros-shell_*.deb "${DEB_OUT_DIR}"/asiros-desktop_*.deb \
+      "${DEB_OUT_DIR}/SHA256SUMS"
+cp -f "${WORK_DIR}"/asir-base_*.deb "${WORK_DIR}"/asir-branding_*.deb \
+      "${WORK_DIR}"/asiros-design-system_*.deb "${WORK_DIR}"/asiros-session_*.deb \
+      "${WORK_DIR}"/asiros-shell_*.deb "${WORK_DIR}"/asiros-desktop_*.deb \
+      "${DEB_OUT_DIR}/"
+(cd "${DEB_OUT_DIR}" && sha256sum asir-base_*.deb asir-branding_*.deb asiros-design-system_*.deb asiros-session_*.deb asiros-shell_*.deb asiros-desktop_*.deb > SHA256SUMS)
 
 log "Built packages in ${DEB_OUT_DIR}:"
 ls -lh "${DEB_OUT_DIR}"/*.deb
 
 if command -v lintian >/dev/null 2>&1; then
     log "Running lintian quality gate (errors fail build)..."
-    for deb in "${DEB_OUT_DIR}"/asir-base_*.deb "${DEB_OUT_DIR}"/asir-branding_*.deb; do
+    for deb in "${DEB_OUT_DIR}"/asir-base_*.deb "${DEB_OUT_DIR}"/asir-branding_*.deb \
+               "${DEB_OUT_DIR}"/asiros-design-system_*.deb "${DEB_OUT_DIR}"/asiros-session_*.deb \
+               "${DEB_OUT_DIR}"/asiros-shell_*.deb "${DEB_OUT_DIR}"/asiros-desktop_*.deb; do
         lintian --fail-on error "${deb}"
     done
 fi

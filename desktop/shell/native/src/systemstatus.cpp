@@ -171,10 +171,12 @@ void SystemStatus::refresh()
     // Memory from /proc/meminfo (values are in KiB).
     unsigned long long memTotalKiB = 0;
     unsigned long long memAvailableKiB = 0;
+    // /proc files report a size of 0, so QFile::atEnd() is true before the first read:
+    // read the whole file instead of looping on atEnd().
     QFile memFile(QStringLiteral("/proc/meminfo"));
     if (memFile.open(QIODevice::ReadOnly | QIODevice::Text)) {
-        while (!memFile.atEnd()) {
-            const QString line = QString::fromUtf8(memFile.readLine());
+        const QStringList memLines = QString::fromUtf8(memFile.readAll()).split(QLatin1Char('\n'));
+        for (const QString &line : memLines) {
             if (line.startsWith(QLatin1String("MemTotal:"))) {
                 memTotalKiB = line.mid(QLatin1String("MemTotal:").size()).trimmed()
                                   .section(QLatin1Char(' '), 0, 0).toULongLong();

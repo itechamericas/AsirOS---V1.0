@@ -175,10 +175,14 @@ fi
 mapfile -t INSTALLER_LIVE_PKGS < <(read_pkg_list "${REPO_ROOT}/base/packages/installer-live.list")
 mapfile -t INSTALLER_TARGET_PKGS < <(read_pkg_list "${REPO_ROOT}/base/packages/installer-target.list")
 # Packages that only the installer asked for: the profile's own lists keep theirs on installed systems.
-mapfile -t INSTALLER_ONLY_PKGS < <(comm -23 <(printf '%s\n' "${INSTALLER_LIVE_PKGS[@]}" | sort -u) \
-    <(printf '%s\n' "${PKGS[@]}" "${INSTALLER_TARGET_PKGS[@]}" | sort -u))
+# comm needs both inputs in its own collation order: pin sort and comm to the C locale.
+mapfile -t INSTALLER_ONLY_PKGS < <(LC_ALL=C comm -23 <(printf '%s\n' "${INSTALLER_LIVE_PKGS[@]}" | LC_ALL=C sort -u) \
+    <(printf '%s\n' "${PKGS[@]}" "${INSTALLER_TARGET_PKGS[@]}" | LC_ALL=C sort -u))
 PKGS+=("${INSTALLER_LIVE_PKGS[@]}" "${INSTALLER_TARGET_PKGS[@]}")
 
+# Ubuntu's falkon postinst links /usr/share/qt5/qtwebengine_dictionaries without creating
+# /usr/share/qt5, which does not exist on a Qt 6-only system; the failed ln aborts the install.
+install -d -m0755 "${ROOTFS}/usr/share/qt5"
 log "Installing ${#PKGS[@]} packages inside chroot..."
 chroot "${ROOTFS}" /usr/bin/env DEBIAN_FRONTEND=noninteractive apt-get update
 chroot "${ROOTFS}" /usr/bin/env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "${PKGS[@]}"
@@ -319,8 +323,22 @@ if [[ "${ASIROS_PROFILE}" == "desktop" ]]; then
     install -Dm0755 "${REPO_ROOT}/desktop/session/asiros-session" "${ROOTFS}/usr/libexec/asiros-session"
     install -Dm0755 "${REPO_ROOT}/desktop/session/asiros-shell" "${ROOTFS}/usr/libexec/asiros-shell"
     install -Dm0644 "${REPO_ROOT}/desktop/session/asiros-ade.desktop" "${ROOTFS}/usr/share/wayland-sessions/asiros-ade.desktop"
-    install -Dm0644 "${REPO_ROOT}/desktop/shell/qml/ShellRoot.qml" "${ROOTFS}/usr/share/asiros/ade/ShellRoot.qml"
-    install -Dm0644 "${REPO_ROOT}/desktop/shell/qml/AsirAppGrid.qml" "${ROOTFS}/usr/share/asiros/ade/AsirAppGrid.qml"
+    # The shell's QML: AsirDesktop.qml (layer-shell desktop, run by asiros-shell-bin) and its
+    # components, plus ShellRoot.qml (single-window fallback). Components resolve each other
+    # from this one directory, so every file is installed.
+    for qml in "${REPO_ROOT}"/desktop/shell/qml/*.qml; do
+        install -Dm0644 "${qml}" "${ROOTFS}/usr/share/asiros/ade/$(basename "${qml}")"
+    done
+    [[ -f "${ROOTFS}/usr/share/asiros/ade/AsirDesktop.qml" ]] || die "desktop/shell/qml/AsirDesktop.qml missing."
+    # KWin grants the shell its restricted window-management protocol (the dock's task list)
+    # by matching the binary to this desktop file's X-KDE-Wayland-Interfaces.
+    install -Dm0644 "${REPO_ROOT}/desktop/session/org.asiros.shell.desktop" \
+        "${ROOTFS}/usr/share/applications/org.asiros.shell.desktop"
+    install -Dm0644 "${REPO_ROOT}/branding/logos/asiros-logo-dark.svg" "${ROOTFS}/usr/share/asiros/branding/asiros-logo-dark.svg"
+    install -Dm0644 "${REPO_ROOT}/branding/logos/asiros-logo-light.svg" "${ROOTFS}/usr/share/asiros/branding/asiros-logo-light.svg"
+    # plasma-workspace is installed for its libraries and QML (task manager, screen locker,
+    # Overview), not as a session: SDDM offers only the AsirOS session.
+    rm -f "${ROOTFS}/usr/share/wayland-sessions/plasma.desktop" "${ROOTFS}"/usr/share/xsessions/plasma*.desktop
     # Application launching for the QML shell: asiros-launch: URLs -> /usr/libexec/asiros-launch.
     install -Dm0755 "${REPO_ROOT}/desktop/session/asiros-launch" "${ROOTFS}/usr/libexec/asiros-launch"
     install -Dm0644 "${REPO_ROOT}/desktop/session/asiros-launch.desktop" "${ROOTFS}/usr/share/applications/asiros-launch.desktop"
@@ -328,7 +346,6 @@ if [[ "${ASIROS_PROFILE}" == "desktop" ]]; then
     # allow-listed asiros-system: URLs -> /usr/libexec/asiros-system.
     install -Dm0755 "${REPO_ROOT}/desktop/session/asiros-system" "${ROOTFS}/usr/libexec/asiros-system"
     install -Dm0644 "${REPO_ROOT}/desktop/session/asiros-system.desktop" "${ROOTFS}/usr/share/applications/asiros-system.desktop"
-    install -Dm0644 "${REPO_ROOT}/desktop/shell/qml/AsirSystem.qml" "${ROOTFS}/usr/share/asiros/ade/AsirSystem.qml"
     install -Dm0644 "${REPO_ROOT}/desktop/session/ade-mimeapps.list" "${ROOTFS}/etc/xdg/ade-mimeapps.list"
     chroot "${ROOTFS}" update-desktop-database -q /usr/share/applications
     # Live ISO only: the live user (locked password) may install apps; target-setup removes this.
@@ -336,6 +353,9 @@ if [[ "${ASIROS_PROFILE}" == "desktop" ]]; then
         "${ROOTFS}/etc/polkit-1/rules.d/49-asiros-live-packagekit.rules"
     grep -q "subject.user === \"${ASIROS_LIVE_USER}\"" "${ROOTFS}/etc/polkit-1/rules.d/49-asiros-live-packagekit.rules" \
         || die "security/polkit/49-asiros-live-packagekit.rules does not name ASIROS_LIVE_USER='${ASIROS_LIVE_USER}'."
+    # Live ISO only: no idle/resume screen lock for the password-locked live account;
+    # target-setup removes this so installed systems lock as usual.
+    install -Dm0644 "${REPO_ROOT}/desktop/session/kscreenlockerrc.live" "${ROOTFS}/etc/xdg/kscreenlockerrc"
     # Boot splash: the AsirOS logo (watermark.png) with the stock spinner and dialog images.
     log "Installing the AsirOS boot splash (Plymouth)..."
     command -v rsvg-convert >/dev/null 2>&1 || die "rsvg-convert not found (install librsvg2-bin; see scripts/setup-dev-env.sh)."

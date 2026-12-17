@@ -3,13 +3,14 @@
 #
 # The Dawn shell is plain QML and cannot run programs. This helper is its link to Ubuntu: it
 # uses the same command-line tools a user would type in the terminal (wpctl, nmcli, systemctl,
-# loginctl, /proc, /sys), so the GUI shows and changes the real system, never a mock-up.
+# loginctl, busctl, /proc, /sys), so the GUI shows and changes the real system, never a mock-up.
 #
 #   asiros-system state <file>   write the system state as JSON to <file> every 2 s
 #   asiros-system action <url>   run one allow-listed action from an asiros-system: URL
 #
 # Actions run with the session user's own rights; anything privileged (reboot, power off) is
 # decided by systemd-logind and polkit exactly as for the same command in a terminal.
+import functools
 import json
 import os
 import re
@@ -130,6 +131,67 @@ def power_profile():
     return mode if mode in ("power-saver", "balanced", "performance") else "unknown"
 
 
+def window_manager():
+    """KWin's virtual desktops, read over the session bus like 'qdbus org.kde.KWin' would."""
+    cur = run("busctl", "--user", "call", "org.kde.KWin", "/KWin", "org.kde.KWin", "currentDesktop")
+    count = run("busctl", "--user", "get-property", "org.kde.KWin", "/VirtualDesktopManager",
+                "org.kde.KWin.VirtualDesktopManager", "count")
+    cur_m = re.fullmatch(r"i\s+(\d+)", cur or "")
+    count_m = re.fullmatch(r"u\s+(\d+)", count or "")
+    return {
+        "ok": cur_m is not None,
+        "desktop": int(cur_m.group(1)) if cur_m else 1,
+        "desktops": int(count_m.group(1)) if count_m else 4,
+    }
+
+
+@functools.lru_cache(maxsize=1)
+def virtualization():
+    """systemd-detect-virt prints 'none' (and exits 1) on bare metal; a missing tool means unknown."""
+    try:
+        res = subprocess.run(["systemd-detect-virt"], capture_output=True, text=True,
+                             timeout=3, check=False)
+    except (OSError, subprocess.TimeoutExpired):
+        return "unknown"
+    return res.stdout.strip() or "unknown"
+
+
+def graphics_capability(dri_dir="/dev/dri", drm_dir="/sys/class/drm", virt=None):
+    """Classify the display path so the shell only turns on effects the hardware can run.
+
+    full      a DRM render node exists: OpenGL/EGL can use the GPU (or virgl/virtio-gpu).
+    software  a KMS card exists but no render node (Hyper-V hyperv_drm, bochs, simpledrm):
+              Qt Quick must use its software backend and effects stay off.
+    minimal   no DRM device at all: the compositor cannot start; reported for diagnostics.
+    """
+    names_dri = os.listdir(dri_dir) if os.path.isdir(dri_dir) else []
+    names_drm = os.listdir(drm_dir) if os.path.isdir(drm_dir) else []
+    render_node = any(re.fullmatch(r"renderD\d+", n) for n in names_dri)
+    drm_card = any(re.fullmatch(r"card\d+", n) for n in names_drm)
+    if render_node:
+        tier = "full"
+    elif drm_card:
+        tier = "software"
+    else:
+        tier = "minimal"
+    return {
+        "tier": tier,
+        "virt": virt if virt is not None else virtualization(),
+        "renderNode": render_node,
+        "drmCard": drm_card,
+        "softwareRendering": tier != "full",
+    }
+
+
+def graphics_env_lines(cap):
+    """Shell assignments the session launcher evaluates before it starts KWin and the shell."""
+    lines = [f"ASIROS_GRAPHICS_TIER={cap['tier']}"]
+    if cap["softwareRendering"]:
+        lines.append("QT_QUICK_BACKEND=software")
+        lines.append("ASIROS_LOW_RESOURCE=1")
+    return lines
+
+
 def snapshot():
     state = {"ts": int(time.time()), "os": os_info()}
     state.update(cpu_mem_disk())
@@ -139,6 +201,8 @@ def snapshot():
         "battery": battery(),
         "security": security(),
         "powerProfile": power_profile(),
+        "wm": window_manager(),
+        "graphics": graphics_capability(),
     })
     return state
 
@@ -178,6 +242,13 @@ def build_action(name, arg):
         return ["loginctl", "terminate-session", session] if session else None
     if name == "profile" and arg in ("power-saver", "balanced", "performance"):
         return ["powerprofilesctl", "set", arg]
+    if name == "desktop" and re.fullmatch(r"[1-9]|1[0-9]|20", arg):
+        return ["busctl", "--user", "call", "org.kde.KWin", "/KWin", "org.kde.KWin",
+                "setCurrentDesktop", "i", arg]
+    if name == "overview" and arg == "toggle":
+        # The same shortcut KWin binds to Meta+W: all windows and desktops at a glance.
+        return ["busctl", "--user", "call", "org.kde.kglobalaccel", "/component/kwin",
+                "org.kde.kglobalaccel.Component", "invokeShortcut", "s", "Overview"]
     return None
 
 
@@ -213,7 +284,11 @@ def main(argv):
     if len(argv) == 2 and argv[1] == "--once":
         print(json.dumps(snapshot(), indent=2))
         return 0
-    print("usage: asiros-system state <file> | action <asiros-system:url> | --once", file=sys.stderr)
+    if len(argv) == 2 and argv[1] == "graphics-env":
+        print("\n".join(graphics_env_lines(graphics_capability())))
+        return 0
+    print("usage: asiros-system state <file> | action <asiros-system:url> | --once | graphics-env",
+          file=sys.stderr)
     return 64
 
 

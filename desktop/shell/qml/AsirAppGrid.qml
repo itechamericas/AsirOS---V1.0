@@ -1,58 +1,113 @@
-// AsirOS 1.0 — ADE "All Applications" grid (Phase 4)
-// Lists the installed applications (.desktop entries from the system, Flatpak and the user's
-// own data directory), follows installs and removals live, and starts an application by
+// AsirOS 1.0 — ADE "All Applications" grid.
+// Lists the installed applications (.desktop entries from the system, Flatpak, Snap and the
+// user's own data directory), follows installs and removals live, and starts an application by
 // opening "asiros-launch:<desktop-id>" (handled by /usr/libexec/asiros-launch).
 // Reading .desktop files needs QML_XHR_ALLOW_FILE_READ=1, which asiros-shell sets.
 import QtQuick
 import QtQuick.Controls
+import QtCore
 import Qt.labs.folderlistmodel
+import org.kde.kirigami as Kirigami
 import AsirDesign 1.0
 
 Item {
     id: root
 
     property string query: ""
+    property string category: ""        // launcher category, "" for all
     signal launched(string appId)
 
     function launch(appId) {
         Qt.openUrlExternally("asiros-launch:" + appId);
         root.launched(appId);
     }
+    function launchFirst() {
+        if (apps.count > 0)
+            launch(apps.get(0).appId);
+    }
 
-    // allApps holds every installed application; apps is what the grid shows for the query.
+    // allApps holds every installed application; apps is what the grid shows.
     property var allApps: []
     ListModel { id: apps }
     onQueryChanged: applyFilter()
+    onCategoryChanged: applyFilter()
+
+    // Launcher categories and the freedesktop categories they collect (menu specification).
+    readonly property var categoryMap: ({
+        "Internet": ["Network", "WebBrowser", "Email", "Chat", "InstantMessaging"],
+        "Office": ["Office", "WordProcessor", "Spreadsheet", "Presentation", "Calendar"],
+        "Graphics": ["Graphics", "Photography", "Viewer", "2DGraphics", "3DGraphics"],
+        "Multimedia": ["AudioVideo", "Audio", "Video", "Player", "Music"],
+        "Development": ["Development", "IDE", "TextEditor"],
+        "System": ["System", "Settings", "PackageManager", "Monitor", "TerminalEmulator", "FileManager"],
+        "Utilities": ["Utility", "Archiving", "Accessories", "Calculator"]
+    })
+
+    function inCategory(app) {
+        if (root.category === "")
+            return true;
+        var wanted = categoryMap[root.category] || [root.category];
+        for (var i = 0; i < wanted.length; ++i)
+            if (app.categories.indexOf(";" + wanted[i] + ";") !== -1)
+                return true;
+        return false;
+    }
 
     function applyFilter() {
         var q = root.query;
         apps.clear();
         allApps.forEach(function (a) {
-            if (q === "" || a.name.toLowerCase().indexOf(q) !== -1 ||
-                    a.comment.toLowerCase().indexOf(q) !== -1 || a.appId.toLowerCase().indexOf(q) !== -1)
+            var hit = q === "" ? root.inCategory(a)
+                    : (a.name.toLowerCase().indexOf(q) !== -1 || a.comment.toLowerCase().indexOf(q) !== -1
+                       || a.appId.toLowerCase().indexOf(q) !== -1 || a.keywords.indexOf(q) !== -1);
+            if (hit)
                 apps.append(a);
         });
     }
 
-    // One FolderListModel per applications directory; FolderListModel watches its folder,
-    // so applications installed from the app store appear without restarting the shell.
-    property var appDirs: [
-        "file:///usr/share/applications",
+    // Application directories, in XDG lookup order (the first entry for an id wins).
+    readonly property string dataHome: StandardPaths.writableLocation(StandardPaths.GenericDataLocation).toString()
+    readonly property var appDirs: [
+        dataHome + "/applications",
+        dataHome + "/flatpak/exports/share/applications",
         "file:///usr/local/share/applications",
+        "file:///usr/share/applications",
         "file:///var/lib/flatpak/exports/share/applications",
         "file:///var/lib/snapd/desktop/applications"
     ]
 
+    // One FolderListModel per directory: it watches its folder, so applications installed from
+    // the App Store, or with apt or flatpak in a terminal, appear without restarting the shell.
     Instantiator {
         id: dirModels
         model: root.appDirs
         delegate: FolderListModel {
+            required property var modelData
             folder: modelData
             nameFilters: ["*.desktop"]
             showDirs: false
             showHidden: false
             onCountChanged: rescanTimer.restart()
             onStatusChanged: rescanTimer.restart()
+        }
+    }
+
+    // A directory that does not exist yet cannot be watched: /var/lib/snapd/desktop/applications
+    // appears with the first snap, a Flatpak export directory with the first Flatpak. Re-point
+    // empty models at their folders now and then so a directory created later is picked up.
+    Timer {
+        interval: 5000
+        running: true
+        repeat: true
+        onTriggered: {
+            for (var d = 0; d < dirModels.count; ++d) {
+                var m = dirModels.objectAt(d);
+                if (m && m.count === 0) {
+                    var f = m.folder;
+                    m.folder = "";
+                    m.folder = f;
+                }
+            }
         }
     }
 
@@ -76,8 +131,7 @@ Item {
             for (var i = 0; i < m.count; ++i) {
                 var name = m.get(i, "fileName");
                 var appId = name.replace(/\.desktop$/, "");
-                // The first directory wins, as in the XDG lookup order.
-                if (seen[appId] || appId === "asiros-launch")
+                if (seen[appId] || appId === "asiros-launch" || appId === "asiros-system")
                     continue;
                 seen[appId] = true;
                 pending.push({ id: appId, path: m.get(i, "filePath") });
@@ -146,26 +200,10 @@ Item {
             appId: appId,
             name: keys["Name"],
             comment: keys["GenericName"] || keys["Comment"] || "",
-            icon: keys["Icon"] || ""
+            icon: keys["Icon"] || "",
+            categories: ";" + (keys["Categories"] || "").replace(/;?$/, ";"),
+            keywords: (keys["Keywords"] || "").toLowerCase()
         };
-    }
-
-    function iconCandidates(icon) {
-        if (!icon)
-            return [];
-        if (icon[0] === "/")
-            return ["file://" + icon];
-        var c = [];
-        var themes = ["/usr/share/icons/breeze/apps/48/", "/usr/share/icons/hicolor/scalable/apps/",
-                      "/var/lib/flatpak/exports/share/icons/hicolor/scalable/apps/"];
-        themes.forEach(function (t) { c.push("file://" + t + icon + ".svg"); });
-        ["128x128", "64x64", "48x48"].forEach(function (s) {
-            c.push("file:///usr/share/icons/hicolor/" + s + "/apps/" + icon + ".png");
-            c.push("file:///var/lib/flatpak/exports/share/icons/hicolor/" + s + "/apps/" + icon + ".png");
-        });
-        c.push("file:///usr/share/pixmaps/" + icon + ".png");
-        c.push("file:///usr/share/pixmaps/" + icon + ".svg");
-        return c;
     }
 
     Component.onCompleted: rescanTimer.restart()
@@ -174,14 +212,15 @@ Item {
         id: grid
         anchors.fill: parent
         clip: true
-        cellWidth: Math.floor(width / 4)
-        cellHeight: 86
+        cellWidth: Math.floor(width / Math.max(1, Math.floor(width / 116)))
+        cellHeight: 104
         model: apps
         boundsBehavior: Flickable.StopAtBounds
         ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
         delegate: Item {
             id: tile
+            required property int index
             required property string appId
             required property string name
             required property string comment
@@ -192,64 +231,41 @@ Item {
             Rectangle {
                 anchors.fill: parent
                 anchors.margins: 4
-                radius: 12
-                color: tileMouse.containsMouse ? AsirTheme.glassFillSubtle : "transparent"
-                border.width: tileMouse.containsMouse ? 1 : 0
-                border.color: AsirTheme.glassBorderSubtle
+                radius: 14
+                // With a search, the first result is what Enter starts.
+                readonly property bool firstHit: tile.index === 0 && root.query !== ""
+                color: tileMouse.containsMouse || firstHit ? AsirTheme.glassFillSubtle : "transparent"
+                border.width: tileMouse.containsMouse || firstHit ? 1 : 0
+                border.color: firstHit ? AsirTheme.accent : AsirTheme.glassBorderSubtle
 
-                Item {
-                    id: iconBox
-                    width: 36; height: 36
+                Kirigami.Icon {
+                    id: appIcon
+                    width: 48; height: 48
                     anchors.top: parent.top
-                    anchors.topMargin: 8
+                    anchors.topMargin: 10
                     anchors.horizontalCenter: parent.horizontalCenter
-
-                    property var candidates: root.iconCandidates(tile.icon)
-                    property int index: 0
-
-                    Image {
-                        id: iconImage
-                        anchors.fill: parent
-                        sourceSize: Qt.size(72, 72)
-                        asynchronous: true
-                        fillMode: Image.PreserveAspectFit
-                        source: iconBox.index < iconBox.candidates.length ? iconBox.candidates[iconBox.index] : ""
-                        onStatusChanged: {
-                            if (status === Image.Error && iconBox.index < iconBox.candidates.length)
-                                iconBox.index += 1;
-                        }
-                    }
-
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: 10
-                        visible: iconImage.status !== Image.Ready
-                        color: AsirTheme.accent
-                        Text {
-                            anchors.centerIn: parent
-                            text: tile.name.length > 0 ? tile.name[0].toUpperCase() : "?"
-                            font.family: AsirTheme.fontFamily
-                            font.pixelSize: 16
-                            font.weight: Font.DemiBold
-                            color: "#FFFFFF"
-                        }
-                    }
+                    // Icon names resolve through the icon theme (Breeze, hicolor, Flatpak exports);
+                    // snaps and some other apps give an absolute path.
+                    source: tile.icon.length > 0 && tile.icon[0] === "/" ? "file://" + tile.icon : tile.icon
+                    fallback: "application-x-executable"
+                    scale: tileMouse.pressed ? 0.92 : 1.0
+                    Behavior on scale { NumberAnimation { duration: AsirTheme.durationFast } }
                 }
 
                 Text {
-                    anchors.top: iconBox.bottom
-                    anchors.topMargin: 6
+                    anchors.top: appIcon.bottom
+                    anchors.topMargin: 8
                     anchors.left: parent.left
                     anchors.right: parent.right
-                    anchors.leftMargin: 4
-                    anchors.rightMargin: 4
+                    anchors.leftMargin: 6
+                    anchors.rightMargin: 6
                     horizontalAlignment: Text.AlignHCenter
                     text: tile.name
                     elide: Text.ElideRight
                     maximumLineCount: 2
                     wrapMode: Text.Wrap
                     font.family: AsirTheme.fontFamily
-                    font.pixelSize: 11
+                    font.pixelSize: 12
                     color: AsirTheme.textPrimary
                 }
 
@@ -260,10 +276,6 @@ Item {
                     cursorShape: Qt.PointingHandCursor
                     onClicked: root.launch(tile.appId)
                 }
-
-                ToolTip.visible: tileMouse.containsMouse && tile.comment.length > 0
-                ToolTip.delay: 600
-                ToolTip.text: tile.comment
             }
         }
 
@@ -272,7 +284,7 @@ Item {
             visible: apps.count === 0
             text: root.allApps.length === 0 ? "Loading applications..." : "No matching applications"
             font.family: AsirTheme.fontFamily
-            font.pixelSize: 12
+            font.pixelSize: 13
             color: AsirTheme.textMuted
         }
     }

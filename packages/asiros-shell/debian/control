@@ -1,0 +1,20 @@
+Source: asiros-shell
+Section: x11
+Priority: optional
+Maintainer: AsirOS Release Engineering <release@asiros.org>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.6.2
+Homepage: https://asiros.org/
+
+Package: asiros-shell
+Architecture: all
+Depends: ${misc:Depends},
+         asiros-design-system,
+         asiros-session,
+         qml6-module-qtquick,
+         qml6-module-qtquick-controls,
+         qml6-module-qtquick-layouts,
+         qml6-module-qtquick-window
+Description: AsirOS 1.0 ADE Dawn Desktop Shell (Qt 6 / QML)
+ Layer-shell desktop surfaces (background, top bar, dock, launcher, control
+ center, notifications, calendar, and settings) for Asir Desktop Environment.
