@@ -12,7 +12,7 @@ class NativeAppsTests(unittest.TestCase):
     def test_native_apps_manifest_and_sources(self) -> None:
         manifest = json.loads((REPO_ROOT / "applications/manifests/native-apps.json").read_text(encoding="utf-8"))
         by_id = {app["id"]: app for app in manifest["applications"]}
-        for app_id in ("asir-monitor", "asir-security"):
+        for app_id in ("asir-monitor", "asir-security", "asir-diagnostics", "asir-connect"):
             self.assertEqual(by_id[app_id]["status"], "implemented")
             app_dir = REPO_ROOT / "applications" / app_id
             for rel in ("CMakeLists.txt", "src/main.cpp", "qml/Main.qml", f"{app_id}.desktop"):
@@ -22,6 +22,11 @@ class NativeAppsTests(unittest.TestCase):
             qml = (app_dir / "qml/Main.qml").read_text(encoding="utf-8")
             self.assertIn("import AsirDesign 1.0", qml)
             self.assertIn("LayoutMirroring.enabled: AsirTheme.isRtl", qml)
+
+    def test_build_rootfs_compiles_native_apps(self) -> None:
+        script = (REPO_ROOT / "scripts/build-rootfs.sh").read_text(encoding="utf-8")
+        for app_id in ("asir-monitor", "asir-security", "asir-diagnostics", "asir-connect"):
+            self.assertIn(app_id, script)
 
 
 class ModularPackagesTests(unittest.TestCase):

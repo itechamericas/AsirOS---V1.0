@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Asir Connect
+Comment=Live NetworkManager interfaces, connections, and Wi-Fi controls for AsirOS 1.0
+Exec=asir-connect
+Icon=network-wired
+Categories=System;Network;Settings;Qt;
+StartupNotify=true

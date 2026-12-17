@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Asir Diagnostics
+Comment=Live boot timing, failed systemd units, and recent error logs for AsirOS 1.0
+Exec=asir-diagnostics
+Icon=utilities-log-viewer
+Categories=System;Utility;Qt;
+StartupNotify=true
