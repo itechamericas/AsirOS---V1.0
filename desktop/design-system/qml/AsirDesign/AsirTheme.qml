@@ -5,7 +5,16 @@ QtObject {
     id: root
 
     property bool darkMode: true
+    property bool autoThemeSchedule: false
+    property int dayStartHour: 7
+    property int nightStartHour: 19
     property bool reducedMotion: false
+
+    function applyScheduledTheme(hour) {
+        if (!autoThemeSchedule)
+            return;
+        darkMode = (hour < dayStartHour || hour >= nightStartHour);
+    }
     property bool blurEnabled: true
     property bool nightLight: false
     property bool doNotDisturb: false

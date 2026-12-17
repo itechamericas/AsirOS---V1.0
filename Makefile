@@ -55,6 +55,9 @@ smoke-test:
 runtime-checks:
 	$(PYTHON) tests/smoke/qemu-runtime-checks.py
 
+desktop-checks:
+	$(PYTHON) tests/smoke/desktop-runtime-checks.py
+
 install-test:
 	$(PYTHON) tests/smoke/qemu-install-test.py --firmware uefi
 	$(PYTHON) tests/smoke/qemu-install-test.py --firmware bios
