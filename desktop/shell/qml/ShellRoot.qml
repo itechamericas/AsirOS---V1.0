@@ -1035,12 +1035,49 @@ Window {
                     }
                 }
 
+                // Power Profile selector (power-profiles-daemon via powerprofilesctl)
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+                    Repeater {
+                        model: [
+                            { id: "power-saver", label: "Saver" },
+                            { id: "balanced",    label: "Balanced" },
+                            { id: "performance", label: "Perf" }
+                        ]
+                        delegate: Rectangle {
+                            required property var modelData
+                            property bool active: ubuntu.powerProfile === modelData.id
+                            Layout.fillWidth: true
+                            implicitHeight: 30
+                            radius: 10
+                            color: active ? AsirTheme.accentSoft : profileArea.containsMouse ? AsirTheme.glassFill : AsirTheme.glassFillSubtle
+                            border.width: 1
+                            border.color: active ? AsirTheme.accent : AsirTheme.glassBorderSubtle
+                            Text {
+                                anchors.centerIn: parent
+                                text: modelData.label
+                                font.family: AsirTheme.fontFamily
+                                font.pixelSize: 11
+                                font.weight: active ? Font.DemiBold : Font.Normal
+                                color: active ? AsirTheme.accent : AsirTheme.textPrimary
+                            }
+                            MouseArea {
+                                id: profileArea
+                                anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                onClicked: ubuntu.setPowerProfile(modelData.id)
+                            }
+                        }
+                    }
+                }
+
                 // Session & power (loginctl / systemctl, authorised by logind + polkit)
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 8
                     Repeater {
                         model: [
+                            { id: "lock",     label: "Lock" },
                             { id: "logout",   label: "Log Out" },
                             { id: "suspend",  label: "Sleep" },
                             { id: "reboot",   label: "Restart" },
@@ -1049,7 +1086,7 @@ Window {
                         delegate: Rectangle {
                             id: powerButton
                             required property var modelData
-                            // Ending the session needs a second click within 3 s; Sleep acts at once.
+                            // Ending the session needs a second click within 3 s; Lock & Sleep act at once.
                             property bool armed: false
                             Layout.fillWidth: true
                             implicitHeight: 32
@@ -1065,7 +1102,7 @@ Window {
                                 id: powerArea
                                 anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                 onClicked: {
-                                    if (modelData.id !== "suspend" && !powerButton.armed) {
+                                    if (modelData.id !== "suspend" && modelData.id !== "lock" && !powerButton.armed) {
                                         powerButton.armed = true;
                                         disarm.restart();
                                         return;

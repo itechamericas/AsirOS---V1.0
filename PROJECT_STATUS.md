@@ -1,8 +1,8 @@
 # AsirOS 1.0 — Project Status & Continuity Tracker
 
-**Last Updated:** 2026-12-15  
-**Current Phase:** Phase 1 Complete (Verified & Audited) — Ready for Phase 2 Build VM Execution  
-**Next Milestone:** Milestone 1 (Phase 2) — Bootable CLI `AsirOS-1.0-amd64.iso` verified in QEMU/KVM  
+**Last Updated:** 2026-12-17  
+**Current Phase:** Phases 1–3 Complete & Verified; Phase 3.5 Installer UEFI Verified; Phase 4 ADE Merged to `main` (Phase 5/7/8/10 tooling in progress)  
+**Next Milestone:** Full Phase 4 Desktop ISO VM Verification (`kwinrulesrc` z-order, native Qt 6 apps, XWayland, PipeWire) & Phase 3.5 BIOS/LUKS2  
 
 ---
 
