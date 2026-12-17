@@ -39,6 +39,11 @@ Window {
         }
     }
 
+    // Launch an installed application through its freedesktop .desktop entry.
+    function launchDesktop(entryName) {
+        Qt.openUrlExternally("file:///usr/share/applications/" + entryName);
+    }
+
     function closePopovers() {
         launcherOpen = false;
         quickSettingsOpen = false;
@@ -547,6 +552,8 @@ Window {
                     model: [
                         { id: "launcher", name: "Launcher", glyph: "❖", tint: "#3B82F6", active: shellWindow.launcherOpen },
                         { id: "welcome",  name: "Welcome",  glyph: "✦", tint: "#8B5CF6", active: shellWindow.welcomeOpen },
+                        { id: "terminal", name: "Terminal", glyph: "⌨", tint: "#22C55E", active: false },
+                        { id: "files",    name: "Files",    glyph: "▤", tint: "#F97316", active: false },
                         { id: "settings", name: "Settings", glyph: "⚙", tint: "#06B6D4", active: shellWindow.settingsOpen },
                         { id: "security", name: "Security", glyph: "🛡", tint: "#10B981", active: shellWindow.securityOpen },
                         { id: "theme",    name: AsirTheme.darkMode ? "Light" : "Dark", glyph: AsirTheme.darkMode ? "☀" : "☾", tint: "#F59E0B", active: false }
@@ -642,6 +649,10 @@ Window {
                                     shellWindow.welcomeOpen = !shellWindow.welcomeOpen;
                                 } else if (dockItem.modelData.id === "security") {
                                     shellWindow.securityOpen = !shellWindow.securityOpen;
+                                } else if (dockItem.modelData.id === "terminal") {
+                                    shellWindow.launchDesktop("org.kde.konsole.desktop");
+                                } else if (dockItem.modelData.id === "files") {
+                                    shellWindow.launchDesktop("org.kde.dolphin.desktop");
                                 } else if (dockItem.modelData.id === "theme") {
                                     AsirTheme.darkMode = !AsirTheme.darkMode;
                                 }
@@ -661,7 +672,7 @@ Window {
             anchors.topMargin: 10
             anchors.leftMargin: 14
             width: 440
-            height: 430
+            height: 500
             radius: 20
             strong: true
             backdropSource: wallpaper
@@ -709,6 +720,8 @@ Window {
 
                     Repeater {
                         model: [
+                            { id: "terminal", title: "Terminal",     sub: "Konsole",         glyph: "⌨" },
+                            { id: "files",    title: "Files",        sub: "Dolphin",         glyph: "▤" },
                             { id: "welcome",  title: "Asir Welcome", sub: "Getting Started", glyph: "✦" },
                             { id: "settings", title: "Settings",     sub: "Theme & Glass",   glyph: "⚙" },
                             { id: "security", title: "Security",     sub: "AppArmor & FW",   glyph: "🛡" },
@@ -760,7 +773,9 @@ Window {
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
-                                    if (modelData.id === "welcome") shellWindow.welcomeOpen = true;
+                                    if (modelData.id === "terminal") shellWindow.launchDesktop("org.kde.konsole.desktop");
+                                    else if (modelData.id === "files") shellWindow.launchDesktop("org.kde.dolphin.desktop");
+                                    else if (modelData.id === "welcome") shellWindow.welcomeOpen = true;
                                     else if (modelData.id === "settings") shellWindow.settingsOpen = true;
                                     else if (modelData.id === "security") shellWindow.securityOpen = true;
                                     else if (modelData.id === "theme") AsirTheme.darkMode = !AsirTheme.darkMode;
