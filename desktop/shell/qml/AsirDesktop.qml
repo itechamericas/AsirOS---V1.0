@@ -49,11 +49,12 @@ Window {
     property bool launcherOpen: false
     property bool controlOpen: false
     property bool calendarOpen: false
+    property bool notificationsOpen: false
     property bool terminalOpen: false
     property bool settingsOpen: false
     property string settingsPage: "appearance"
     property bool welcomeOpen: false
-    readonly property bool popupOpen: launcherOpen || controlOpen || calendarOpen
+    readonly property bool popupOpen: launcherOpen || controlOpen || calendarOpen || notificationsOpen
 
     readonly property int topBarHeight: 48      // reserved at the top (bar + margins)
     readonly property int dockReserve: 84       // reserved at the bottom (dock + margins)
@@ -61,21 +62,31 @@ Window {
     property date now: new Date()
     Timer {
         interval: 1000; running: true; repeat: true
-        onTriggered: shell.now = new Date()
+        onTriggered: {
+            shell.now = new Date();
+            AsirTheme.applyScheduledTheme(shell.now.getHours());
+        }
     }
 
     function closePopups() {
         launcherOpen = false;
         controlOpen = false;
         calendarOpen = false;
+        notificationsOpen = false;
     }
     function togglePopup(name) {
-        var open = { launcher: launcherOpen, control: controlOpen, calendar: calendarOpen }[name];
+        var open = {
+            launcher: launcherOpen,
+            control: controlOpen,
+            calendar: calendarOpen,
+            notifications: notificationsOpen
+        }[name];
         closePopups();
         if (!open) {
             if (name === "launcher") launcherOpen = true;
             else if (name === "control") controlOpen = true;
             else if (name === "calendar") calendarOpen = true;
+            else if (name === "notifications") notificationsOpen = true;
         }
     }
     // Starts an installed application through /usr/libexec/asiros-launch (asiros-launch: URLs).
@@ -98,25 +109,46 @@ Window {
         id: prefs
         category: "Appearance"
         property bool darkMode: true
+        property bool autoThemeSchedule: false
         property string accent: "sapphire"
         property bool blur: true
+        property bool reducedMotion: false
         property bool nightLight: false
         property bool showWidgets: true
         property bool welcomeShown: false
     }
+    function applyLowResourceDefaults() {
+        if (ubuntu.lowResource) {
+            AsirTheme.blurEnabled = false;
+            AsirTheme.reducedMotion = true;
+        }
+    }
     Component.onCompleted: {
         AsirTheme.darkMode = prefs.darkMode;
+        AsirTheme.autoThemeSchedule = prefs.autoThemeSchedule;
         AsirTheme.accentKey = prefs.accent;
         AsirTheme.blurEnabled = prefs.blur;
+        AsirTheme.reducedMotion = prefs.reducedMotion;
         AsirTheme.nightLight = prefs.nightLight;
+        AsirTheme.applyScheduledTheme(shell.now.getHours());
+        applyLowResourceDefaults();
         if (!prefs.welcomeShown)
             welcomeTimer.start();
     }
     Connections {
+        target: ubuntu
+        function onLowResourceChanged() { shell.applyLowResourceDefaults(); }
+    }
+    Connections {
         target: AsirTheme
         function onDarkModeChanged() { prefs.darkMode = AsirTheme.darkMode; }
+        function onAutoThemeScheduleChanged() {
+            prefs.autoThemeSchedule = AsirTheme.autoThemeSchedule;
+            AsirTheme.applyScheduledTheme(shell.now.getHours());
+        }
         function onAccentKeyChanged() { prefs.accent = AsirTheme.accentKey; }
         function onBlurEnabledChanged() { prefs.blur = AsirTheme.blurEnabled; }
+        function onReducedMotionChanged() { prefs.reducedMotion = AsirTheme.reducedMotion; }
         function onNightLightChanged() { prefs.nightLight = AsirTheme.nightLight; }
     }
     property alias showWidgets: prefs.showWidgets

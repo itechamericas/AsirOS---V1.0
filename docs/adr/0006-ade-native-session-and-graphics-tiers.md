@@ -63,7 +63,7 @@ The shell reads real system state through `/usr/libexec/asiros-system`, which us
 
 `asiros-session` evaluates `graphics-env` before it starts KWin and the shell. A failure in detection falls back to the defaults and never stops the session.
 
-The shell is not yet required to honour `lowResource`. The shell owner must gate blur (`AsirTheme.blurEnabled`) and motion on it. Until then, `software` sessions still run the same effects, only with the software scene graph.
+`AsirDesktop.qml` listens to `ubuntu.lowResource` and disables `AsirTheme.blurEnabled` and enables `AsirTheme.reducedMotion` automatically when running on the `software` or `minimal` tier.
 
 ### 5. Applications and packages
 

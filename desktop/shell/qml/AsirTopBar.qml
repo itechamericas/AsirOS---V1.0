@@ -132,6 +132,14 @@ Window {
 
             Item { Layout.fillWidth: true }
 
+            // Notifications: opens the notification center.
+            AsirBarButton {
+                active: bar.shell.notificationsOpen
+                onClicked: bar.shell.togglePopup("notifications")
+                tip: AsirTheme.doNotDisturb ? "Notifications (Do Not Disturb)" : "Notifications"
+                iconName: AsirTheme.doNotDisturb ? "notifications-disabled-symbolic" : "notifications-symbolic"
+            }
+
             // System status: opens the control center.
             AsirBarButton {
                 active: bar.shell.controlOpen

@@ -27,7 +27,8 @@ Window {
 
     readonly property Item current: shell.launcherOpen ? launcher
                                   : shell.controlOpen ? control
-                                  : shell.calendarOpen ? calendar : null
+                                  : shell.calendarOpen ? calendar
+                                  : shell.notificationsOpen ? notifications : null
 
     function updateBlur() {
         if (!current)
@@ -88,6 +89,16 @@ Window {
             anchors.horizontalCenter: parent.horizontalCenter
             y: host.shell.topBarHeight + 6
             onHeightChanged: host.updateBlur()
+        }
+
+        AsirNotifications {
+            id: notifications
+            visible: host.shell.notificationsOpen
+            anchors.right: parent.right
+            anchors.rightMargin: 8
+            y: host.shell.topBarHeight + 6
+            onHeightChanged: host.updateBlur()
+            onCloseRequested: host.shell.closePopups()
         }
     }
 }

@@ -112,6 +112,21 @@ class GraphicsWiringTests(unittest.TestCase):
         self.assertIn("readonly property string graphicsTier", text)
         self.assertIn("readonly property bool lowResource", text)
 
+    def test_desktop_shell_applies_low_resource_and_notifications(self) -> None:
+        desktop = (REPO_ROOT / "desktop/shell/qml/AsirDesktop.qml").read_text(encoding="utf-8")
+        self.assertIn("ubuntu.lowResource", desktop)
+        self.assertIn("AsirTheme.blurEnabled = false", desktop)
+        self.assertIn("AsirTheme.reducedMotion = true", desktop)
+        self.assertIn("AsirTheme.applyScheduledTheme(", desktop)
+        self.assertIn("notificationsOpen", desktop)
+
+        topbar = (REPO_ROOT / "desktop/shell/qml/AsirTopBar.qml").read_text(encoding="utf-8")
+        self.assertIn('togglePopup("notifications")', topbar)
+
+        popups = (REPO_ROOT / "desktop/shell/qml/AsirPopups.qml").read_text(encoding="utf-8")
+        self.assertIn("AsirNotifications", popups)
+        self.assertIn("shell.notificationsOpen", popups)
+
 
 if __name__ == "__main__":
     unittest.main()
