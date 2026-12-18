@@ -109,6 +109,37 @@ class DistributionScriptsAndDocsTests(unittest.TestCase):
         self.assertLess(install.index("\n    run_update\n"),
                         install.index('if [[ "${OS_ID}" == "asiros" ]]; then'))
 
+    def test_asiros_update_refreshes_every_non_live_ade_file(self) -> None:
+        """refresh-ade-files.sh (install.sh --update on AsirOS) must keep up with build-rootfs.sh."""
+        import re
+        rootfs = (REPO_ROOT / "scripts/build-rootfs.sh").read_text(encoding="utf-8")
+        section = rootfs[rootfs.index("# Phase 4 desktop profile: install ADE"):]
+        section = section[:section.index("\n# 7. ")]
+        refresh = (REPO_ROOT / "scripts/refresh-ade-files.sh").read_text(encoding="utf-8")
+        live_only = (
+            "49-asiros-live-packagekit.rules",   # live user may install apps without a password
+            "/etc/xdg/kscreenlockerrc",          # no screen lock for the live account
+            "/home/",                            # live account's shortcuts
+            "asiros-install.desktop",            # "Install AsirOS" launcher
+            "20-asiros-live-autologin.conf",     # live autologin
+            "/tmp/",                             # native build scratch directory
+        )
+        dests = set()
+        for line in section.splitlines():
+            if re.match(r"\s*(install -D|cp -a)", line) or line.strip().startswith('"${ROOTFS}'):
+                dests.update(re.findall(r'\$\{ROOTFS\}(/[^"\s]+)', line))
+        dests = {d for d in dests if not any(x in d for x in live_only)}
+        self.assertGreater(len(dests), 15)
+        for dest in sorted(dests):
+            self.assertTrue(dest.rstrip("/") in refresh, f"refresh-ade-files.sh does not refresh {dest}")
+        for x in live_only[:-1]:
+            self.assertNotIn(x, refresh.split("set -euo pipefail", 1)[1])
+        # The shell is compiled exactly as the image does and installed by the refresh script.
+        self.assertIn("-DCMAKE_INSTALL_PREFIX=/usr", rootfs)
+        install = (REPO_ROOT / "install.sh").read_text(encoding="utf-8")
+        self.assertIn("-DCMAKE_INSTALL_PREFIX=/usr", install)
+        self.assertIn("refresh-ade-files.sh", install)
+
     def test_shell_qml_cache_is_keyed_on_installed_qml(self) -> None:
         launcher = (REPO_ROOT / "desktop/session/asiros-shell").read_text(encoding="utf-8")
         self.assertIn("QML_DISK_CACHE_PATH", launcher)
