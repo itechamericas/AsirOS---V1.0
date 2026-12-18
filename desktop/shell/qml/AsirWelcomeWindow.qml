@@ -11,6 +11,10 @@ Window {
     required property var shell
 
     readonly property bool live: shell.ubuntu.isLive
+    // ADE also runs standalone on Debian/Ubuntu: name the host system, not always Ubuntu.
+    readonly property string osName: shell.sys.osName || ""
+    readonly property bool onAsirOS: osName.indexOf("AsirOS") === 0
+    readonly property string baseName: onAsirOS || osName === "" ? "Ubuntu" : osName.split(" ")[0]
     readonly property int fixedHeight: live ? 700 : 500
 
     transientParent: null
@@ -59,7 +63,9 @@ Window {
                 }
                 Text {
                     text: win.live ? "You are running AsirOS live. Try everything, then install it from the dock."
-                                   : "A secure, Wayland-native desktop on Ubuntu LTS. Here is how to get going."
+                                   : (win.onAsirOS || win.osName === ""
+                                      ? "A secure, Wayland-native desktop on Ubuntu LTS. Here is how to get going."
+                                      : "A Wayland-native desktop running on " + win.osName + ". Here is how to get going.")
                     font.family: AsirTheme.fontFamily
                     font.pixelSize: 14
                     color: AsirTheme.textSecondary
@@ -76,10 +82,11 @@ Window {
 
             Repeater {
                 model: [
-                    { icon: "plasmadiscover", title: "Get apps", text: "The App Store installs from the Ubuntu archive and Flatpak. Apps appear in the launcher as soon as they are installed.", action: "store" },
+                    { icon: "plasmadiscover", title: "Get apps", text: "The App Store installs from the " + win.baseName + " archive and Flatpak. Apps appear in the launcher as soon as they are installed.", action: "store" },
                     { icon: "preferences-desktop-theme-global", title: "Make it yours", text: "Light or dark style, accent color, frosted glass and night light.", action: "appearance" },
-                    { icon: "utilities-terminal", title: "Terminal", text: "Your real Ubuntu shell: apt, systemctl and everything you know.", action: "terminal" },
-                    { icon: "preferences-security", title: "Protected by default", text: "Firewall, AppArmor and a hardened kernel are on. Check them in Settings > Security.", action: "security" }
+                    { icon: "utilities-terminal", title: "Terminal", text: "Your real " + win.baseName + " shell: apt, systemctl and everything you know.", action: "terminal" },
+                    { icon: "preferences-security", title: win.onAsirOS ? "Protected by default" : "Security", text: win.onAsirOS ? "Firewall, AppArmor and a hardened kernel are on. Check them in Settings > Security."
+                                         : "Check the firewall and AppArmor status in Settings > Security.", action: "security" }
                 ]
                 delegate: Rectangle {
                     required property var modelData
