@@ -116,7 +116,7 @@ class LayerShellDesktopTests(unittest.TestCase):
         self.assertIn('"Nesar Asir"', card)
         self.assertIn('"n.asir@it-americas.com"', card)
         self.assertIn('"https://www.linkedin.com/in/nesar-asir-714b25183"', card)
-        self.assertIn('"https://github.com/nesar315?tab=overview&from=2026-11-01&to=2026-11-30"', card)
+        self.assertIn('"https://github.com/itechamericas"', card)
         self.assertIn('label: "LinkedIn"', card)
         self.assertIn('label: "GitHub"', card)
         self.assertIn("AsirDeveloperCard", read("desktop/shell/qml/AsirSettingsWindow.qml"))
