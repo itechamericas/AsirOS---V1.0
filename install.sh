@@ -38,6 +38,8 @@ APT_REPO_URI=""
 KEYRING_PATH=""
 OS_RELEASE_PATH="/etc/os-release"
 ARCH_OVERRIDE=""
+SOURCE_MODE="auto"        # auto | release | source
+SOURCE_REF="main"         # git branch or tag used by --from-source
 
 # --- Accessible / plain-text aware formatting --------------------------------
 if [[ -t 1 && -z "${NO_COLOR:-}" && "${TERM:-dumb}" != "dumb" ]]; then
@@ -85,7 +87,19 @@ Options:
   --local-debs <dir>        Install from a verified local .deb directory (with SHA256SUMS)
   --apt-repo <uri>          Configure a signed APT repository (https:// or file://)
   --keyring <file>          GPG keyring used to verify signatures / APT repository
+  --from-source             Build the ADE packages on this machine from the source code
+                            (default when no signed release is available)
+  --release-only            Only install a signed release; never build from source
+  --source-ref <ref>        Git branch or tag to build with --from-source (default: main)
   --yes, -y                 Non-interactive confirmation (for authorized automation/CI)
+
+Package source (when neither --local-debs nor --apt-repo is given):
+  1. A signed release from ${REPO_URL}/releases, when one is published and
+     its signing keyring is available.
+  2. Otherwise the packages are built locally from the source code: the
+     installer adds the Debian packaging tools (marked auto-installed, so
+     'apt autoremove' can drop them later), builds the .deb files, checks them
+     and installs them with APT.
 
 Examples:
   bash install.sh --check
@@ -153,6 +167,19 @@ while [[ $# -gt 0 ]]; do
             ARCH_OVERRIDE="$2"
             shift 2
             ;;
+        --from-source)
+            SOURCE_MODE="source"
+            shift
+            ;;
+        --release-only)
+            SOURCE_MODE="release"
+            shift
+            ;;
+        --source-ref)
+            [[ $# -ge 2 ]] || die "--source-ref requires a branch or tag name."
+            SOURCE_REF="$2"
+            shift 2
+            ;;
         --yes|-y)
             ASSUME_YES="true"
             shift
@@ -175,6 +202,9 @@ case "${CHANNEL}" in
     stable|beta) ;;
     *) die "Invalid --channel '${CHANNEL}'. Supported channels: stable, beta." ;;
 esac
+
+[[ "${SOURCE_REF}" =~ ^[A-Za-z0-9._/-]+$ && "${SOURCE_REF}" != *..* ]] \
+    || die "Invalid --source-ref '${SOURCE_REF}'."
 
 # Restrict test-only overrides strictly to non-mutating modes.
 if [[ "${MODE}" == "install" ]]; then
@@ -485,32 +515,148 @@ EOF
     ok "Configured signed APT repository (${APT_SOURCE_DEST}) with dedicated keyring (${KEYRING_DEST})."
 }
 
+release_bundle_name() {
+    printf 'asiros-ade-%s-%s-amd64.tar.gz\n' "${CHANNEL}" "${TARGET_SUITE}"
+}
+
+release_bundle_url() {
+    local bundle_name
+    bundle_name="$(release_bundle_name)"
+    if [[ "${CHANNEL}" == "stable" ]]; then
+        printf '%s/releases/latest/download/%s\n' "${REPO_URL}" "${bundle_name}"
+    else
+        printf '%s/releases/download/v%s-beta/%s\n' "${REPO_URL}" "${ADE_VERSION}" "${bundle_name}"
+    fi
+}
+
+# Prints the final HTTP status of a HEAD request (redirects followed), or 000 when
+# the server cannot be reached. -f is deliberately not used: with -f curl exits
+# non-zero on 404 after already printing the code, which produced "404000".
+probe_url() {
+    local code
+    code="$(curl --proto '=https' --tlsv1.2 -sSL -o /dev/null -w '%{http_code}' -I "$1" 2>/dev/null)" || true
+    [[ "${code}" =~ ^[0-9]{3}$ ]] || code="000"
+    printf '%s\n' "${code}"
+}
+
+# Decide where the packages come from before anything is confirmed or changed:
+#   local   --local-debs directory
+#   apt     --apt-repo signed repository
+#   release signed GitHub release bundle (published and keyring available)
+#   source  build the .debs on this machine from the source code
+PKG_SOURCE=""
+PKG_SOURCE_DESC=""
+RELEASE_UNAVAILABLE_REASON=""
+resolve_package_source() {
+    if [[ -n "${LOCAL_DEBS_DIR}" ]]; then
+        PKG_SOURCE="local"; PKG_SOURCE_DESC="Local packages in ${LOCAL_DEBS_DIR}"; return
+    fi
+    if [[ -n "${APT_REPO_URI}" ]]; then
+        PKG_SOURCE="apt"; PKG_SOURCE_DESC="Signed APT repository ${APT_REPO_URI}"; return
+    fi
+
+    if [[ "${SOURCE_MODE}" != "source" ]]; then
+        local keyring="${KEYRING_PATH:-${KEYRING_DEST}}"
+        if ! command -v curl >/dev/null 2>&1; then
+            RELEASE_UNAVAILABLE_REASON="curl is not installed"
+        else
+            local url code
+            url="$(release_bundle_url)"
+            info "Checking ${REPO_URL}/releases for $(release_bundle_name)..."
+            code="$(probe_url "${url}")"
+            if [[ "${code}" == "000" ]]; then
+                RELEASE_UNAVAILABLE_REASON="github.com could not be reached"
+            elif [[ "${code}" != "200" ]]; then
+                RELEASE_UNAVAILABLE_REASON="no signed release has been published yet (HTTP ${code})"
+            elif [[ ! -f "${keyring}" ]]; then
+                RELEASE_UNAVAILABLE_REASON="the release signing keyring is not installed (${keyring}); pass --keyring"
+            fi
+        fi
+        if [[ -z "${RELEASE_UNAVAILABLE_REASON}" ]]; then
+            PKG_SOURCE="release"; PKG_SOURCE_DESC="Signed GitHub release ($(release_bundle_name))"; return
+        fi
+        if [[ "${SOURCE_MODE}" == "release" ]]; then
+            err "Cannot install from a release: ${RELEASE_UNAVAILABLE_REASON}."
+            err "Drop --release-only to build the packages from source instead. No changes were made."
+            exit 2
+        fi
+        info "Release not used: ${RELEASE_UNAVAILABLE_REASON}. The packages will be built from source."
+    fi
+    PKG_SOURCE="source"
+    if [[ -n "$(local_source_tree)" ]]; then
+        PKG_SOURCE_DESC="Build from source in $(local_source_tree)"
+    else
+        PKG_SOURCE_DESC="Build from source (${REPO_URL}, ref '${SOURCE_REF}')"
+    fi
+}
+
+# When install.sh runs from a checkout of the repository, build that tree.
+local_source_tree() {
+    local here
+    here="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)" || return 0
+    if [[ -x "${here}/scripts/build-packages.sh" && -d "${here}/packages/asiros-ade" ]]; then
+        printf '%s\n' "${here}"
+    fi
+}
+
+# Build tools needed by scripts/build-packages.sh (dpkg-checkbuilddeps wants build-essential).
+BUILD_TOOLS=(build-essential debhelper dpkg-dev fakeroot python3 ca-certificates curl)
+# The compiled shell (asiros-shell-native) needs Qt >= 6.8 and KF6 headers.
+NATIVE_BUILD_TOOLS=(cmake qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools libkf6windowsystem-dev)
+build_from_source() {
+    local work_dir="$1"
+    local src
+    src="$(local_source_tree)"
+
+    local tools=("${BUILD_TOOLS[@]}")
+    local qt_candidate
+    qt_candidate="$(apt-cache policy qt6-base-dev 2>/dev/null | awk '/Candidate:/ {print $2; exit}')"
+    if [[ -n "${qt_candidate}" && "${qt_candidate}" != "(none)" ]] && dpkg --compare-versions "${qt_candidate}" ge 6.8; then
+        tools+=("${NATIVE_BUILD_TOOLS[@]}")
+    else
+        warn "Qt 6.8 is not available here; the compiled ADE shell is skipped and ADE uses its single-window shell."
+    fi
+
+    local missing=() pkg
+    for pkg in "${tools[@]}"; do
+        dpkg-query -W -f='${Status}' "${pkg}" 2>/dev/null | grep -q "install ok installed" || missing+=("${pkg}")
+    done
+    if (( ${#missing[@]} > 0 )); then
+        info "Installing build tools: ${missing[*]}"
+        ${SUDO} apt-get update
+        ${SUDO} env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "${missing[@]}"
+        # Mark them automatic so 'apt autoremove' can remove them later; nothing is removed now.
+        ${SUDO} apt-mark auto "${missing[@]}" >/dev/null
+    fi
+
+    if [[ -z "${src}" ]]; then
+        local tarball_url="${REPO_URL}/archive/${SOURCE_REF}.tar.gz"
+        info "Downloading source code (${SOURCE_REF}) from ${REPO_URL}..."
+        curl --proto '=https' --tlsv1.2 -fsSL "${tarball_url}" -o "${work_dir}/source.tar.gz" \
+            || die "Could not download ${tarball_url}. No ADE packages were installed."
+        mkdir -p "${work_dir}/source"
+        tar -xzf "${work_dir}/source.tar.gz" -C "${work_dir}/source" --strip-components=1 \
+            || die "The downloaded source archive is damaged. No ADE packages were installed."
+        src="${work_dir}/source"
+    fi
+    [[ -x "${src}/scripts/build-packages.sh" ]] || die "scripts/build-packages.sh not found in ${src}."
+
+    info "Building ADE packages for ${TARGET_SUITE} (this takes a minute)..."
+    local build_root="${work_dir}/build"
+    if ! ASIROS_BUILD_ROOT="${build_root}" ASIROS_UBUNTU_SUITE="${TARGET_SUITE}" \
+            bash "${src}/scripts/build-packages.sh" --ade-only > "${work_dir}/build.log" 2>&1; then
+        tail -n 25 "${work_dir}/build.log" >&2
+        die "Building the ADE packages failed (full log above). No ADE packages were installed."
+    fi
+    ok "Built ADE packages from source."
+    LOCAL_DEBS_DIR="${build_root}/debs"
+}
+
 download_github_release_bundle() {
     local work_dir="$1"
-    command -v curl >/dev/null 2>&1 || die "curl is required to download release packages over HTTPS."
-    local bundle_name="asiros-ade-${CHANNEL}-${TARGET_SUITE}-amd64.tar.gz"
-    local rel_url
-    if [[ "${CHANNEL}" == "stable" ]]; then
-        rel_url="${REPO_URL}/releases/latest/download/${bundle_name}"
-    else
-        rel_url="${REPO_URL}/releases/download/v${ADE_VERSION}-beta/${bundle_name}"
-    fi
-
-    info "Checking official GitHub Releases for ${bundle_name} (channel=${CHANNEL}, suite=${TARGET_SUITE})..."
-    local http_code
-    http_code="$(curl --proto '=https' --tlsv1.2 -fsSL -o /dev/null -w '%{http_code}' -I "${rel_url}" 2>/dev/null || printf '000')"
-    if [[ "${http_code}" != "200" && "${http_code}" != "302" ]]; then
-        err "Official prebuilt release bundle '${bundle_name}' is not yet published at ${rel_url} (HTTP ${http_code})."
-        cat >&2 <<EOF
-
-Recovery & Local Build Options:
-  1. Check published releases at: ${REPO_URL}/releases
-  2. Or build & verify native ADE packages locally on a supported Linux host:
-       ./scripts/build-packages.sh --ade-only
-       bash install.sh --local-debs /var/lib/asiros-build/debs --profile ${PROFILE}
-EOF
-        exit 2
-    fi
+    local bundle_name rel_url
+    bundle_name="$(release_bundle_name)"
+    rel_url="$(release_bundle_url)"
 
     local sums_url="${rel_url%/*}/SHA256SUMS"
     local sig_url="${rel_url%/*}/SHA256SUMS.asc"
@@ -606,7 +752,7 @@ ${C_BOLD}System Detection Summary${C_RESET}
   OS ID / Suite    : ${OS_ID:-unknown} / ${OS_CODENAME:-unknown} (mapped: ${TARGET_FAMILY:-none}/${TARGET_SUITE:-none})
   Architecture     : ${HOST_ARCH}
   Profile / Channel: ${PROFILE} (${META_PACKAGE}) / ${CHANNEL}
-  Memory / Free /  : ${RAM_MIB} MiB RAM / ${DISK_MIB} MiB free on /
+  Memory / Disk    : ${RAM_MIB} MiB RAM / ${DISK_MIB} MiB free on /
   Graphics Path    : ${GFX_MODE}
   Display Manager  : ${EXISTING_DM}
   Existing Sessions: ${EXISTING_SESSIONS}
@@ -642,6 +788,16 @@ if [[ "${MODE}" == "check" ]]; then
     exit 0
 fi
 
+# AsirOS ships ADE as its own desktop: there is nothing to install on it.
+if [[ "${OS_ID}" == "asiros" ]]; then
+    ok "ADE is already part of ${OS_PRETTY_NAME:-AsirOS}; this installer is for other Debian and Ubuntu systems."
+    info "Keep ADE up to date with: sudo apt update && sudo apt upgrade"
+    info "No changes were made."
+    exit 0
+fi
+
+resolve_package_source
+
 # --- Installation Plan --------------------------------------------------------
 DM_PLAN="Preserve existing display manager (${EXISTING_DM})"
 if [[ "${EXISTING_DM}" == "none" ]]; then
@@ -655,7 +811,7 @@ fi
 cat <<EOF
 ${C_BOLD}Installation Plan${C_RESET}
   1. Target metapackage : ${META_PACKAGE} (profile=${PROFILE}, channel=${CHANNEL})
-  2. Package source     : ${LOCAL_DEBS_DIR:-${APT_REPO_URI:-Official GitHub Releases (${REPO_URL}/releases)}}
+  2. Package source     : ${PKG_SOURCE_DESC}
   3. Session entry      : /usr/share/wayland-sessions/asiros-ade.desktop
   4. Display manager    : ${DM_PLAN}
   5. User preservation  : Existing users, passwords, UIDs/GIDs, /home/*, SSH, network,
@@ -702,8 +858,10 @@ if [[ -n "${APT_REPO_URI}" ]]; then
     info "Installing ${META_PACKAGE} via native APT..."
     ${SUDO} env DEBIAN_FRONTEND=noninteractive apt-get install -y "${META_PACKAGE}"
 else
-    if [[ -z "${LOCAL_DEBS_DIR}" ]]; then
+    if [[ "${PKG_SOURCE}" == "release" ]]; then
         download_github_release_bundle "${WORK_DIR}"
+    elif [[ "${PKG_SOURCE}" == "source" ]]; then
+        build_from_source "${WORK_DIR}"
     fi
     verify_local_debs_dir "${LOCAL_DEBS_DIR}"
     info "Installing verified ADE packages from ${LOCAL_DEBS_DIR}..."
@@ -741,7 +899,11 @@ TARGET_CHANGED="false"
 
 if [[ "${EXISTING_DM}" == "none" && "${KEEP_DM}" == "false" ]]; then
     if confirm_action "No graphical login manager was detected. Install SDDM for graphical login?"; then
-        ${SUDO} env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends sddm
+        # Without a theme SDDM shows its bare fallback login screen.
+        # On Debian the theme's background comes from desktop-base.
+        sddm_theme=(sddm-theme-breeze)
+        [[ "${TARGET_FAMILY}" == "debian" ]] && sddm_theme=(sddm-theme-debian-breeze desktop-base)
+        ${SUDO} env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends sddm "${sddm_theme[@]}"
         DM_INSTALLED_BY_ADE="true"
         DM_NAME="sddm"
         ok "Installed SDDM graphical login manager (autologin is NOT enabled)."

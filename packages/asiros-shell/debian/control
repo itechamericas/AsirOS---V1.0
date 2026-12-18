@@ -14,7 +14,14 @@ Depends: ${misc:Depends},
          qml6-module-qtquick,
          qml6-module-qtquick-controls,
          qml6-module-qtquick-layouts,
-         qml6-module-qtquick-window
+         qml6-module-qtquick-window,
+         qml6-module-qtquick-effects,
+         qml6-module-qtcore,
+         qml6-module-qt-labs-folderlistmodel,
+         qml-qt6,
+         qt6-wayland,
+         qt6-svg-plugins
+Recommends: asiros-shell-native
 Description: AsirOS 1.0 ADE Dawn Desktop Shell (Qt 6 / QML)
  Layer-shell desktop surfaces (background, top bar, dock, launcher, control
  center, notifications, calendar, and settings) for Asir Desktop Environment.

@@ -53,6 +53,9 @@ class DistributionScriptsAndDocsTests(unittest.TestCase):
             "--local-debs",
             "--apt-repo",
             "--keyring",
+            "--from-source",
+            "--release-only",
+            "--source-ref",
         ):
             self.assertIn(flag, install, f"install.sh missing required flag: {flag}")
         for required_token in (
@@ -73,6 +76,25 @@ class DistributionScriptsAndDocsTests(unittest.TestCase):
         code = "\n".join(ln for ln in install.splitlines() if not ln.lstrip().startswith("#"))
         for forbidden in ("[" + "trusted=yes]", "--allow-unauthenticated", "dist-upgrade", "useradd"):
             self.assertNotIn(forbidden, code, f"Forbidden pattern in install.sh: {forbidden}")
+
+    def test_installer_falls_back_to_source_and_reports_http_status(self) -> None:
+        install = (REPO_ROOT / "install.sh").read_text(encoding="utf-8")
+        probe = install.split("probe_url() {", 1)[1].split("\n}\n", 1)[0]
+        # curl -f with "|| printf 000" printed "404000"; the probe must not use -f.
+        self.assertNotIn("-fsSL", probe)
+        self.assertIn('code="000"', probe)
+        # The package source is resolved before the confirmation prompt.
+        self.assertLess(install.index("\nresolve_package_source\n"), install.index('confirm_action "Proceed with installing'))
+        self.assertIn('build_from_source "${WORK_DIR}"', install)
+        self.assertIn("build-essential", install)
+        self.assertIn('apt-mark auto "${missing[@]}"', install)
+        self.assertIn('/archive/${SOURCE_REF}.tar.gz', install)
+
+    def test_installer_makes_no_changes_on_asiros(self) -> None:
+        install = (REPO_ROOT / "install.sh").read_text(encoding="utf-8")
+        guard = install.index('if [[ "${OS_ID}" == "asiros" ]]; then')
+        self.assertLess(guard, install.index("\nresolve_package_source\n"))
+        self.assertIn("ADE is already part of", install)
 
     def test_uninstaller_preserves_users_and_avoids_autoremove(self) -> None:
         uninstall = (REPO_ROOT / "uninstall.sh").read_text(encoding="utf-8")
@@ -116,6 +138,7 @@ class StandaloneAdePackagesTests(unittest.TestCase):
         "asiros-design-system",
         "asiros-session",
         "asiros-shell",
+        "asiros-shell-native",
         "asiros-themes",
         "asiros-icons",
         "asiros-wallpapers",
@@ -134,6 +157,26 @@ class StandaloneAdePackagesTests(unittest.TestCase):
                 inst = inst_file.read_text(encoding="utf-8")
                 self.assertNotIn("etc/os-release", inst)
                 self.assertNotIn("etc/xdg/kwin", inst)
+
+    def test_standalone_shell_has_its_runtime_and_compiled_shell(self) -> None:
+        # On Debian 13 the session stopped at "Qt 6 QML runtime (qml) not found" and
+        # asiros-shell-bin was never packaged; the session ended in a black screen.
+        shell = (REPO_ROOT / "packages/asiros-shell/debian/control").read_text(encoding="utf-8")
+        for dep in ("qml-qt6", "qt6-wayland", "qml6-module-qtquick-effects", "qml6-module-qtcore",
+                    "qml6-module-qt-labs-folderlistmodel", "qt6-svg-plugins"):
+            self.assertIn(dep, shell)
+        self.assertIn("Recommends: asiros-shell-native", shell)
+        native = (REPO_ROOT / "packages/asiros-shell-native/debian/control").read_text(encoding="utf-8")
+        for dep in ("qt6-base-dev (>= 6.8)", "libkf6windowsystem-dev", "qml6-module-org-kde-layershell",
+                    "layer-shell-qt", "plasma-workspace", "${shlibs:Depends}"):
+            self.assertIn(dep, native)
+        self.assertIn("-DCMAKE_INSTALL_LIBEXECDIR=libexec",
+                      (REPO_ROOT / "packages/asiros-shell-native/debian/rules").read_text(encoding="utf-8"))
+        session = (REPO_ROOT / "packages/asiros-session/debian/control").read_text(encoding="utf-8")
+        for dep in ("libkscreen-bin", "kwin-style-breeze | breeze", "breeze-cursor-theme"):
+            self.assertIn(dep, session)
+        build = (REPO_ROOT / "scripts/build-packages.sh").read_text(encoding="utf-8")
+        self.assertIn('BUILT_PATTERNS+=("asiros-shell-native")', build)
 
     def test_build_repo_publishes_both_asir_and_asiros_packages(self) -> None:
         repo_script = (REPO_ROOT / "scripts/build-repo.sh").read_text(encoding="utf-8")

@@ -34,4 +34,18 @@ set -a
 eval "$(/usr/libexec/asiros-system graphics-env 2>/dev/null || true)"
 set +a
 
+# Cursor theme. KWin otherwise asks for a theme called "default", which Debian does not ship,
+# and falls back to a bare cursor. KWin uses XCURSOR_THEME only together with XCURSOR_SIZE.
+# A theme the user picked (kcminputrc cursorTheme=) is left alone.
+if [[ -z "${XCURSOR_THEME:-}" ]] \
+    && ! grep -qs '^cursorTheme=' "${XDG_CONFIG_HOME:-$HOME/.config}/kcminputrc"; then
+    for cursor_theme in breeze_cursors Adwaita; do
+        if [[ -d "/usr/share/icons/${cursor_theme}/cursors" ]]; then
+            export XCURSOR_THEME="${cursor_theme}"
+            export XCURSOR_SIZE="${XCURSOR_SIZE:-24}"
+            break
+        fi
+    done
+fi
+
 exec /usr/bin/kwin_wayland --xwayland --exit-with-session="/usr/libexec/asiros-shell"
