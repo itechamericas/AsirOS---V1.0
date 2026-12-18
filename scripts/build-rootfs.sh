@@ -394,6 +394,9 @@ if [[ "${ASIROS_PROFILE}" == "desktop" ]]; then
     fi
     install -Dm0644 "${REPO_ROOT}/desktop/compositor/kwinrc.asiros" "${ROOTFS}/etc/xdg/kwinrc"
     install -Dm0644 "${REPO_ROOT}/desktop/compositor/kwinrulesrc.asiros" "${ROOTFS}/etc/xdg/kwinrulesrc"
+    mkdir -p "${ROOTFS}/usr/share/kwin-wayland/effects"
+    rm -rf "${ROOTFS}/usr/share/kwin-wayland/effects/asiros-overview"
+    cp -a "${REPO_ROOT}/desktop/compositor/effects/asiros-overview" "${ROOTFS}/usr/share/kwin-wayland/effects/"
     mkdir -p "${ROOTFS}/usr/share/asiros/qml/AsirDesign"
     cp -a "${REPO_ROOT}/desktop/design-system/qml/AsirDesign/." "${ROOTFS}/usr/share/asiros/qml/AsirDesign/"
     install -Dm0644 "${REPO_ROOT}/desktop/sddm/10-asiros.conf" "${ROOTFS}/etc/sddm.conf.d/10-asiros.conf"

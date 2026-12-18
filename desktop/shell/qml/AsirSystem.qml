@@ -80,7 +80,7 @@ Item {
     function power(what) { run("power/" + what); }   // lock | suspend | reboot | poweroff | logout
     function setPowerProfile(mode) { run("profile/" + mode); }   // power-saver | balanced | performance
     function setDesktop(n) { pendingDesktop = n; run("desktop/" + n); }
-    function toggleOverview() { run("overview/toggle"); }        // KWin Overview (Meta+W)
+    function toggleOverview() { run("overview/toggle"); }        // AsirOS Overview effect (Meta+W)
     function tileWindow(side) { run("tile/" + side); }           // left | right | maximize
 
     Timer {

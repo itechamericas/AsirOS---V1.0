@@ -9,7 +9,10 @@ WindowsBlockCompositing=false
 blurEnabled=true
 contrastEnabled=true
 slideEnabled=true
-overviewEnabled=true
+# The AsirOS Overview (desktop/compositor/effects/asiros-overview) replaces KWin's own:
+# frosted glass over the live wallpaper, window search, workspaces. Meta+W or the top-left corner.
+overviewEnabled=false
+asiros-overviewEnabled=true
 # Window animations, macOS-like but light: minimize into the dock with the Magic Lamp (genie)
 # effect, a smooth morph on maximize, and a short scale on open/close.
 magiclampEnabled=true

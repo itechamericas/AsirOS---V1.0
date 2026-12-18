@@ -57,5 +57,38 @@ class AnimationTests(unittest.TestCase):
         self.assertIn("export KWIN_EFFECTS_FORCE_ANIMATIONS=1", session)
 
 
+class OverviewTests(unittest.TestCase):
+    EFFECT = "desktop/compositor/effects/asiros-overview"
+
+    def test_effect_package_metadata(self) -> None:
+        meta = json.loads(read(f"{self.EFFECT}/metadata.json"))
+        self.assertEqual(meta["KPlugin"]["Id"], "asiros-overview")
+        self.assertEqual(meta["KPackageStructure"], "KWin/Effect")
+        self.assertEqual(meta["X-Plasma-API"], "declarativescript")
+
+    def test_replaces_stock_overview(self) -> None:
+        kwinrc = read("desktop/compositor/kwinrc.asiros")
+        self.assertIn("overviewEnabled=false", kwinrc)
+        self.assertIn("asiros-overviewEnabled=true", kwinrc)
+        qml = read(f"{self.EFFECT}/contents/ui/main.qml")
+        self.assertIn('name: "AsirOS Overview"', qml)
+        self.assertIn('sequence: "Meta+W"', qml)
+        self.assertIn("ScreenEdgeHandler.TopLeftEdge", qml)
+        # The top bar's Spaces button opens it through asiros-system.
+        self.assertIn('"invokeShortcut", "s", "AsirOS Overview"', read("desktop/session/asiros-system"))
+
+    def test_shell_surfaces_hidden_and_blur_skipped_in_software(self) -> None:
+        qml = read(f"{self.EFFECT}/contents/ui/main.qml")
+        self.assertIn("!entry.model.window.skipSwitcher", qml)
+        self.assertIn("GraphicsInfo.Software", qml)
+        self.assertIn("filter: search.text", qml)
+
+    def test_installed_by_every_path(self) -> None:
+        self.assertIn("effects/asiros-overview", read("scripts/build-rootfs.sh"))
+        self.assertIn("effects/asiros-overview", read("scripts/refresh-ade-files.sh"))
+        self.assertIn("effects/asiros-overview", read("scripts/build-packages.sh"))
+        self.assertIn("usr/share/kwin-wayland/effects/", read("packages/asiros-compositor/debian/install"))
+
+
 if __name__ == "__main__":
     unittest.main()
