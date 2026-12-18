@@ -1,5 +1,6 @@
-// AsirOS 1.0 — ADE control center: quick toggles, volume, network, power mode, security, session.
-// Every value comes from the running system through the asiros-system bridge (AsirSystem.qml).
+// AsirOS 1.0 — Fusion Quick Settings & Command Center:
+// Real Linux controls for Wi-Fi, Bluetooth, Fusion Theme, Easy Mode, Night Light,
+// Power Mode, Asir Snap tiling layouts, Volume, Brightness, Asir Protect status, and Session.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -24,8 +25,8 @@ AsirGlass {
         property bool on: false
         signal toggled()
         Layout.fillWidth: true
-        Layout.preferredHeight: 60
-        radius: 16
+        Layout.preferredHeight: AsirTheme.easyMode ? 64 : 58
+        radius: 14
         color: on ? AsirTheme.accent : tileArea.containsMouse ? AsirTheme.surfaceHover : AsirTheme.glassFillSubtle
         border.width: on ? 0 : 1
         border.color: AsirTheme.glassBorderSubtle
@@ -45,8 +46,8 @@ AsirGlass {
                     width: 16; height: 16
                     isMask: true
                     Kirigami.Theme.inherit: false
-                    Kirigami.Theme.textColor: tile.on ? "#FFFFFF" : AsirTheme.textPrimary
-                    color: tile.on ? "#FFFFFF" : AsirTheme.textPrimary
+                    Kirigami.Theme.textColor: tile.on ? AsirTheme.textOnAccent : AsirTheme.textPrimary
+                    color: tile.on ? AsirTheme.textOnAccent : AsirTheme.textPrimary
                     source: tile.icon
                 }
             }
@@ -60,7 +61,7 @@ AsirGlass {
                     font.family: AsirTheme.fontFamily
                     font.pixelSize: 13
                     font.weight: Font.DemiBold
-                    color: tile.on ? "#FFFFFF" : AsirTheme.textPrimary
+                    color: tile.on ? AsirTheme.textOnAccent : AsirTheme.textPrimary
                 }
                 Text {
                     Layout.fillWidth: true
@@ -88,7 +89,7 @@ AsirGlass {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: 18
-        spacing: 14
+        spacing: 12
 
         // Header
         RowLayout {
@@ -130,7 +131,7 @@ AsirGlass {
             }
             AsirBarButton {
                 iconName: "configure-symbolic"
-                tip: "Settings"
+                tip: "Asir Settings"
                 onClicked: cc.shell.openSettings("appearance")
             }
         }
@@ -139,8 +140,8 @@ AsirGlass {
         GridLayout {
             Layout.fillWidth: true
             columns: 2
-            columnSpacing: 10
-            rowSpacing: 10
+            columnSpacing: 8
+            rowSpacing: 8
 
             Tile {
                 icon: cc.ubuntu.net.wifi ? "network-wireless-symbolic" : "network-wireless-disconnected-symbolic"
@@ -152,7 +153,7 @@ AsirGlass {
             }
             Tile {
                 icon: "preferences-desktop-theme-global"
-                title: "Theme"
+                title: "Atmosphere"
                 subtitle: AsirTheme.themeName
                 on: true
                 onToggled: AsirTheme.cycleTheme()
@@ -167,15 +168,11 @@ AsirGlass {
                 onToggled: cc.ubuntu.run(btInfo.powered ? "bt/power/off" : "bt/power/on")
             }
             Tile {
-                property bool airplaneOn: false
-                icon: "airplane-mode-symbolic"
-                title: "Airplane"
-                subtitle: airplaneOn ? "Radios off" : "Off"
-                on: airplaneOn
-                onToggled: {
-                    airplaneOn = !airplaneOn;
-                    cc.ubuntu.run(airplaneOn ? "airplane/on" : "airplane/off");
-                }
+                icon: "preferences-desktop-accessibility"
+                title: "Easy Mode"
+                subtitle: AsirTheme.easyMode ? "Large labels on" : "Standard UI"
+                on: AsirTheme.easyMode
+                onToggled: AsirTheme.easyMode = !AsirTheme.easyMode
             }
             Tile {
                 icon: "redshift-status-on"
@@ -198,13 +195,6 @@ AsirGlass {
                     cc.ubuntu.setPowerProfile(modes[(i + 1) % modes.length]);
                 }
             }
-        }
-
-        GridLayout {
-            Layout.fillWidth: true
-            columns: 2
-            columnSpacing: 10
-            rowSpacing: 10
             Tile {
                 icon: "notifications-disabled-symbolic"
                 title: "Focus"
@@ -213,49 +203,61 @@ AsirGlass {
                 onToggled: AsirTheme.focusMode = !AsirTheme.focusMode
             }
             Tile {
-                icon: "sidebar-collapse-symbolic"
-                title: "Edge"
-                subtitle: AsirTheme.edgeDock ? "Dock tucks away" : "Dock stays"
-                on: AsirTheme.edgeDock
-                onToggled: AsirTheme.edgeDock = !AsirTheme.edgeDock
-            }
-            Tile {
-                icon: "lighttable"
-                title: "Adaptive"
-                subtitle: AsirTheme.autoThemeSchedule ? "Follows the clock" : "Manual theme"
-                on: AsirTheme.autoThemeSchedule
-                onToggled: {
-                    AsirTheme.autoThemeSchedule = !AsirTheme.autoThemeSchedule;
-                    AsirTheme.applyScheduledTheme(new Date().getHours());
-                }
-            }
-            Tile {
-                icon: "view-grid-symbolic"
-                title: "Flow"
-                subtitle: "All windows and desktops"
-                on: false
-                onToggled: { cc.shell.closePopups(); cc.ubuntu.toggleOverview(); }
-            }
-            Tile {
                 icon: "camera-photo-symbolic"
                 title: "Screenshot"
-                subtitle: "Save the screen"
+                subtitle: "Capture screen"
                 on: false
                 onToggled: cc.ubuntu.run("shot/full")
             }
-            Tile {
-                icon: "window-duplicate-symbolic"
-                title: "Snap Left"
-                subtitle: "Tile active window"
-                on: false
-                onToggled: { cc.shell.closePopups(); cc.ubuntu.tileWindow("left"); }
-            }
-            Tile {
-                icon: "window-duplicate-symbolic"
-                title: "Snap Right"
-                subtitle: "Tile active window"
-                on: false
-                onToggled: { cc.shell.closePopups(); cc.ubuntu.tileWindow("right"); }
+        }
+
+        // Asir Snap — intelligent tiling strip
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: snapCol.implicitHeight + 16
+            radius: 14
+            color: AsirTheme.glassFillSubtle
+            border.width: 1
+            border.color: AsirTheme.glassBorderSubtle
+
+            ColumnLayout {
+                id: snapCol
+                anchors.fill: parent
+                anchors.margins: 8
+                spacing: 6
+
+                Text {
+                    text: "Asir Snap — Window Layouts"
+                    font.family: AsirTheme.fontFamily
+                    font.pixelSize: 11
+                    font.weight: Font.DemiBold
+                    color: AsirTheme.textMuted
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 4
+                    Repeater {
+                        model: [
+                            { key: "left", label: "Left" },
+                            { key: "right", label: "Right" },
+                            { key: "top-left", label: "TL" },
+                            { key: "top-right", label: "TR" },
+                            { key: "maximize", label: "Max" }
+                        ]
+                        delegate: AsirButton {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            implicitWidth: 44
+                            implicitHeight: 30
+                            leftPadding: 4; rightPadding: 4
+                            text: modelData.label
+                            onClicked: {
+                                cc.shell.closePopups();
+                                cc.ubuntu.tileWindow(modelData.key);
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -269,7 +271,7 @@ AsirGlass {
                 enabled: cc.ubuntu.audio.ok === true
                 onClicked: cc.ubuntu.toggleMute()
             }
-            Slider {
+            AsirSlider {
                 id: volume
                 Layout.fillWidth: true
                 enabled: cc.ubuntu.audio.ok === true
@@ -296,7 +298,7 @@ AsirGlass {
             Layout.fillWidth: true
             spacing: 10
             AsirBarButton { iconName: "brightness-high-symbolic"; tip: "Display Brightness"; enabled: false }
-            Slider {
+            AsirSlider {
                 id: brightnessSlider
                 Layout.fillWidth: true
                 from: 5
@@ -316,10 +318,10 @@ AsirGlass {
             }
         }
 
-        // Status rows
+        // Live Linux System & Asir Protect Status
         Rectangle {
             Layout.fillWidth: true
-            Layout.preferredHeight: statusCol.implicitHeight + 20
+            Layout.preferredHeight: statusCol.implicitHeight + 18
             radius: 14
             color: AsirTheme.glassFillSubtle
             border.width: 1
@@ -328,8 +330,8 @@ AsirGlass {
             ColumnLayout {
                 id: statusCol
                 anchors.fill: parent
-                anchors.margins: 10
-                spacing: 8
+                anchors.margins: 9
+                spacing: 7
 
                 component StatusRow: RowLayout {
                     property string icon: ""
@@ -373,7 +375,7 @@ AsirGlass {
                     readonly property bool ok: cc.ubuntu.security.firewall === true && cc.ubuntu.security.apparmor === true
                     icon: ok ? "security-high-symbolic" : "security-low-symbolic"
                     tint: ok ? AsirTheme.success : AsirTheme.warning
-                    label: "Security"
+                    label: "Asir Protect"
                     value: (cc.ubuntu.security.firewall ? "Firewall on" : "Firewall off") + "  ·  "
                            + (cc.ubuntu.security.apparmor ? "AppArmor on" : "AppArmor off")
                 }

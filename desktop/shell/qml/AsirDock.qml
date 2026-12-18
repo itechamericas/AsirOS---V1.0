@@ -1,7 +1,5 @@
-// AsirOS 1.0 — ADE dock: pinned applications and every open window.
-// A layer-shell surface on the bottom edge. Its task list is KDE's TasksModel (libtaskmanager),
-// fed by KWin through org_kde_plasma_window_management, which KWin grants to asiros-shell-bin
-// (X-KDE-Wayland-Interfaces in org.asiros.shell.desktop).
+// AsirOS 1.0 — Asir Adaptive Taskbar: adjustable edge (bottom/top/left/right),
+// adaptive density, Easy Mode labels, pinned + running apps, and live window previews.
 import QtQuick
 import QtQuick.Window
 import QtQuick.Controls
@@ -16,8 +14,9 @@ Window {
     id: dock
     required property var shell
 
-    // Applications pinned to the dock (desktop entry ids). Running windows of other
-    // applications are added after them while they are open.
+    readonly property bool vertical: AsirTheme.taskbarPosition === "left" || AsirTheme.taskbarPosition === "right"
+
+    // Pinned desktop entries (filtered against actually installed applications — never fake)
     readonly property var wanted: [
         "asiros-install.desktop",
         "org.kde.konsole.desktop",
@@ -29,7 +28,6 @@ Window {
     ]
     property bool edgeHot: false
     readonly property bool tucked: AsirTheme.edgeDock && !edgeHot
-    // Only pinned applications that are installed (removing one from the App Store drops it).
     property var pinned: []
     function refreshPinned() {
         var found = {};
@@ -54,22 +52,32 @@ Window {
     transientParent: null
     LayerShell.Window.scope: "asiros-dock"
     LayerShell.Window.layer: LayerShell.Window.LayerTop
-    LayerShell.Window.anchors: LayerShell.Window.AnchorBottom
+    LayerShell.Window.anchors: {
+        if (AsirTheme.taskbarPosition === "left") return LayerShell.Window.AnchorLeft;
+        if (AsirTheme.taskbarPosition === "right") return LayerShell.Window.AnchorRight;
+        if (AsirTheme.taskbarPosition === "top") return LayerShell.Window.AnchorTop;
+        return LayerShell.Window.AnchorBottom;
+    }
     LayerShell.Window.exclusionZone: dock.tucked ? 0 : shell.dockReserve
     LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityNone
 
     visible: true
-    width: Math.min(shell.width - 32, row.implicitWidth + 2 * 14 + 2 * 10)
-    height: dock.tucked ? 8 : shell.dockReserve
+    width: vertical
+           ? (dock.tucked ? 8 : shell.dockReserve)
+           : Math.min(shell.width - 28, layoutBox.implicitWidth + 32)
+    height: vertical
+            ? Math.min(shell.height - shell.topBarHeight - 28, layoutBox.implicitHeight + 32)
+            : (dock.tucked ? 8 : shell.dockReserve)
     HoverHandler { onHoveredChanged: dock.edgeHot = hovered }
     color: "transparent"
-    title: "AsirOS Dock"
+    title: "Asir Adaptive Taskbar"
 
     function updateBlur() {
         WindowEffects.setBlur(dock, Qt.rect(plate.x, plate.y, plate.width, plate.height), plate.radius,
                               AsirTheme.blurEnabled);
     }
     onWidthChanged: updateBlur()
+    onHeightChanged: updateBlur()
     onVisibleChanged: if (visible) updateBlur()
     Connections { target: AsirTheme; function onBlurEnabledChanged() { dock.updateBlur(); } }
 
@@ -86,30 +94,37 @@ Window {
 
     AsirGlass {
         id: plate
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: AsirTheme.dockFloating ? 10 : 0
-        width: AsirTheme.dockFloating ? (parent.width - 20) : parent.width
-        height: AsirTheme.dockSize
-        radius: AsirTheme.dockFloating ? 20 : 0
+        anchors.centerIn: parent
+        width: dock.vertical ? AsirTheme.dockSize : (AsirTheme.dockFloating ? (parent.width - 16) : parent.width)
+        height: dock.vertical ? (AsirTheme.dockFloating ? (parent.height - 16) : parent.height) : AsirTheme.dockSize
+        radius: AsirTheme.dockFloating ? 18 : 0
         elevated: false
 
-        RowLayout {
-            id: row
+        GridLayout {
+            id: layoutBox
             anchors.centerIn: parent
-            spacing: 6
+            flow: dock.vertical ? GridLayout.TopToBottom : GridLayout.LeftToRight
+            columns: dock.vertical ? 1 : 64
+            rows: dock.vertical ? 64 : 1
+            columnSpacing: AsirTheme.easyMode ? 8 : 5
+            rowSpacing: AsirTheme.easyMode ? 8 : 5
 
             AsirDockItem {
-                label: "Applications"
+                label: "Start"
                 iconName: "view-app-grid-symbolic"
                 symbolic: true
                 active: dock.shell.launcherOpen
                 onActivated: dock.shell.togglePopup("launcher")
             }
 
-            Rectangle { Layout.preferredWidth: 1; Layout.preferredHeight: 30; color: AsirTheme.glassBorder }
+            Rectangle {
+                Layout.preferredWidth: dock.vertical ? 28 : 1
+                Layout.preferredHeight: dock.vertical ? 1 : 28
+                Layout.alignment: Qt.AlignCenter
+                color: AsirTheme.glassBorder
+            }
 
-            // The built-in terminal: the user's Ubuntu login shell (TerminalSession).
+            // Built-in native login shell terminal
             AsirDockItem {
                 label: "Terminal"
                 iconName: "utilities-terminal"
@@ -124,15 +139,15 @@ Window {
                     id: task
                     required property int index
                     required property var model
-                    // The shell's own windows (terminal, settings) have their own dock items.
                     visible: !/^(org\.asiros\.shell|asiros-shell(-bin)?)(\.desktop)?$/.test(String(model.AppId || ""))
                     label: model.display || ""
                     iconSource: model.decoration
                     running: model.IsWindow === true
                     active: model.IsActive === true
+                    minimized: model.IsMinimized === true
                     attention: model.IsDemandingAttention === true
-                    // Starting an application goes through asiros-launch, like the launcher grid;
-                    // windows are activated and minimized through KWin (TasksModel).
+                    canClose: model.IsWindow === true
+
                     function startApp() {
                         var id = String(model.LauncherUrlWithoutIcon || "").replace(/^applications:/, "")
                                  || model.AppId;
@@ -150,12 +165,25 @@ Window {
                             tasks.requestActivate(idx);
                     }
                     onNewInstance: startApp()
+                    onMinimizeRequested: tasks.requestToggleMinimized(tasks.makeModelIndex(index))
+                    onSnapLeftRequested: {
+                        tasks.requestActivate(tasks.makeModelIndex(index));
+                        dock.shell.ubuntu.tileWindow("left");
+                    }
+                    onSnapRightRequested: {
+                        tasks.requestActivate(tasks.makeModelIndex(index));
+                        dock.shell.ubuntu.tileWindow("right");
+                    }
                     onCloseRequested: tasks.requestClose(tasks.makeModelIndex(index))
-                    canClose: model.IsWindow === true
                 }
             }
 
-            Rectangle { Layout.preferredWidth: 1; Layout.preferredHeight: 30; color: AsirTheme.glassBorder }
+            Rectangle {
+                Layout.preferredWidth: dock.vertical ? 28 : 1
+                Layout.preferredHeight: dock.vertical ? 1 : 28
+                Layout.alignment: Qt.AlignCenter
+                color: AsirTheme.glassBorder
+            }
 
             AsirDockItem {
                 label: "Settings"

@@ -7,8 +7,8 @@ AbstractButton {
 
     leftPadding: AsirTheme.spaceLg
     rightPadding: AsirTheme.spaceLg
-    implicitWidth: Math.max(96, labelItem.implicitWidth + leftPadding + rightPadding)
-    implicitHeight: 38
+    implicitWidth: Math.max(AsirTheme.easyMode ? 112 : 96, labelItem.implicitWidth + leftPadding + rightPadding)
+    implicitHeight: AsirTheme.minControlHeight
     focusPolicy: Qt.StrongFocus
     opacity: control.enabled ? 1.0 : 0.45
 
@@ -30,7 +30,6 @@ AbstractButton {
         border.width: control.primary ? 0 : 1
         border.color: AsirTheme.border
 
-        // Distinct offset keyboard focus ring (WCAG 2.1 SC 2.4.7 compliant in Light & Dark)
         Rectangle {
             anchors.fill: parent
             anchors.margins: -3
