@@ -7,7 +7,9 @@ Build-Depends: debhelper-compat (= 13),
                qt6-base-dev (>= 6.8),
                qt6-declarative-dev (>= 6.8),
                qt6-declarative-dev-tools,
-               libkf6windowsystem-dev
+               libkf6windowsystem-dev,
+               libkdecorations3-dev,
+               libkf6coreaddons-dev
 Standards-Version: 4.6.2
 Homepage: https://github.com/itechamericas/AsirOS---V1.0
 
@@ -23,4 +25,5 @@ Description: AsirOS ADE 1.0 compiled desktop shell and AsirOS QML module
  Provides /usr/libexec/asiros-shell-bin, the program that runs the ADE
  layer-shell desktop (top bar, dock, pop-ups and lock screen as Wayland
  layer surfaces), and the "AsirOS" QML module with the real PTY terminal,
- live system status, notifications server and window effects.
+ live system status, notifications server and window effects, and the
+ AsirOS KWin window decoration (traffic-light title bars).

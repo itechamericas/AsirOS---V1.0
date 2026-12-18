@@ -46,7 +46,7 @@ jobs:
             bash build-essential ca-certificates debhelper devscripts dpkg-dev fakeroot gnupg gpgv lintian python3 tar
           # Compiled shell (asiros-shell-native); build-packages.sh skips it where Qt < 6.8.
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            cmake qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools libkf6windowsystem-dev || true
+            cmake qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools libkf6windowsystem-dev libkdecorations3-dev libkf6coreaddons-dev || true
 
       - name: Build standalone ADE packages
         env:

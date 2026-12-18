@@ -9,3 +9,6 @@ qt6-declarative-dev
 qt6-declarative-dev-tools
 # WindowEffects (compositor blur behind the shell's panels)
 libkf6windowsystem-dev
+# Window decoration plugin (traffic-light title bars, desktop/shell/native/decoration)
+libkdecorations3-dev
+libkf6coreaddons-dev
