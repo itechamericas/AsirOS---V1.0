@@ -138,5 +138,38 @@ class SystemBridgeTests(unittest.TestCase):
         self.assertIn("ubuntu.setPowerProfile(modelData.id)", shell)
         self.assertIn('{ id: "lock",', shell)
 
+    def test_live_session_never_starts_the_password_locker(self) -> None:
+        build = self.bridge.build_action
+        with mock.patch.object(self.bridge, "is_live", return_value=True):
+            self.assertIsNone(build("power", "lock"))
+        with mock.patch.object(self.bridge, "is_live", return_value=False), \
+                mock.patch.dict("os.environ", {"XDG_SESSION_ID": "3"}):
+            self.assertEqual(build("power", "lock"), ["loginctl", "lock-session", "3"])
+        self.assertIn('"live": is_live(),', read("desktop/session/asiros-system"))
+
+    def test_display_setup_picks_largest_mode_up_to_4k(self) -> None:
+        def mode(mid, w, h, hz=60.0):
+            return {"id": mid, "refreshRate": hz, "size": {"width": w, "height": h}}
+        hyperv = [{"name": "Virtual-1", "connected": True, "enabled": True,
+                   "modes": [mode("1", 1024, 768), mode("2", 1920, 1080), mode("3", 3840, 2160),
+                             mode("4", 7680, 4320)]}]
+        self.assertEqual(self.bridge.pick_display_mode(hyperv), ("Virtual-1", "3", 2))
+        qemu = [{"name": "off", "connected": True, "enabled": False, "modes": [mode("9", 3840, 2160)]},
+                {"name": "Virtual-1", "connected": True, "enabled": True,
+                 "modes": [mode("1", 1280, 800), mode("2", 2560, 1600)]}]
+        self.assertEqual(self.bridge.pick_display_mode(qemu), ("Virtual-1", "2", 1.5))
+        small = [{"name": "Virtual-1", "connected": True, "enabled": True, "modes": [mode("1", 1920, 1080)]}]
+        self.assertEqual(self.bridge.pick_display_mode(small), ("Virtual-1", "1", 1))
+        self.assertIsNone(self.bridge.pick_display_mode([]))
+
+    def test_display_setup_leaves_real_monitors_and_user_choices_alone(self) -> None:
+        with mock.patch.object(self.bridge, "virtualization", return_value="none"), \
+                mock.patch.object(self.bridge, "run") as run:
+            self.assertEqual(self.bridge.display_setup(), 0)
+            run.assert_not_called()
+        shell = read("desktop/session/asiros-shell")
+        self.assertIn("/usr/libexec/asiros-system display-setup", shell)
+        self.assertIn("libkscreen-bin", read("base/packages/desktop-ade.list").split())
+
 if __name__ == "__main__":
     unittest.main()

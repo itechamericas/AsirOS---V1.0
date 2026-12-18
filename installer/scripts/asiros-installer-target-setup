@@ -25,6 +25,9 @@ else
     log "BIOS system: installing grub-pc (offline)"
     shopt -s nullglob
     grub_debs=( "${DEBS}"/grub-pc_*.deb )
+    # grub-pc depends on grub-gfxpayload-lists, which only the BIOS bootloader needs.
+    gfxpayload_debs=( "${DEBS}"/grub-gfxpayload-lists_*.deb )
+    (( ${#gfxpayload_debs[@]} == 1 )) || die "Expected one bundled grub-gfxpayload-lists, found ${#gfxpayload_debs[@]}"
     # The boot disk, by a stable name, so future grub-pc upgrades reinstall the boot code there.
     boot_disk="$(grub-probe --target=disk /boot 2>/dev/null || true)"
     grub_pc_device=""
@@ -46,8 +49,9 @@ fi
 shopt -u nullglob
 (( ${#grub_debs[@]} == 1 )) || die "Expected exactly one bundled GRUB package, found ${#grub_debs[@]}"
 # dpkg, not apt: the target has no package indexes, and apt's offline handling of a local
-# .deb fails ("Pathname to install is not absolute"). All dependencies are already present
-# (grub-common, grub2-common, grub-*-bin, ucf from installer-target.list).
+# .deb fails ("Pathname to install is not absolute"). The other dependencies are already present
+# (grub-common, grub2-common, grub-*-bin, ucf from installer-target.list); grub-gfxpayload-lists
+# is bundled and installed in the same dpkg call as grub-pc.
 # No terminal here: debconf must not try to ask questions.
 export DEBIAN_FRONTEND=noninteractive
 if [[ -d /sys/firmware/efi ]]; then
@@ -59,8 +63,9 @@ if [[ -d /sys/firmware/efi ]]; then
     dpkg -i "${grub_debs[0]}"
 else
     if ! pkg_installed grub-pc; then
-        dpkg -i "${grub_debs[0]}"
+        dpkg -i "${gfxpayload_debs[0]}" "${grub_debs[0]}"
     fi
+    pkg_installed grub-pc || die "grub-pc is not configured"
     if [[ -n "${grub_pc_device}" ]]; then
         log "Recording grub-pc install device: ${grub_pc_device}"
         printf 'grub-pc grub-pc/install_devices multiselect %s\n' "${grub_pc_device}" | debconf-set-selections

@@ -25,6 +25,8 @@ Item {
     function section(name) { return (ready && info[name]) ? info[name] : ({}); }
 
     readonly property var osInfo: section("os")
+    // Running from the live ISO (asiros-system: /run/live/medium exists).
+    readonly property bool isLive: osInfo.live === true
     readonly property var audio: section("audio")
     readonly property var net: section("net")
     readonly property var battery: section("battery")
@@ -76,7 +78,6 @@ Item {
     function toggleMute() { run("mute/toggle"); }
     function setWifi(on) { run("wifi/" + (on ? "on" : "off")); }
     function power(what) { run("power/" + what); }   // lock | suspend | reboot | poweroff | logout
-    function lockSession() { run("power/lock"); }
     function setPowerProfile(mode) { run("profile/" + mode); }   // power-saver | balanced | performance
     function setDesktop(n) { pendingDesktop = n; run("desktop/" + n); }
     function toggleOverview() { run("overview/toggle"); }        // KWin Overview (Meta+W)
