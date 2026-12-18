@@ -47,7 +47,7 @@ else
     printf 'grub-pc grub-pc/install_devices multiselect\n' | debconf-set-selections
 fi
 shopt -u nullglob
-(( ${#grub_debs[@]} == 1 )) || die "Expected exactly one bundled GRUB package, found ${#grub_debs[@]}"
+(( ${#grub_debs[@]} >= 1 )) || die "Expected bundled GRUB package(s), found ${#grub_debs[@]}"
 # dpkg, not apt: the target has no package indexes, and apt's offline handling of a local
 # .deb fails ("Pathname to install is not absolute"). The other dependencies are already present
 # (grub-common, grub2-common, grub-*-bin, ucf from installer-target.list); grub-gfxpayload-lists
@@ -60,7 +60,7 @@ if [[ -d /sys/firmware/efi ]]; then
     for pkg in grub-gfxpayload-lists grub-pc; do
         if pkg_installed "${pkg}"; then dpkg --remove "${pkg}"; fi
     done
-    dpkg -i "${grub_debs[0]}"
+    dpkg -i "${grub_debs[@]}"
 else
     if ! pkg_installed grub-pc; then
         dpkg -i "${gfxpayload_debs[0]}" "${grub_debs[0]}"

@@ -150,7 +150,8 @@ class InstallerIntegrationTests(unittest.TestCase):
             "live-boot",
             "passwd -l root",
             "update-initramfs",
-            "dpkg -i \"${grub_debs[0]}\"",
+            'dpkg -i "${grub_debs[@]}"',
+            "grub-gfxpayload-lists_*.deb",
         ):
             with self.subTest(needle=needle):
                 self.assertIn(needle, text)

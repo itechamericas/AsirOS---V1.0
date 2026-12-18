@@ -6,3 +6,6 @@
 [Daemon]
 Autolock=false
 LockOnResume=false
+
+[Greeter]
+AllowSwitchUser=false

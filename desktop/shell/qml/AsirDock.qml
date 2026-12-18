@@ -20,10 +20,12 @@ Window {
     // applications are added after them while they are open.
     readonly property var wanted: [
         "asiros-install.desktop",
-        "asir-files.desktop",
+        "org.kde.konsole.desktop",
+        "org.kde.dolphin.desktop",
         "org.gnome.Epiphany.desktop",
-        "asir-store.desktop",
-        "asir-editor.desktop"
+        "org.kde.discover.desktop",
+        "org.kde.kate.desktop",
+        "org.kde.plasma-systemmonitor.desktop"
     ]
     property bool edgeHot: false
     readonly property bool tucked: AsirTheme.edgeDock && !edgeHot

@@ -91,22 +91,198 @@ def audio():
     return {"ok": True, "volume": round(float(match.group(1)), 2), "muted": "[MUTED]" in out}
 
 
+def _valid_ipv4(addr):
+    parts = addr.split(".")
+    return len(parts) == 4 and all(p.isdigit() and 0 <= int(p) <= 255 for p in parts)
+
+
+def _valid_cidr(cidr):
+    ip, sep, prefix = cidr.partition("/")
+    return bool(sep) and _valid_ipv4(ip) and prefix.isdigit() and 1 <= int(prefix) <= 32
+
+
+def _valid_iface(dev):
+    return bool(re.fullmatch(r"[A-Za-z0-9._:@-]{1,32}", dev))
+
+
+def _valid_conn(name):
+    return bool(name) and len(name) <= 96 and "\n" not in name and "\x00" not in name and not name.startswith("-")
+
+
+def _valid_mac(mac):
+    return bool(re.fullmatch(r"([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}", mac))
+
+
+def _valid_dns_list(dns_str):
+    if not dns_str:
+        return True
+    tokens = [t.strip() for t in dns_str.replace(",", " ").split() if t.strip()]
+    return bool(tokens) and all(_valid_ipv4(t) for t in tokens)
+
+
 def network():
     state = run("nmcli", "-t", "-f", "STATE", "general")
     if state is None:
-        return {"ok": False, "state": "unavailable", "connection": "", "type": "", "wifi": False}
+        return {
+            "ok": False, "state": "unavailable", "connection": "", "type": "",
+            "wifi": False, "interfaces": [], "wifiNetworks": [],
+        }
     conn, ctype = "", ""
     for line in (run("nmcli", "-t", "-f", "NAME,TYPE", "connection", "show", "--active") or "").splitlines():
         name, _, kind = line.rpartition(":")
         if kind not in ("loopback", "bridge") and name:
             conn, ctype = name.replace("\\:", ":"), kind
             break
+
+    interfaces = []
+    dev_lines = (run("nmcli", "-t", "-f", "DEVICE,TYPE,STATE,CONNECTION", "device", "status") or "").splitlines()
+    for line in dev_lines:
+        parts = line.split(":", 3)
+        if len(parts) < 4:
+            continue
+        dev, kind, dstate, dconn = parts
+        if kind == "loopback" or dev == "lo":
+            continue
+        detail = run("nmcli", "-t", "-f", "GENERAL.HWADDR,IP4.ADDRESS,IP4.GATEWAY,IP4.DNS", "device", "show", dev) or ""
+        mac, ip4, gw, dns_list = "", "", "", []
+        for dline in detail.splitlines():
+            k, _, v = dline.partition(":")
+            v = v.replace("\\:", ":").strip()
+            if k == "GENERAL.HWADDR":
+                mac = v
+            elif k.startswith("IP4.ADDRESS") and not ip4:
+                ip4 = v
+            elif k.startswith("IP4.GATEWAY") and not gw:
+                gw = v
+            elif k.startswith("IP4.DNS") and v:
+                dns_list.append(v)
+        method = "auto"
+        if dconn and dconn != "--":
+            m = run("nmcli", "-g", "ipv4.method", "connection", "show", dconn)
+            if m in ("auto", "manual", "disabled", "shared"):
+                method = m
+        interfaces.append({
+            "device": dev,
+            "type": kind,
+            "state": dstate,
+            "connection": "" if dconn == "--" else dconn,
+            "mac": mac,
+            "method": method,
+            "ip4": ip4,
+            "gateway": gw if gw != "--" else "",
+            "dns": ", ".join(dns_list),
+            "carrier": read(f"/sys/class/net/{dev}/operstate") or "unknown",
+        })
+
+    wifi_enabled = run("nmcli", "radio", "wifi") == "enabled"
+    wifi_nets = []
+    if wifi_enabled:
+        seen = set()
+        for line in (run("nmcli", "-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "device", "wifi", "list", "--rescan", "no") or "").splitlines():
+            parts = line.split(":", 3)
+            if len(parts) < 4:
+                continue
+            in_use, ssid, sig, sec = parts
+            if not ssid or ssid in seen:
+                continue
+            seen.add(ssid)
+            wifi_nets.append({
+                "ssid": ssid,
+                "signal": int(sig) if sig.isdigit() else 0,
+                "security": sec or "Open",
+                "active": in_use.strip() == "*",
+            })
+            if len(wifi_nets) >= 12:
+                break
+
     return {
         "ok": True,
         "state": state,
         "connection": conn,
         "type": ctype,
-        "wifi": run("nmcli", "radio", "wifi") == "enabled",
+        "wifi": wifi_enabled,
+        "interfaces": interfaces,
+        "wifiNetworks": wifi_nets,
+    }
+
+
+def bluetooth():
+    """Smart Bluetooth telemetry: auto-detects adapter presence before exposing controls."""
+    bt_dir = "/sys/class/bluetooth"
+    adapters = []
+    if os.path.isdir(bt_dir):
+        adapters = sorted(n for n in os.listdir(bt_dir) if n.startswith("hci"))
+    ctrl_out = run("bluetoothctl", "list") if adapters else None
+    available = bool(adapters) or bool(ctrl_out and "Controller " in ctrl_out)
+    if not available:
+        return {"available": False, "powered": False, "discoverable": False, "controller": "", "devices": []}
+
+    info = run("bluetoothctl", "show") or ""
+    powered = "Powered: yes" in info
+    discoverable = "Discoverable: yes" in info
+    controller = ""
+    for line in info.splitlines():
+        if line.strip().startswith("Name:"):
+            controller = line.split(":", 1)[1].strip()
+            break
+
+    devices = []
+    paired_out = run("bluetoothctl", "devices") or ""
+    connected_out = run("bluetoothctl", "devices", "Connected") or ""
+    connected_macs = {ln.split()[1] for ln in connected_out.splitlines() if len(ln.split()) >= 2}
+    for line in paired_out.splitlines():
+        parts = line.split(None, 2)
+        if len(parts) >= 3 and parts[0] == "Device" and _valid_mac(parts[1]):
+            devices.append({
+                "mac": parts[1],
+                "name": parts[2],
+                "connected": parts[1] in connected_macs,
+            })
+    return {
+        "available": True,
+        "powered": powered,
+        "discoverable": discoverable,
+        "controller": controller or (adapters[0] if adapters else "Bluetooth"),
+        "devices": devices,
+    }
+
+
+def ufw_status():
+    """Read UFW firewall posture without requiring interactive elevation."""
+    installed = os.path.exists("/usr/sbin/ufw") or os.path.exists("/usr/bin/ufw")
+    conf = read("/etc/ufw/ufw.conf") or ""
+    enabled = any(line.strip().lower() == "enabled=yes" for line in conf.splitlines())
+    default_in = "deny"
+    default_out = "allow"
+    defaults = read("/etc/default/ufw") or ""
+    for line in defaults.splitlines():
+        s = line.strip()
+        if s.startswith("DEFAULT_INPUT_POLICY="):
+            default_in = s.split("=", 1)[1].strip('"').lower()
+        elif s.startswith("DEFAULT_OUTPUT_POLICY="):
+            default_out = s.split("=", 1)[1].strip('"').lower()
+    rules = []
+    out = run("ufw", "status", "numbered")
+    if out:
+        if "Status: active" in out:
+            enabled = True
+        elif "Status: inactive" in out:
+            enabled = False
+        for line in out.splitlines():
+            m = re.match(r"^\[\s*(\d+)\]\s+(.+?)\s+(ALLOW IN|DENY IN|REJECT IN|ALLOW OUT|DENY OUT|ALLOW|DENY|REJECT)\s+(.+)$", line)
+            if m:
+                rules.append({
+                    "num": int(m.group(1)),
+                    "to": m.group(2).strip(),
+                    "action": m.group(3).strip(),
+                    "from": m.group(4).strip(),
+                })
+    return {
+        "installed": installed,
+        "enabled": enabled,
+        "defaultIncoming": default_in,
+        "defaultOutgoing": default_out,
+        "rules": rules,
     }
 
 
@@ -128,7 +304,7 @@ def security():
         return run("systemctl", "is-active", unit) == "active"
 
     return {
-        "firewall": active("nftables.service"),
+        "firewall": active("nftables.service") or active("ufw.service"),
         "apparmor": active("apparmor.service") and read("/sys/module/apparmor/parameters/enabled") == "Y",
         "hardening": os.path.exists("/etc/sysctl.d/99-zz-asiros-hardening.conf")
         and read("/proc/sys/kernel/kptr_restrict") == "2",
@@ -238,6 +414,8 @@ def snapshot():
     state.update({
         "audio": audio(),
         "net": network(),
+        "bluetooth": bluetooth(),
+        "ufw": ufw_status(),
         "battery": battery(),
         "security": security(),
         "compliance": compliance(),
@@ -274,6 +452,65 @@ def build_action(name, arg):
         return ["wpctl", "set-mute", SINK, "toggle"]
     if name == "wifi" and arg in ("on", "off"):
         return ["nmcli", "radio", "wifi", arg]
+    if name == "net":
+        sub, _, rest = arg.partition("/")
+        if sub == "wifi-scan":
+            return ["nmcli", "device", "wifi", "rescan"]
+        if sub == "up" and _valid_iface(rest):
+            return ["nmcli", "device", "connect", rest]
+        if sub == "down" and _valid_iface(rest):
+            return ["nmcli", "device", "disconnect", rest]
+        if sub == "reapply" and _valid_iface(rest):
+            return ["nmcli", "device", "reapply", rest]
+        if sub == "dhcp" and _valid_conn(rest):
+            return ["nmcli", "connection", "modify", rest,
+                    "ipv4.method", "auto", "ipv4.addresses", "", "ipv4.gateway", "", "ipv4.dns", ""]
+        if sub == "dns":
+            conn, _, dns_str = rest.partition("|")
+            if _valid_conn(conn) and _valid_dns_list(dns_str):
+                dns_clean = " ".join(t.strip() for t in dns_str.replace(",", " ").split() if t.strip())
+                return ["nmcli", "connection", "modify", conn, "ipv4.dns", dns_clean, "ipv4.ignore-auto-dns", "yes" if dns_clean else "no"]
+        if sub == "static":
+            parts = rest.split("|")
+            if len(parts) == 4:
+                conn, cidr, gw, dns_str = [p.strip() for p in parts]
+                if (_valid_conn(conn) and _valid_cidr(cidr)
+                        and (not gw or _valid_ipv4(gw))
+                        and _valid_dns_list(dns_str)):
+                    dns_clean = " ".join(t.strip() for t in dns_str.replace(",", " ").split() if t.strip())
+                    cmd = ["nmcli", "connection", "modify", conn,
+                           "ipv4.method", "manual", "ipv4.addresses", cidr,
+                           "ipv4.gateway", gw, "ipv4.dns", dns_clean]
+                    return cmd
+        return None
+    if name == "bt":
+        sub, _, rest = arg.partition("/")
+        if sub in ("power", "discoverable", "scan") and rest in ("on", "off"):
+            return ["bluetoothctl", sub, rest]
+        if sub in ("connect", "disconnect", "pair", "remove") and _valid_mac(rest):
+            return ["bluetoothctl", sub, rest]
+        return None
+    if name == "ufw":
+        sub, _, rest = arg.partition("/")
+        if sub == "enable":
+            return ["pkexec", "ufw", "--force", "enable"]
+        if sub == "disable":
+            return ["pkexec", "ufw", "disable"]
+        if sub == "reload":
+            return ["pkexec", "ufw", "reload"]
+        if sub == "default":
+            policy, _, direction = rest.partition("/")
+            if policy in ("allow", "deny", "reject") and direction in ("incoming", "outgoing"):
+                return ["pkexec", "ufw", "default", policy, direction]
+        if sub == "rule":
+            verb, _, target = rest.partition("/")
+            if verb in ("allow", "deny", "reject") and re.fullmatch(
+                r"(?:[0-9]{1,5}(?:/(?:tcp|udp))?|ssh|http|https|dns|mdns|ntp)", target
+            ):
+                return ["pkexec", "ufw", verb, target]
+        if sub == "delete" and re.fullmatch(r"[1-9][0-9]{0,3}", rest):
+            return ["pkexec", "ufw", "--force", "delete", rest]
+        return None
     if name == "power" and arg in ("suspend", "reboot", "poweroff"):
         return ["systemctl", arg]
     if name == "power" and arg == "lock":

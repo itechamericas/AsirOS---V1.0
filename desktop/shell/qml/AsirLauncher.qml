@@ -140,10 +140,11 @@ AsirGlass {
                     { id: "display",    label: "Settings: Display",    keys: "display monitor scale hidpi screen" },
                     { id: "input",      label: "Settings: Input",      keys: "input touchpad gesture mouse" },
                     { id: "clipboard",  label: "Settings: Clipboard",  keys: "clipboard history copy paste" },
-                    { id: "network",    label: "Settings: Network",    keys: "network wifi ip ethernet" },
-                    { id: "sound",      label: "Settings: Sound",      keys: "sound audio volume mute pipewire" },
-                    { id: "power",      label: "Settings: Power",      keys: "power battery profile performance" },
-                    { id: "security",   label: "Settings: Security",   keys: "security firewall apparmor luks" },
+                    { id: "network",    label: "Settings: Network Admin Center", keys: "network wifi ip static dhcp dns gateway ethernet interface" },
+                    { id: "bluetooth",  label: "Settings: Smart Bluetooth",      keys: "bluetooth bt pair wireless headphones speaker" },
+                    { id: "sound",      label: "Settings: Sound",                keys: "sound audio volume mute pipewire" },
+                    { id: "power",      label: "Settings: Power",                keys: "power battery profile performance" },
+                    { id: "security",   label: "Settings: Security & UFW Firewall", keys: "security firewall ufw port rule apparmor luks" },
                     { id: "about",      label: "Settings: About",      keys: "about system version kernel" }
                 ]
                 model: {

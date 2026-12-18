@@ -45,6 +45,8 @@ Item {
             height: width
             source: item.iconSource ? item.iconSource : item.iconName
             isMask: item.symbolic
+            Kirigami.Theme.inherit: false
+            Kirigami.Theme.textColor: AsirTheme.textPrimary
             color: AsirTheme.textPrimary
             fallback: "application-x-executable"
         }

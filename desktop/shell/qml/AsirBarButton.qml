@@ -23,6 +23,8 @@ AbstractButton {
         implicitWidth: 16
         implicitHeight: 16
         isMask: true
+        Kirigami.Theme.inherit: false
+        Kirigami.Theme.textColor: AsirTheme.textPrimary
         color: AsirTheme.textPrimary
         source: control.iconName
     }

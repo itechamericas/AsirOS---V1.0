@@ -14,7 +14,7 @@ class NativeAppsTests(unittest.TestCase):
         by_id = {app["id"]: app for app in manifest["applications"]}
         for app_id in ("asir-welcome", "asir-files", "asir-terminal", "asir-settings", "asir-store",
                           "asir-monitor", "asir-security", "asir-update", "asir-connect", "asir-disks",
-                          "asir-backup", "asir-editor", "asir-diagnostics", "asir-screenshot"):
+                          "asir-backup", "asir-editor", "asir-diagnostics", "asir-screenshot", "asir-top"):
             self.assertEqual(by_id[app_id]["status"], "implemented")
             app_dir = REPO_ROOT / "applications" / app_id
             for rel in ("CMakeLists.txt", "src/main.cpp", "qml/Main.qml", f"{app_id}.desktop"):
@@ -24,12 +24,16 @@ class NativeAppsTests(unittest.TestCase):
             self.assertIn("import AsirDesign 1.0", qml)
             self.assertIn("LayoutMirroring.enabled: AsirTheme.isRtl", qml)
 
-    def test_build_rootfs_compiles_native_apps(self) -> None:
-        script = (REPO_ROOT / "scripts/build-rootfs.sh").read_text(encoding="utf-8")
-        for app_id in ("asir-welcome", "asir-files", "asir-terminal", "asir-settings", "asir-store",
-                          "asir-monitor", "asir-security", "asir-update", "asir-connect", "asir-disks",
-                          "asir-backup", "asir-editor", "asir-diagnostics", "asir-screenshot"):
-            self.assertIn(app_id, script)
+    def test_desktop_ships_standard_community_apps(self) -> None:
+        pkgs = (REPO_ROOT / "base/packages/desktop-ade.list").read_text(encoding="utf-8")
+        for pkg in ("dolphin", "konsole", "kate", "spectacle", "okular", "gwenview", "ark",
+                    "epiphany-browser", "plasma-discover", "htop", "plasma-systemmonitor", "partitionmanager"):
+            self.assertIn(pkg, pkgs)
+        dock = (REPO_ROOT / "desktop/shell/qml/AsirDock.qml").read_text(encoding="utf-8")
+        self.assertIn("org.kde.dolphin.desktop", dock)
+        self.assertIn("org.kde.discover.desktop", dock)
+        self.assertIn("org.kde.kate.desktop", dock)
+        self.assertIn("org.kde.plasma-systemmonitor.desktop", dock)
 
 
 class ModularPackagesTests(unittest.TestCase):

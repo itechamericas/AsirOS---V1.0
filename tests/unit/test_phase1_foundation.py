@@ -151,6 +151,7 @@ class TestAsirOSFoundation(unittest.TestCase):
             "asir-installer",
             "asir-diagnostics",
             "asir-screenshot",
+            "asir-top",
         }
         self.assertEqual(ids, expected)
 

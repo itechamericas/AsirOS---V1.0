@@ -135,6 +135,15 @@
       "backend": "xdg-desktop-portal / PipeWire",
       "phase": 6,
       "status": "implemented"
+    },
+    {
+      "id": "asir-top",
+      "name": "ASIR-TOP",
+      "role": "Graphical htop & Task Manager (Processes, Performance, Startup, Users, Services)",
+      "toolkit": "Qt6/QML",
+      "backend": "procfs / sysfs / systemd",
+      "phase": 6,
+      "status": "implemented"
     }
   ]
 }
