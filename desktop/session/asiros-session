@@ -34,6 +34,14 @@ set -a
 eval "$(/usr/libexec/asiros-system graphics-env 2>/dev/null || true)"
 set +a
 
+# KWin turns its window animations off when Mesa renders in software (llvmpipe), which is the
+# case in most VMs even with a render node. The ADE animations (Magic Lamp minimize, maximize,
+# open/close) are short and cheap, so keep them on whenever OpenGL compositing is available.
+# Without a render node (Hyper-V) KWin composites with QPainter and they cannot run at all.
+if [[ "${ASIROS_GRAPHICS_TIER:-full}" == "full" && -z "${KWIN_EFFECTS_FORCE_ANIMATIONS:-}" ]]; then
+    export KWIN_EFFECTS_FORCE_ANIMATIONS=1
+fi
+
 # Cursor theme. KWin otherwise asks for a theme called "default", which Debian does not ship,
 # and falls back to a bare cursor. KWin uses XCURSOR_THEME only together with XCURSOR_SIZE.
 # A theme the user picked (kcminputrc cursorTheme=) is left alone.

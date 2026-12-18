@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Id": "org.asiros.decoration",
+        "Name": "AsirOS",
+        "Description": "AsirOS window title bars with traffic-light buttons",
+        "License": "Apache-2.0",
+        "Version": "1.0"
+    },
+    "org.kde.kdecoration3": {
+        "blur": true,
+        "kcmodule": false,
+        "recommendedBorderSize": "None"
+    }
+}

@@ -10,6 +10,16 @@ blurEnabled=true
 contrastEnabled=true
 slideEnabled=true
 overviewEnabled=true
+# Window animations, macOS-like but light: minimize into the dock with the Magic Lamp (genie)
+# effect, a smooth morph on maximize, and a short scale on open/close.
+magiclampEnabled=true
+squashEnabled=false
+maximizeEnabled=true
+scaleEnabled=true
+fadeEnabled=false
+
+[Effect-magiclamp]
+AnimationDuration=260
 
 [Effect-blur]
 BlurStrength=7
@@ -24,3 +34,12 @@ ElectricBorderTiling=true
 [Desktops]
 Number=4
 Rows=1
+
+# AsirOS title bars: traffic-light buttons on the left (close, minimize, maximize), as on macOS.
+# KWin falls back to Breeze when the plugin is not installed.
+[org.kde.kdecoration2]
+library=org.asiros.decoration
+ButtonsOnLeft=XIA
+ButtonsOnRight=
+BorderSize=None
+BorderSizeAuto=false

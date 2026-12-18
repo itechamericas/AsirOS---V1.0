@@ -665,7 +665,7 @@ EOF
 
 # AsirOS: refresh the ADE files the image was built with (scripts/refresh-ade-files.sh), and
 # recompile the shell exactly as build-rootfs.sh does. Live-ISO-only files are not touched.
-SHELL_BUILD_TOOLS=(cmake make g++ qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools libkf6windowsystem-dev)
+SHELL_BUILD_TOOLS=(cmake make g++ qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools libkf6windowsystem-dev libkdecorations3-dev libkf6coreaddons-dev)
 update_asiros_files() {
     local where="${REPO_URL}, ref '${SOURCE_REF}'"
     [[ -z "$(local_source_tree)" ]] || where="$(local_source_tree)"
@@ -724,7 +724,7 @@ local_source_tree() {
 # Build tools needed by scripts/build-packages.sh (dpkg-checkbuilddeps wants build-essential).
 BUILD_TOOLS=(build-essential debhelper dpkg-dev fakeroot python3 ca-certificates curl)
 # The compiled shell (asiros-shell-native) needs Qt >= 6.8 and KF6 headers.
-NATIVE_BUILD_TOOLS=(cmake qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools libkf6windowsystem-dev)
+NATIVE_BUILD_TOOLS=(cmake qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools libkf6windowsystem-dev libkdecorations3-dev libkf6coreaddons-dev)
 # Install the packages named in "$@" that are missing, marked automatic so 'apt autoremove'
 # can remove them later; nothing is removed now.
 install_build_tools() {

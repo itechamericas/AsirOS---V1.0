@@ -60,3 +60,13 @@ install(TARGETS asiros_shell_native asiros_shell_nativeplugin
 install(FILES "${CMAKE_BINARY_DIR}/qml/AsirOS/qmldir"
               "${CMAKE_BINARY_DIR}/qml/AsirOS/asiros_shell_native.qmltypes"
         DESTINATION "${ASIROS_QML_INSTALL_DIR}")
+
+# Optional: the AsirOS window decoration (traffic-light title bars). Built when the KWin
+# decoration API is available (libkdecorations3-dev, KWin 6.3+); otherwise KWin keeps Breeze.
+find_package(KDecoration3 QUIET)
+find_package(KF6CoreAddons QUIET)
+if(KDecoration3_FOUND AND KF6CoreAddons_FOUND)
+    add_subdirectory(decoration)
+else()
+    message(STATUS "KDecoration3 not found: skipping the AsirOS window decoration")
+endif()

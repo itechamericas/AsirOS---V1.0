@@ -230,7 +230,8 @@ BUILT_PATTERNS+=("asiros-shell")
 # the package is skipped and asiros-shell falls back to its single-window QML shell.
 QT_DEV_VERSION="$(dpkg-query -W -f='${Version}' qt6-base-dev 2>/dev/null || true)"
 if [[ -n "${QT_DEV_VERSION}" ]] && dpkg --compare-versions "${QT_DEV_VERSION}" ge 6.8 \
-        && dpkg-query -W -f='${Status}' libkf6windowsystem-dev 2>/dev/null | grep -q "install ok installed"; then
+        && dpkg-query -W -f='${Status}' libkf6windowsystem-dev 2>/dev/null | grep -q "install ok installed" \
+        && dpkg-query -W -f='${Status}' libkdecorations3-dev 2>/dev/null | grep -q "install ok installed"; then
     log "Staging asiros-shell-native..."
     NATIVE_SRC="${WORK_DIR}/asiros-shell-native"
     mkdir -p "${NATIVE_SRC}"
@@ -242,7 +243,7 @@ if [[ -n "${QT_DEV_VERSION}" ]] && dpkg --compare-versions "${QT_DEV_VERSION}" g
     (cd "${NATIVE_SRC}" && dpkg-buildpackage -us -uc -b)
     BUILT_PATTERNS+=("asiros-shell-native")
 else
-    log "Skipping asiros-shell-native: needs qt6-base-dev >= 6.8 and libkf6windowsystem-dev (found qt6-base-dev '${QT_DEV_VERSION:-none}')."
+    log "Skipping asiros-shell-native: needs qt6-base-dev >= 6.8, libkf6windowsystem-dev and libkdecorations3-dev (found qt6-base-dev '${QT_DEV_VERSION:-none}')."
 fi
 
 # --- 8. Modular ADE component & standalone metapackages ---
