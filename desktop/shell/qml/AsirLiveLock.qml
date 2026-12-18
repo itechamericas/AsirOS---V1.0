@@ -52,29 +52,6 @@ Window {
         anchors.fill: parent
         NumberAnimation on opacity { id: fadeIn; from: 0; to: 1; duration: AsirTheme.durationSlow; running: false }
 
-        Image {
-
-            fillMode: Image.PreserveAspectFit
-            Layout.alignment: Qt.AlignHCenter
-            Layout.preferredWidth: 72
-            Layout.preferredHeight: 72
-            sourceSize: Qt.size(144, 144)
-            source: "file:///usr/share/asiros/branding/asiros-logo-dark.svg"
-        }
-        Text {
-            Layout.alignment: Qt.AlignHCenter
-            text: Qt.formatTime(lock.shell.now, "HH:mm")
-            font.family: AsirTheme.fontFamily
-            font.pixelSize: 96
-            font.weight: Font.Light
-            color: "#FFFFFF"
-        }
-        Text {
-            Layout.alignment: Qt.AlignHCenter
-            text: Qt.formatDate(lock.shell.now, "dddd, MMMM d")
-            font.family: AsirTheme.fontFamily
-            font.pixelSize: 20
-            color: "#E2E8F0"
         // Top-left OS badge
         RowLayout {
             anchors.top: parent.top
@@ -82,6 +59,7 @@ Window {
             anchors.margins: 32
             spacing: 10
             Image {
+                fillMode: Image.PreserveAspectFit
                 Layout.preferredWidth: 28
                 Layout.preferredHeight: 28
                 sourceSize: Qt.size(56, 56)
