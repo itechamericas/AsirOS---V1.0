@@ -83,7 +83,7 @@ jobs:
         run: |
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            bash ca-certificates curl debhelper devscripts dpkg-dev fakeroot \
+            bash build-essential ca-certificates curl debhelper devscripts dpkg-dev fakeroot \
             gnupg gpgv lintian python3 reprepro
 
       - name: Build standalone ADE .deb packages & run lintian gate
