@@ -160,6 +160,7 @@ Window {
                     Layout.bottomMargin: 14
                     spacing: 10
                     Image {
+                        fillMode: Image.PreserveAspectFit
                         Layout.preferredWidth: 28
                         Layout.preferredHeight: 28
                         sourceSize: Qt.size(56, 56)
@@ -890,6 +891,7 @@ Window {
             RowLayout {
                 spacing: 18
                 Image {
+                    fillMode: Image.PreserveAspectFit
                     Layout.preferredWidth: 72
                     Layout.preferredHeight: 72
                     sourceSize: Qt.size(144, 144)

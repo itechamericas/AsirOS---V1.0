@@ -23,8 +23,8 @@ strings:
 
 # Installed by the asir-branding package.
 images:
-  productLogo: "/usr/share/pixmaps/asiros-logo-dark.svg"
-  productIcon: "/usr/share/pixmaps/asiros-logo-dark.svg"
+  productLogo: "/usr/share/pixmaps/asiros-logo-square.svg"
+  productIcon: "/usr/share/pixmaps/asiros-logo-square.svg"
   productWelcome: "/usr/share/backgrounds/asiros/asir-night.svg"
 
 slideshow: "show.qml"

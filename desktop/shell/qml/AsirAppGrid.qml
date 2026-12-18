@@ -211,6 +211,9 @@ Item {
     }
 
     Component.onCompleted: rescanTimer.restart()
+    // Also re-read when the launcher is opened: a safety net for installs the folder watch can
+    // miss (a directory replaced wholesale, an export directory created after start-up).
+    function refresh() { rescanTimer.restart(); }
 
     GridView {
         id: grid

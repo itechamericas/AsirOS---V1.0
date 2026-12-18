@@ -248,7 +248,9 @@ AsirGlass {
                         delegate: AsirButton {
                             required property var modelData
                             Layout.fillWidth: true
-                            implicitWidth: 44
+                            // Sized to its label, so "Top right" is not cut off next to "Max".
+                            Layout.preferredWidth: contentItem.implicitWidth + 16
+                            implicitWidth: contentItem.implicitWidth + 16
                             implicitHeight: 30
                             leftPadding: 4; rightPadding: 4
                             text: modelData.label

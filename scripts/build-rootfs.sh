@@ -378,7 +378,8 @@ if [[ "${ASIROS_PROFILE}" == "desktop" ]]; then
     PLY_THEME="${ROOTFS}/usr/share/plymouth/themes/asiros"
     PLY_SPINNER="${ROOTFS}/usr/share/plymouth/themes/spinner"
     [[ -f "${PLY_THEME}/asiros.plymouth" ]] || die "asir-branding did not install the AsirOS Plymouth theme."
-    rsvg-convert -w 160 -h 160 -o "${PLY_THEME}/watermark.png" "${REPO_ROOT}/branding/logos/asiros-logo-dark.svg"
+    # Width only, so the 512x360 logo keeps its shape (a square size stretched it).
+    rsvg-convert -w 228 -o "${PLY_THEME}/watermark.png" "${REPO_ROOT}/branding/logos/asiros-logo-dark.svg"
     cp "${PLY_SPINNER}"/throbber-*.png "${PLY_THEME}/"
     for img in bullet entry lock capslock keyboard keymap-render; do
         if [[ -f "${PLY_SPINNER}/${img}.png" ]]; then

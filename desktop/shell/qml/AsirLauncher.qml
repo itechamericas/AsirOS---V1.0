@@ -172,6 +172,10 @@ AsirGlass {
         }
 
         // All real installed applications from standard Linux .desktop entries (never hardcoded)
+        Connections {
+            target: launcher.shell
+            function onLauncherOpenChanged() { if (launcher.shell.launcherOpen) grid.refresh(); }
+        }
         AsirAppGrid {
             id: grid
             Layout.fillWidth: true

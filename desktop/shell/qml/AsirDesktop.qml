@@ -55,6 +55,7 @@ Window {
     property string settingsPage: "appearance"
     property bool welcomeOpen: false
     property bool liveLockOpen: false
+    property string endSessionAction: ""   // logout | reboot | poweroff: AsirEndSessionDialog asks first
     property var recentApps: []
     readonly property bool popupOpen: launcherOpen || controlOpen || calendarOpen || notificationsOpen
 
@@ -268,6 +269,7 @@ Window {
     AsirSettingsWindow { shell: shell }
     AsirWelcomeWindow { shell: shell }
     AsirLiveLock { shell: shell }
+    AsirEndSessionDialog { shell: shell }
 
     // Night light: a warm tint over everything that lets input pass through.
     Window {

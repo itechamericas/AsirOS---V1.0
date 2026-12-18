@@ -117,5 +117,35 @@ class QuickSettingsTests(unittest.TestCase):
         self.assertIn("Relogin=true", conf)
 
 
+class EndSessionAndLogoTests(unittest.TestCase):
+    def test_power_actions_ask_first_like_ubuntu(self) -> None:
+        dialog = (QML / "AsirEndSessionDialog.qml").read_text(encoding="utf-8")
+        self.assertIn("property int remaining: 60", dialog)
+        for text in ("will power off automatically in", "will restart automatically in",
+                     "will be logged out automatically in"):
+            self.assertIn(text, dialog)
+        self.assertIn("Keys.onEscapePressed: dlg.cancel()", dialog)
+        buttons = (QML / "AsirSessionButtons.qml").read_text(encoding="utf-8")
+        self.assertIn("buttons.shell.endSessionAction = modelData.id", buttons)
+        desktop = (QML / "AsirDesktop.qml").read_text(encoding="utf-8")
+        self.assertIn("AsirEndSessionDialog { shell: shell }", desktop)
+
+    def test_logo_is_never_stretched(self) -> None:
+        for path in QML.glob("*.qml"):
+            text = path.read_text(encoding="utf-8")
+            for block in re.findall(r"Image \{(.*?)\n\s*\}", text, re.S):
+                if "asiros-logo" in block:
+                    self.assertIn("PreserveAspectFit", block, path.name)
+        build = (REPO_ROOT / "scripts/build-rootfs.sh").read_text(encoding="utf-8")
+        self.assertNotIn("-w 160 -h 160", build)
+        branding = (REPO_ROOT / "installer/calamares/branding/asiros/branding.desc").read_text(encoding="utf-8")
+        self.assertIn("asiros-logo-square.svg", branding)
+        self.assertTrue((REPO_ROOT / "branding/logos/asiros-logo-square.svg").is_file())
+
+    def test_launcher_rescans_apps_when_opened(self) -> None:
+        launcher = (QML / "AsirLauncher.qml").read_text(encoding="utf-8")
+        self.assertIn("grid.refresh()", launcher)
+
+
 if __name__ == "__main__":
     unittest.main()
