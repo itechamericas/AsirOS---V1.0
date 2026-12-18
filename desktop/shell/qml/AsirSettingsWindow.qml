@@ -35,6 +35,7 @@ Window {
         { id: "input",      label: "Input",      icon: "preferences-desktop-mouse" },
         { id: "clipboard",  label: "Clipboard",  icon: "edit-copy" },
         { id: "network",    label: "Network",    icon: "preferences-system-network" },
+        { id: "bluetooth",  label: "Bluetooth",  icon: "preferences-system-bluetooth" },
         { id: "sound",      label: "Sound",      icon: "preferences-desktop-sound" },
         { id: "power",      label: "Power",      icon: "preferences-system-power-management" },
         { id: "security",   label: "Security",   icon: "preferences-security" },
@@ -243,7 +244,8 @@ Window {
                     sourceComponent: ({
                         appearance: appearancePage, desktop: desktopPage, display: displayPage,
                         input: inputPage, clipboard: clipboardPage, network: networkPage,
-                        sound: soundPage, power: powerPage, security: securityPage, about: aboutPage
+                        bluetooth: bluetoothPage, sound: soundPage, power: powerPage,
+                        security: securityPage, about: aboutPage
                     })[win.shell.settingsPage] || appearancePage
                 }
 
@@ -364,21 +366,221 @@ Window {
     Component {
         id: networkPage
         ColumnLayout {
+            id: netPageRoot
             spacing: 10
-            SectionTitle { text: "Connection" }
+            property string selectedDev: ""
+            property string selectedConn: ""
+            readonly property var ifaces: (win.ubuntu.net && win.ubuntu.net.interfaces) ? win.ubuntu.net.interfaces : []
+            readonly property var wifiList: (win.ubuntu.net && win.ubuntu.net.wifiNetworks) ? win.ubuntu.net.wifiNetworks : []
+
+            function selectInterface(item) {
+                if (!item) return;
+                selectedDev = item.device || "";
+                selectedConn = item.connection || "";
+                netIpField.text = item.ip4 || "";
+                netGwField.text = item.gateway || "";
+                netDnsField.text = item.dns || "";
+            }
+
+            SectionTitle { text: "Network Administrative Center" }
             Card {
                 Row_ {
                     label: win.ubuntu.net.connection || "Not connected"
-                    detail: "NetworkManager · " + (win.ubuntu.net.type || "—")
+                    detail: "NetworkManager · " + (win.ubuntu.net.type || "auto-detecting") + " · " + netPageRoot.ifaces.length + " interface(s) detected"
                     StatusPill { ok: win.ubuntu.net.state === "connected"; text: win.ubuntu.net.state || "unknown" }
                 }
                 Divider {}
-                Row_ { label: "IP address"; Value { text: win.sys.ipAddress || "—" } }
+                Row_ {
+                    label: "Wi-Fi Radio"
+                    detail: "Turns the wireless radio on or off (nmcli radio wifi)."
+                    Row {
+                        spacing: 8
+                        Button { text: "Scan Wi-Fi"; enabled: win.ubuntu.net.wifi === true; onClicked: win.ubuntu.run("net/wifi-scan") }
+                        AsirSwitch { checked: win.ubuntu.net.wifi === true; onToggled: win.ubuntu.setWifi(checked) }
+                    }
+                }
+            }
+
+            SectionTitle { text: "Detected Network Interfaces (Live & Installed)" }
+            Card {
+                Repeater {
+                    model: netPageRoot.ifaces
+                    delegate: ColumnLayout {
+                        required property var modelData
+                        required property int index
+                        Layout.fillWidth: true
+                        spacing: 0
+                        Divider { visible: index > 0 }
+                        Row_ {
+                            label: modelData.device + "  (" + modelData.type + (modelData.connection ? (" · " + modelData.connection) : "") + ")"
+                            detail: "IP: " + (modelData.ip4 || "none") + "  ·  GW: " + (modelData.gateway || "—")
+                                    + "  ·  DNS: " + (modelData.dns || "auto") + "  ·  MAC: " + (modelData.mac || "—")
+                                    + "  ·  Mode: " + (modelData.method || "auto")
+                            Row {
+                                spacing: 6
+                                StatusPill { ok: modelData.state === "connected"; text: modelData.state || "unknown" }
+                                Button { text: "Configure"; onClicked: netPageRoot.selectInterface(modelData) }
+                                Button {
+                                    text: modelData.state === "connected" ? "Disconnect" : "Connect"
+                                    onClicked: win.ubuntu.run((modelData.state === "connected" ? "net/down/" : "net/up/") + modelData.device)
+                                }
+                            }
+                        }
+                    }
+                }
+                Row_ {
+                    visible: netPageRoot.ifaces.length === 0
+                    label: "No network interfaces detected"
+                    detail: "Connect an Ethernet cable or wireless adapter; NetworkManager auto-detects new interfaces."
+                }
+            }
+
+            SectionTitle { text: "IPv4 & DNS Configuration" + (netPageRoot.selectedDev ? (" — " + netPageRoot.selectedDev) : "") }
+            Card {
+                Row_ {
+                    label: "Target connection"
+                    detail: netPageRoot.selectedConn ? (netPageRoot.selectedConn + " on " + netPageRoot.selectedDev)
+                                                     : "Click 'Configure' on any interface above to edit IP, Gateway, and DNS."
+                    Button {
+                        text: "Use DHCP (Auto)"
+                        enabled: netPageRoot.selectedConn.length > 0
+                        onClicked: {
+                            win.ubuntu.run("net/dhcp/" + encodeURIComponent(netPageRoot.selectedConn));
+                            if (netPageRoot.selectedDev.length > 0) win.ubuntu.run("net/reapply/" + netPageRoot.selectedDev);
+                        }
+                    }
+                }
                 Divider {}
                 Row_ {
-                    label: "Wi-Fi"
-                    detail: "Turns the wireless radio on or off (nmcli radio wifi)."
-                    AsirSwitch { checked: win.ubuntu.net.wifi === true; onToggled: win.ubuntu.setWifi(checked) }
+                    label: "IPv4 Address / CIDR"
+                    detail: "Static address with prefix length, e.g. 192.168.1.50/24"
+                    TextField { id: netIpField; width: 220; placeholderText: "192.168.1.50/24" }
+                }
+                Divider {}
+                Row_ {
+                    label: "Default Gateway"
+                    detail: "Router IPv4 address, e.g. 192.168.1.1"
+                    TextField { id: netGwField; width: 220; placeholderText: "192.168.1.1" }
+                }
+                Divider {}
+                Row_ {
+                    label: "DNS Servers"
+                    detail: "Comma-separated IPv4 resolvers, e.g. 1.1.1.1, 9.9.9.9"
+                    TextField { id: netDnsField; width: 220; placeholderText: "1.1.1.1, 9.9.9.9" }
+                }
+                Divider {}
+                Row_ {
+                    label: "Apply changes"
+                    detail: "Writes to NetworkManager and reapplies the interface live."
+                    Row {
+                        spacing: 8
+                        Button {
+                            text: "Update DNS"
+                            enabled: netPageRoot.selectedConn.length > 0
+                            onClicked: {
+                                win.ubuntu.run("net/dns/" + encodeURIComponent(netPageRoot.selectedConn + "|" + netDnsField.text.trim()));
+                                if (netPageRoot.selectedDev.length > 0) win.ubuntu.run("net/reapply/" + netPageRoot.selectedDev);
+                            }
+                        }
+                        Button {
+                            text: "Apply Static IP"
+                            enabled: netPageRoot.selectedConn.length > 0 && netIpField.text.trim().length > 0
+                            onClicked: {
+                                var payload = netPageRoot.selectedConn + "|" + netIpField.text.trim() + "|" + netGwField.text.trim() + "|" + netDnsField.text.trim();
+                                win.ubuntu.run("net/static/" + encodeURIComponent(payload));
+                                if (netPageRoot.selectedDev.length > 0) win.ubuntu.run("net/reapply/" + netPageRoot.selectedDev);
+                            }
+                        }
+                    }
+                }
+            }
+
+            SectionTitle { text: "Nearby Wi-Fi Networks"; visible: netPageRoot.wifiList.length > 0 }
+            Card {
+                visible: netPageRoot.wifiList.length > 0
+                Repeater {
+                    model: netPageRoot.wifiList
+                    delegate: ColumnLayout {
+                        required property var modelData
+                        required property int index
+                        Layout.fillWidth: true
+                        spacing: 0
+                        Divider { visible: index > 0 }
+                        Row_ {
+                            label: modelData.ssid
+                            detail: "Signal: " + modelData.signal + "%  ·  Security: " + modelData.security
+                            StatusPill { ok: modelData.active === true; text: modelData.active ? "Connected" : modelData.signal + "%" }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Component {
+        id: bluetoothPage
+        ColumnLayout {
+            spacing: 10
+            readonly property var bt: (win.ubuntu.info && win.ubuntu.info.bluetooth) ? win.ubuntu.info.bluetooth : ({ available: false, powered: false, discoverable: false, controller: "", devices: [] })
+
+            SectionTitle { text: "Smart Bluetooth" }
+            Card {
+                Row_ {
+                    label: bt.available ? ("Adapter: " + (bt.controller || "Bluetooth")) : "No Bluetooth hardware detected"
+                    detail: bt.available ? "BlueZ controller active. Pair headphones, keyboards, and mice."
+                                         : "This system does not currently expose a Bluetooth controller. Plug in a USB Bluetooth adapter to activate automatically."
+                    StatusPill { ok: bt.available && bt.powered; text: !bt.available ? "Unavailable" : (bt.powered ? "On" : "Off") }
+                }
+                Divider { visible: bt.available }
+                Row_ {
+                    visible: bt.available
+                    label: "Bluetooth Power"
+                    detail: "Turn the local Bluetooth radio on or off."
+                    AsirSwitch { checked: bt.powered === true; onToggled: win.ubuntu.run(checked ? "bt/power/on" : "bt/power/off") }
+                }
+                Divider { visible: bt.available }
+                Row_ {
+                    visible: bt.available
+                    label: "Discoverable"
+                    detail: "Allow nearby Bluetooth devices to see this computer."
+                    Row {
+                        spacing: 8
+                        Button { text: "Scan"; enabled: bt.powered === true; onClicked: win.ubuntu.run("bt/scan/on") }
+                        AsirSwitch { checked: bt.discoverable === true; enabled: bt.powered === true; onToggled: win.ubuntu.run(checked ? "bt/discoverable/on" : "bt/discoverable/off") }
+                    }
+                }
+            }
+
+            SectionTitle { text: "Devices"; visible: bt.available }
+            Card {
+                visible: bt.available
+                Repeater {
+                    model: bt.devices || []
+                    delegate: ColumnLayout {
+                        required property var modelData
+                        required property int index
+                        Layout.fillWidth: true
+                        spacing: 0
+                        Divider { visible: index > 0 }
+                        Row_ {
+                            label: modelData.name
+                            detail: modelData.mac
+                            Row {
+                                spacing: 6
+                                StatusPill { ok: modelData.connected === true; text: modelData.connected ? "Connected" : "Paired" }
+                                Button {
+                                    text: modelData.connected ? "Disconnect" : "Connect"
+                                    onClicked: win.ubuntu.run((modelData.connected ? "bt/disconnect/" : "bt/connect/") + modelData.mac)
+                                }
+                                Button { text: "Remove"; onClicked: win.ubuntu.run("bt/remove/" + modelData.mac) }
+                            }
+                        }
+                    }
+                }
+                Row_ {
+                    visible: (bt.devices || []).length === 0
+                    label: "No Bluetooth devices paired yet"
+                    detail: "Turn Bluetooth on and click Scan to discover nearby devices."
                 }
             }
         }
@@ -447,13 +649,90 @@ Window {
     Component {
         id: securityPage
         ColumnLayout {
+            id: secPageRoot
             spacing: 10
+            readonly property var ufw: (win.ubuntu.info && win.ubuntu.info.ufw) ? win.ubuntu.info.ufw : ({ installed: false, enabled: false, defaultIncoming: "deny", defaultOutgoing: "allow", rules: [] })
+
+            SectionTitle { text: "UFW Firewall Administration" }
+            Card {
+                Row_ {
+                    label: "Uncomplicated Firewall (UFW)"
+                    detail: "Graphical UFW controller. Default incoming: " + (secPageRoot.ufw.defaultIncoming || "deny")
+                            + "  ·  Default outgoing: " + (secPageRoot.ufw.defaultOutgoing || "allow")
+                    Row {
+                        spacing: 8
+                        StatusPill { ok: secPageRoot.ufw.enabled === true; text: secPageRoot.ufw.enabled ? "Enabled" : "Disabled" }
+                        Button { text: "Reload"; enabled: secPageRoot.ufw.installed === true; onClicked: win.ubuntu.run("ufw/reload") }
+                        AsirSwitch {
+                            checked: secPageRoot.ufw.enabled === true
+                            onToggled: win.ubuntu.run(checked ? "ufw/enable" : "ufw/disable")
+                        }
+                    }
+                }
+                Divider {}
+                Row_ {
+                    label: "Default Policies"
+                    detail: "Control traffic that does not match an explicit rule."
+                    Row {
+                        spacing: 6
+                        Button { text: "In: Deny"; onClicked: win.ubuntu.run("ufw/default/deny/incoming") }
+                        Button { text: "In: Reject"; onClicked: win.ubuntu.run("ufw/default/reject/incoming") }
+                        Button { text: "Out: Allow"; onClicked: win.ubuntu.run("ufw/default/allow/outgoing") }
+                        Button { text: "Out: Deny"; onClicked: win.ubuntu.run("ufw/default/deny/outgoing") }
+                    }
+                }
+                Divider {}
+                Row_ {
+                    label: "Add Firewall Rule"
+                    detail: "Enter a port/protocol (e.g. 22/tcp, 443/tcp, 53/udp) or service (ssh, http, https)."
+                    Row {
+                        spacing: 6
+                        ComboBox { id: ufwActionBox; width: 92; model: ["allow", "deny", "reject"] }
+                        TextField { id: ufwPortField; width: 130; placeholderText: "22/tcp" }
+                        Button {
+                            text: "Add Rule"
+                            enabled: ufwPortField.text.trim().length > 0
+                            onClicked: {
+                                win.ubuntu.run("ufw/rule/" + ufwActionBox.currentText + "/" + ufwPortField.text.trim());
+                                ufwPortField.text = "";
+                            }
+                        }
+                    }
+                }
+                Divider {}
+                Row_ {
+                    label: "Quick Presets"
+                    detail: "One-click common server and workstation rules."
+                    Row {
+                        spacing: 6
+                        Button { text: "Allow SSH (22)"; onClicked: win.ubuntu.run("ufw/rule/allow/ssh") }
+                        Button { text: "Allow HTTP (80)"; onClicked: win.ubuntu.run("ufw/rule/allow/80/tcp") }
+                        Button { text: "Allow HTTPS (443)"; onClicked: win.ubuntu.run("ufw/rule/allow/443/tcp") }
+                        Button { text: "Deny SSH"; onClicked: win.ubuntu.run("ufw/rule/deny/ssh") }
+                    }
+                }
+                Repeater {
+                    model: secPageRoot.ufw.rules || []
+                    delegate: ColumnLayout {
+                        required property var modelData
+                        Layout.fillWidth: true
+                        spacing: 0
+                        Divider {}
+                        Row_ {
+                            label: "#" + modelData.num + "  " + modelData.to + "  (" + modelData.action + ")"
+                            detail: "From: " + modelData.from
+                            Button { text: "Delete"; onClicked: win.ubuntu.run("ufw/delete/" + modelData.num) }
+                        }
+                    }
+                }
+            }
+
             SectionTitle { text: "Protection" }
             Card {
                 Row_ {
                     label: "Firewall"
-                    detail: "nftables, default-deny inbound."
-                    StatusPill { ok: win.ubuntu.security.firewall === true; text: win.ubuntu.security.firewall ? "Active" : "Inactive" }
+                    detail: "UFW / nftables, default-deny inbound."
+                    StatusPill { ok: win.ubuntu.security.firewall === true || secPageRoot.ufw.enabled === true; text: (win.ubuntu.security.firewall || secPageRoot.ufw.enabled) ? "Active" : "Inactive" }
                 }
                 Divider {}
                 Row_ {

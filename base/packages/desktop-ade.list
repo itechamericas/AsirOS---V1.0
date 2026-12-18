@@ -53,10 +53,11 @@ okular
 gwenview
 ark
 
-# Power, hardware & boot splash
+# Power, hardware, firewall & boot splash
 upower
 power-profiles-daemon
 bluez
+ufw
 plymouth
 plymouth-themes
 

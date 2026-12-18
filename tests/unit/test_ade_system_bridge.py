@@ -138,5 +138,52 @@ class SystemBridgeTests(unittest.TestCase):
         self.assertIn("ubuntu.setPowerProfile(modelData.id)", shell)
         self.assertIn('{ id: "lock",', shell)
 
+    def test_network_admin_bluetooth_and_ufw_actions(self) -> None:
+        self.assertEqual(self.bridge.build_action("net", "up/eth0"), ["nmcli", "device", "connect", "eth0"])
+        self.assertEqual(self.bridge.build_action("net", "down/wlan0"), ["nmcli", "device", "disconnect", "wlan0"])
+        self.assertEqual(self.bridge.build_action("net", "wifi-scan"), ["nmcli", "device", "wifi", "rescan"])
+        self.assertEqual(
+            self.bridge.build_action("net", "static/Wired connection 1|192.168.1.50/24|192.168.1.1|1.1.1.1,9.9.9.9"),
+            ["nmcli", "connection", "modify", "Wired connection 1",
+             "ipv4.method", "manual", "ipv4.addresses", "192.168.1.50/24",
+             "ipv4.gateway", "192.168.1.1", "ipv4.dns", "1.1.1.1 9.9.9.9"],
+        )
+        self.assertEqual(
+            self.bridge.build_action("net", "dns/Wired connection 1|8.8.8.8, 1.1.1.1"),
+            ["nmcli", "connection", "modify", "Wired connection 1",
+             "ipv4.dns", "8.8.8.8 1.1.1.1", "ipv4.ignore-auto-dns", "yes"],
+        )
+        self.assertEqual(
+            self.bridge.build_action("net", "dhcp/Wired connection 1")[:6],
+            ["nmcli", "connection", "modify", "Wired connection 1", "ipv4.method", "auto"],
+        )
+        # Reject invalid IP/CIDR/injection
+        self.assertIsNone(self.bridge.build_action("net", "static/eth0|999.1.1.1/24||"))
+        self.assertIsNone(self.bridge.build_action("net", "up/eth0;rm -rf /"))
+
+        # Smart Bluetooth actions
+        self.assertEqual(self.bridge.build_action("bt", "power/on"), ["bluetoothctl", "power", "on"])
+        self.assertEqual(self.bridge.build_action("bt", "connect/AA:BB:CC:DD:EE:FF"),
+                         ["bluetoothctl", "connect", "AA:BB:CC:DD:EE:FF"])
+        self.assertIsNone(self.bridge.build_action("bt", "connect/not-a-mac"))
+
+        # UFW Firewall GUI actions
+        self.assertEqual(self.bridge.build_action("ufw", "enable"), ["pkexec", "ufw", "--force", "enable"])
+        self.assertEqual(self.bridge.build_action("ufw", "disable"), ["pkexec", "ufw", "disable"])
+        self.assertEqual(self.bridge.build_action("ufw", "default/deny/incoming"),
+                         ["pkexec", "ufw", "default", "deny", "incoming"])
+        self.assertEqual(self.bridge.build_action("ufw", "rule/allow/443/tcp"),
+                         ["pkexec", "ufw", "allow", "443/tcp"])
+        self.assertEqual(self.bridge.build_action("ufw", "delete/3"),
+                         ["pkexec", "ufw", "--force", "delete", "3"])
+        self.assertIsNone(self.bridge.build_action("ufw", "rule/allow/443;id"))
+        self.assertIsNone(self.bridge.build_action("ufw", "delete/0"))
+
+        # Settings UI exposes Network Admin, Smart Bluetooth, and UFW Firewall GUI
+        settings_qml = read("desktop/shell/qml/AsirSettingsWindow.qml")
+        self.assertIn("Network Administrative Center", settings_qml)
+        self.assertIn("Smart Bluetooth", settings_qml)
+        self.assertIn("UFW Firewall Administration", settings_qml)
+
 if __name__ == "__main__":
     unittest.main()
