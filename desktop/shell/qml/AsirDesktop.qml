@@ -8,6 +8,7 @@
 //   AsirTopBar        top layer, reserves the top edge: launcher, workspaces, clock, status
 //   AsirDock          top layer, reserves the bottom edge: pinned and running applications
 //   AsirPopups        overlay layer while open: launcher, control center, calendar
+//   AsirLiveLock      overlay layer, live session only: password-free lock screen
 //   AsirTerminalWindow, AsirSettingsWindow, AsirWelcomeWindow
 //                     ordinary windows, managed by KWin like any application
 //
@@ -54,6 +55,7 @@ Window {
     property bool settingsOpen: false
     property string settingsPage: "appearance"
     property bool welcomeOpen: false
+    property bool liveLockOpen: false
     readonly property bool popupOpen: launcherOpen || controlOpen || calendarOpen || notificationsOpen
 
     // Pop-ups float over application windows. When KWin is not blurring behind them
@@ -105,6 +107,15 @@ Window {
     function toggleTerminal() {
         closePopups();
         terminalOpen = !terminalOpen;
+    }
+    // Live session: AsirOS's own password-free lock screen (the live account has no password,
+    // so KDE's locker could not be unlocked). Installed systems: KDE's locker via logind.
+    function lockScreen() {
+        closePopups();
+        if (ubuntu.isLive)
+            liveLockOpen = true;
+        else
+            ubuntu.power("lock");
     }
     function openSettings(page) {
         closePopups();
@@ -194,6 +205,7 @@ Window {
     AsirTerminalWindow { shell: shell }
     AsirSettingsWindow { shell: shell }
     AsirWelcomeWindow { shell: shell }
+    AsirLiveLock { shell: shell }
 
     // Night light: a warm tint over everything that lets input pass through.
     Window {

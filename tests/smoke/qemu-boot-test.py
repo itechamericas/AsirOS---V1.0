@@ -35,17 +35,17 @@ DIRECT_CMDLINE = (
 )
 SHELL_PROMPT = "asir@asiros:"
 LOGIN_PROMPT = "asiros login:"
-GRUB_MENU_MARKER = "Try AsirOS 1.0"
+GRUB_MENU_MARKER = "AsirOS 1.0 (Dawn)"
 # First kernel line; printed on the serial console only after GRUB boots an entry.
 KERNEL_BOOT_MARKER = "Linux version"
 GRUB_KEY_UP = b"\x1b[A"
 GRUB_KEY_DOWN = b"\x1b[B"
 GRUB_KEY_ENTER = b"\r"
 # Each attempt first moves the highlight to the top (GRUB does not wrap), then
-# selects the third entry (Serial Console). Keys are sent one at a time because
+# selects the second entry (Serial Console). Keys are sent one at a time because
 # a single burst of arrow keys is not reliably read under BIOS.
 GRUB_SERIAL_ENTRY_KEY_SEQUENCE = (
-    [GRUB_KEY_UP] * 4 + [GRUB_KEY_DOWN, GRUB_KEY_DOWN, GRUB_KEY_ENTER]
+    [GRUB_KEY_UP] * 4 + [GRUB_KEY_DOWN, GRUB_KEY_ENTER]
 )
 GRUB_KEY_GAP_SECONDS = 0.3
 IDENTITY_BANNER = "AsirOS 1.0 (Dawn)"
@@ -202,7 +202,7 @@ def run_direct(proc: subprocess.Popen, deadline: float, chunks: list[str]) -> in
 
 
 def select_serial_grub_entry(proc: subprocess.Popen, out_fd: int, deadline: float, buf: list[str]) -> bool:
-    """Choose GRUB's Serial Console entry (third) and wait for the kernel to start.
+    """Choose GRUB's Serial Console entry (second) and wait for the kernel to start.
 
     GRUB's default entry only writes to the VGA console, so the serial check
     needs the Serial Console entry. GRUB can drop keystrokes sent before it is

@@ -1325,7 +1325,16 @@ Window {
                         anchors.margins: 14
                         spacing: 6
                         Text { text: "About AsirOS 1.0 (Dawn)"; font.family: AsirTheme.fontFamily; font.pixelSize: 13; font.weight: Font.DemiBold; color: AsirTheme.textPrimary }
-                        Text { text: "Created by Nesar Asir  •  n.asir@it-americas.com"; font.family: AsirTheme.fontFamily; font.pixelSize: 12; color: AsirTheme.textSecondary }
+                        Text {
+                            text: "Created by Nesar Asir, engineer  •  <a href=\"mailto:n.asir@it-americas.com\">n.asir@it-americas.com</a>  •  "
+                                  + "<a href=\"https://www.linkedin.com/in/nesar-asir-714b25183\">LinkedIn</a>  •  "
+                                  + "<a href=\"https://github.com/nesar315?tab=overview&amp;from=2026-11-01&amp;to=2026-11-30\">GitHub</a>"
+                            textFormat: Text.StyledText
+                            linkColor: AsirTheme.accent
+                            onLinkActivated: (link) => Qt.openUrlExternally(link)
+                            font.family: AsirTheme.fontFamily; font.pixelSize: 12; color: AsirTheme.textSecondary
+                            HoverHandler { cursorShape: parent.hoveredLink !== "" ? Qt.PointingHandCursor : Qt.ArrowCursor }
+                        }
                         Text { text: sys.osName + "  •  Kernel " + sys.kernelVersion; font.family: AsirTheme.fontFamily; font.pixelSize: 12; color: AsirTheme.textSecondary }
                         Text { text: "Desktop: Asir Desktop Environment on " + sys.sessionType + " (KWin 6)"; font.family: AsirTheme.fontFamily; font.pixelSize: 12; color: AsirTheme.textSecondary }
                         Text { text: "Security: " + (sys.apparmorEnabled ? "AppArmor enabled" : "AppArmor not enabled") + "  •  " + sys.firewallState; font.family: AsirTheme.fontFamily; font.pixelSize: 12; color: sys.apparmorEnabled ? AsirTheme.success : AsirTheme.warning }

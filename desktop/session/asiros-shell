@@ -25,6 +25,12 @@ if [[ -x /usr/libexec/asiros-system ]] && ! pgrep -u "$(id -u)" -f "asiros-syste
     /usr/libexec/asiros-system state "${STATE_FILE}" &
 fi
 
+# Display: on a VM's first session, a full-size mode (up to 4K) instead of the hypervisor's small
+# default (Hyper-V starts at 1024x768). Real monitors keep their native mode. Runs once per user.
+if [[ -x /usr/libexec/asiros-system ]]; then
+    (sleep 2 && exec /usr/libexec/asiros-system display-setup) >/dev/null 2>&1 &
+fi
+
 # Live session (not the installer-only boot): open the installer once, as Ubuntu and Fedora do.
 # The launcher exists only on the live medium; installed systems never have it.
 INSTALLER_ENTRY="/usr/share/applications/asiros-install.desktop"

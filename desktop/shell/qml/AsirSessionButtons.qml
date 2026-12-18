@@ -72,7 +72,10 @@ RowLayout {
                 armed = false;
                 confirmHint.text = "";
                 buttons.shell.closePopups();
-                buttons.shell.ubuntu.power(modelData.id);
+                if (modelData.id === "lock")
+                    buttons.shell.lockScreen();   // live: password-free AsirLiveLock
+                else
+                    buttons.shell.ubuntu.power(modelData.id);
             }
         }
     }
