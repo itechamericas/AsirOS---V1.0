@@ -1,0 +1,14 @@
+Source: asiros-workspaces
+Section: x11
+Priority: optional
+Maintainer: AsirOS Release Engineering <release@asiros.org>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.6.2
+Homepage: https://github.com/itechamericas/AsirOS---V1.0
+
+Package: asiros-workspaces
+Architecture: all
+Depends: ${misc:Depends}, asiros-shell, asiros-compositor
+Description: AsirOS ADE 1.0 virtual workspaces and Overview integration
+ Connects KWin 6 virtual desktops, window tiling, and Overview to the ADE
+ top bar workspace switcher and keyboard shortcuts.

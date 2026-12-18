@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# AsirOS 1.0 — Signed Local APT Repository Builder (Phase 3)
-# Publishes the SHA-256 verified asir-* .deb packages from ${ASIROS_BUILD_ROOT}/debs into a
-# reprepro-managed, GPG-signed APT repository at ${ASIROS_BUILD_ROOT}/repo, exports the public
-# archive key, and verifies the InRelease signature before declaring success.
+# AsirOS 1.0 — Signed APT Repository Builder (OS & Standalone ADE)
+# Publishes SHA-256 verified asir-*.deb and asiros-*.deb packages from ${ASIROS_BUILD_ROOT}/debs
+# into a reprepro-managed, GPG-signed APT repository at ${ASIROS_BUILD_ROOT}/repo, exports the
+# public archive key, and verifies the InRelease & Release.gpg signatures before succeeding.
 #
 # Signing key (never committed to Git, never generated silently):
 #   ASIROS_REPO_SIGNING_KEY=<40-hex fingerprint>  key already present in the caller's GnuPG keyring
 #   --dev-key                                     ephemeral passphrase-less key in the build root,
-#                                                 for local/QEMU testing ONLY (never publish it)
+#                                                 for local/QEMU/CI testing ONLY (never publish it)
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
@@ -21,10 +21,12 @@ die() { printf '[build-repo] ERROR: %s\n' "$*" >&2; exit 1; }
 
 usage() {
     cat <<EOF
-Usage: $0 [--dev-key]
+Usage: $0 [--dev-key] [--codename <suite>] [--repo-url <url>]
 
-  --dev-key   Generate/reuse an INSECURE passphrase-less signing key under
-              \${ASIROS_BUILD_ROOT}/repo-dev-gnupg for local testing only.
+  --dev-key           Generate/reuse an INSECURE passphrase-less signing key under
+                      \${ASIROS_BUILD_ROOT}/repo-dev-gnupg for local testing only.
+  --codename <suite>  Override APT suite codename (default from repositories/conf/distributions).
+  --repo-url <url>    HTTPS URI to write into asiros.sources (default: file://\${APT_REPO}).
 
 Without --dev-key, ASIROS_REPO_SIGNING_KEY must hold the fingerprint of a signing key
 already available in your GnuPG keyring (offline/HSM key at release time).
@@ -32,9 +34,17 @@ EOF
 }
 
 DEV_KEY="false"
+CODENAME_OVERRIDE=""
+REPO_URL=""
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --dev-key) DEV_KEY="true"; shift ;;
+        --codename)
+            [[ $# -ge 2 ]] || die "--codename requires a value."
+            CODENAME_OVERRIDE="$2"; shift 2 ;;
+        --repo-url)
+            [[ $# -ge 2 ]] || die "--repo-url requires a value."
+            REPO_URL="$2"; shift 2 ;;
         -h|--help) usage; exit 0 ;;
         *) usage >&2; die "Unknown option: $1" ;;
     esac
@@ -55,15 +65,15 @@ esac
 DEBS_DIR="${BUILD_ROOT_CANON}/debs"
 APT_REPO="${BUILD_ROOT_CANON}/repo"
 DIST_TEMPLATE="${REPO_ROOT}/repositories/conf/distributions"
-CODENAME="$(awk -F': *' '/^Codename:/ {print $2; exit}' "${DIST_TEMPLATE}")"
-[[ "${CODENAME}" =~ ^[a-z][a-z0-9-]*$ ]] || die "Invalid Codename in ${DIST_TEMPLATE}."
+CODENAME="${CODENAME_OVERRIDE:-$(awk -F': *' '/^Codename:/ {print $2; exit}' "${DIST_TEMPLATE}")}"
+[[ "${CODENAME}" =~ ^[a-z][a-z0-9-]*$ ]] || die "Invalid Codename '${CODENAME}'."
 
 # 1. Verify the native packages before publishing anything
 [[ -f "${DEBS_DIR}/SHA256SUMS" ]] || die "Missing ${DEBS_DIR}/SHA256SUMS. Run ./scripts/build-packages.sh first."
 log "Verifying package checksums in ${DEBS_DIR}..."
 (cd "${DEBS_DIR}" && sha256sum --strict -c SHA256SUMS)
-mapfile -t DEBS < <(find "${DEBS_DIR}" -maxdepth 1 -type f -name 'asir-*.deb' | sort)
-(( ${#DEBS[@]} > 0 )) || die "No asir-*.deb packages found in ${DEBS_DIR}."
+mapfile -t DEBS < <(find "${DEBS_DIR}" -maxdepth 1 -type f \( -name 'asir-*.deb' -o -name 'asiros-*.deb' \) | sort)
+(( ${#DEBS[@]} > 0 )) || die "No asir-*.deb or asiros-*.deb packages found in ${DEBS_DIR}."
 
 # 2. Resolve the signing key
 if [[ "${DEV_KEY}" == "true" ]]; then
@@ -89,7 +99,9 @@ log "Signing with key ${SIGN_KEY}"
 log "Publishing ${#DEBS[@]} package(s) into ${APT_REPO} (codename ${CODENAME})..."
 rm -rf --one-file-system "${APT_REPO}"
 mkdir -p "${APT_REPO}/conf"
-grep -Ev '^\s*#' "${DIST_TEMPLATE}" > "${APT_REPO}/conf/distributions"
+grep -Ev '^\s*#' "${DIST_TEMPLATE}" \
+    | sed "s/^Codename: .*/Codename: ${CODENAME}/" \
+    > "${APT_REPO}/conf/distributions"
 printf 'SignWith: %s\n' "${SIGN_KEY}" >> "${APT_REPO}/conf/distributions"
 
 for deb in "${DEBS[@]}"; do
@@ -97,12 +109,14 @@ for deb in "${DEBS[@]}"; do
 done
 reprepro --basedir "${APT_REPO}" export "${CODENAME}"
 
-# 4. Export the public archive key and a ready-to-use DEB822 source definition
+# 4. Export the public archive key, fingerprint file, and DEB822 source definition
 gpg --batch --export "${SIGN_KEY}" > "${APT_REPO}/asiros-archive-keyring.gpg"
+printf '%s\n' "${SIGN_KEY}" > "${APT_REPO}/SIGNING_KEY_FINGERPRINT"
+SOURCE_URI="${REPO_URL:-file://${APT_REPO}}"
 cat > "${APT_REPO}/asiros.sources" <<EOF
-# AsirOS ${ASIROS_VERSION} native packages. Replace URIs with the published repository URL.
+# AsirOS ${ASIROS_VERSION} signed APT repository (OS & standalone ADE packages).
 Types: deb
-URIs: file://${APT_REPO}
+URIs: ${SOURCE_URI}
 Suites: ${CODENAME}
 Components: main
 Signed-By: /usr/share/keyrings/asiros-archive-keyring.gpg

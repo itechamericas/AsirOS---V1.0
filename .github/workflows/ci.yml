@@ -1,4 +1,4 @@
-name: AsirOS 1.0 CI
+name: AsirOS 1.0 & ADE CI
 
 on:
   push:
@@ -17,7 +17,7 @@ on:
         options:
           - noble
           - resolute
-        default: "noble"
+        default: "resolute"
 
 permissions:
   contents: read
@@ -38,14 +38,69 @@ jobs:
       - name: Run unit test suite
         run: python3 -m unittest discover -s tests/unit -v
 
-      - name: Run ShellCheck on automation scripts
-        run: shellcheck scripts/*.sh tests/smoke/*.sh installer/scripts/* packages/asir-base/files/usr/libexec/asiros-firstboot
+      - name: Run ShellCheck on installer, lifecycle & automation scripts
+        run: |
+          shellcheck \
+            install.sh update.sh uninstall.sh \
+            scripts/*.sh \
+            tests/smoke/*.sh \
+            tests/integration/*.sh \
+            installer/scripts/* \
+            desktop/session/asiros-session \
+            desktop/session/asiros-shell \
+            desktop/session/asiros-launch \
+            packages/asir-base/files/usr/libexec/asiros-firstboot
 
       - name: Validate nftables ruleset syntax
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends nftables
           sudo nft -c -f security/nftables/nftables.conf
+
+  ade-packages-and-preservation:
+    name: Standalone ADE Packages, Signed Repo & Data Preservation (${{ matrix.label }})
+    needs: verify-and-lint
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: "Ubuntu 24.04 LTS (noble)"
+            image: "ubuntu:24.04"
+            suite: "noble"
+          - label: "Debian 13 (trixie)"
+            image: "debian:trixie"
+            suite: "trixie"
+    container:
+      image: ${{ matrix.image }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install Debian packaging, signing & test dependencies
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            bash ca-certificates curl debhelper devscripts dpkg-dev fakeroot \
+            gnupg gpgv lintian python3 reprepro
+
+      - name: Build standalone ADE .deb packages & run lintian gate
+        env:
+          ASIROS_BUILD_ROOT: /tmp/asiros-ade-ci
+          ASIROS_UBUNTU_SUITE: ${{ matrix.suite }}
+        run: ./scripts/build-packages.sh --ade-only
+
+      - name: Build and verify GPG-signed APT repository (dev key, CI only)
+        env:
+          ASIROS_BUILD_ROOT: /tmp/asiros-ade-ci
+        run: ./scripts/build-repo.sh --dev-key --codename "${{ matrix.suite }}"
+
+      - name: Run installer matrix & data-preservation integration suite
+        env:
+          ASIROS_BUILD_ROOT: /tmp/asiros-ade-ci
+        run: bash tests/integration/test_ade_install_preservation.sh
 
   build-milestone1-iso:
     name: Isolated Milestone 1 ISO Build & Package Check
@@ -86,7 +141,6 @@ jobs:
             /var/lib/asiros-build/out/*.buildinfo
             /var/lib/asiros-build/out/*.sbom.cdx.json
 
-      # --- Boot verification: GitHub-hosted Linux runners expose /dev/kvm; grant access ---
       - name: Enable KVM acceleration for QEMU
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
@@ -103,8 +157,6 @@ jobs:
         shell: bash
         run: python3 tests/smoke/qemu-runtime-checks.py --timeout 900 2>&1 | tee runtime-checks.log
 
-      # Firmware paths are informational until the smoke test selects the GRUB serial entry
-      # (default entry 0 has no serial console, so these time out). Drop continue-on-error then.
       - name: Smoke test — UEFI firmware boot (OVMF + GRUB)
         continue-on-error: true
         shell: bash

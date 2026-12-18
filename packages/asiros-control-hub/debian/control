@@ -1,0 +1,14 @@
+Source: asiros-control-hub
+Section: x11
+Priority: optional
+Maintainer: AsirOS Release Engineering <release@asiros.org>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.6.2
+Homepage: https://github.com/itechamericas/AsirOS---V1.0
+
+Package: asiros-control-hub
+Architecture: all
+Depends: ${misc:Depends}, asiros-shell, asiros-session
+Description: AsirOS ADE 1.0 Command Center / Control Hub component
+ Quick settings hub for audio, display brightness, Wi-Fi, Smart Bluetooth,
+ airplane mode, power profiles, Do Not Disturb, and live theme switching.

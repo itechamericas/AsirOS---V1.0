@@ -1,0 +1,5 @@
+asiros-dock (1.0.0~alpha1) dawn; urgency=medium
+
+  * Modular ADE dock component package.
+
+ -- AsirOS Release Engineering <release@asiros.org>  Fri, 18 Dec 2026 09:50:00 -0800

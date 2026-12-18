@@ -1,5 +1,11 @@
 files/usr/libexec/asiros-session usr/libexec/
 files/usr/libexec/asiros-shell usr/libexec/
 files/usr/libexec/asiros-system usr/libexec/
+files/usr/libexec/asiros-launch usr/libexec/
+files/usr/libexec/asiros-config-migrate usr/libexec/
 files/usr/share/wayland-sessions/asiros-ade.desktop usr/share/wayland-sessions/
-files/etc/xdg/kwinrulesrc etc/xdg/
+files/usr/share/applications/org.asiros.shell.desktop usr/share/applications/
+files/usr/share/applications/asiros-launch.desktop usr/share/applications/
+files/usr/share/applications/asiros-system.desktop usr/share/applications/
+files/usr/share/applications/asiros-about.desktop usr/share/applications/
+files/usr/share/asiros/xdg/ade-mimeapps.list usr/share/asiros/xdg/

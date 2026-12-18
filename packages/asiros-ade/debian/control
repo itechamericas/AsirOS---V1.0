@@ -1,0 +1,40 @@
+Source: asiros-ade
+Section: metapackages
+Priority: optional
+Maintainer: AsirOS Release Engineering <release@asiros.org>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.6.2
+Homepage: https://github.com/itechamericas/AsirOS---V1.0
+
+Package: asiros-ade
+Architecture: all
+Depends: ${misc:Depends},
+         asiros-ade-core,
+         asiros-dock,
+         asiros-launcher,
+         asiros-control-hub,
+         asiros-notifications,
+         asiros-workspaces,
+         pipewire,
+         pipewire-pulse,
+         wireplumber,
+         breeze-icon-theme,
+         fonts-inter,
+         fonts-jetbrains-mono,
+         fonts-noto-core,
+         upower,
+         power-profiles-daemon,
+         brightnessctl,
+         konsole,
+         dolphin,
+         kate,
+         plasma-systemmonitor,
+         plasma-discover
+Recommends: sddm,
+            network-manager,
+            bluez
+Description: AsirOS ADE 1.0 standard standalone desktop environment
+ Installs the standard standalone Asir Desktop Environment (ADE) on a
+ supported Debian or Ubuntu system, including the Dawn shell, dock, launcher,
+ command center, notifications, PipeWire audio, typography, and standard Linux
+ desktop utilities while preserving existing users, data, and OS settings.

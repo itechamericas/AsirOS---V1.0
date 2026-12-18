@@ -4,15 +4,20 @@ Priority: optional
 Maintainer: AsirOS Release Engineering <release@asiros.org>
 Build-Depends: debhelper-compat (= 13)
 Standards-Version: 4.6.2
-Homepage: https://asiros.org/
+Homepage: https://github.com/itechamericas/AsirOS---V1.0
 
 Package: asiros-session
 Architecture: all
 Depends: ${misc:Depends},
+         asiros-compositor,
          kwin-wayland,
          xwayland,
-         python3
-Description: AsirOS 1.0 ADE Wayland session and system bridge
+         python3,
+         libglib2.0-bin
+Description: AsirOS ADE 1.0 Wayland session, launcher helper, and system bridge
  Installs the ADE Wayland session entry (/usr/share/wayland-sessions/asiros-ade.desktop),
- KWin session launcher, ADE shell launcher, allow-listed system bridge
- (/usr/libexec/asiros-system), and KWin z-order rules.
+ KWin session launcher, ADE shell launcher, per-user XDG config initializer
+ (/usr/libexec/asiros-config-migrate), application launcher helper
+ (/usr/libexec/asiros-launch), allow-listed system bridge
+ (/usr/libexec/asiros-system), and ADE-scoped MIME associations without
+ modifying existing desktop environments or host OS identity.

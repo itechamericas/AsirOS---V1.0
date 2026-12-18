@@ -17,6 +17,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 
 REQUIRED_FILES = [
     "README.md",
+    "INSTALL.md",
+    "COMPATIBILITY.md",
     "ARCHITECTURE.md",
     "ROADMAP.md",
     "PROJECT_STATUS.md",
@@ -24,6 +26,9 @@ REQUIRED_FILES = [
     "CONTRIBUTING.md",
     "CHANGELOG.md",
     "LICENSE",
+    "install.sh",
+    "update.sh",
+    "uninstall.sh",
     "Makefile",
     ".gitignore",
     ".gitattributes",

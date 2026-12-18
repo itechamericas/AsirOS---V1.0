@@ -350,6 +350,8 @@ if [[ "${ASIROS_PROFILE}" == "desktop" ]]; then
     # allow-listed asiros-system: URLs -> /usr/libexec/asiros-system.
     install -Dm0755 "${REPO_ROOT}/desktop/session/asiros-system" "${ROOTFS}/usr/libexec/asiros-system"
     install -Dm0644 "${REPO_ROOT}/desktop/session/asiros-system.desktop" "${ROOTFS}/usr/share/applications/asiros-system.desktop"
+    install -Dm0755 "${REPO_ROOT}/desktop/session/asiros-config-migrate" "${ROOTFS}/usr/libexec/asiros-config-migrate"
+    install -Dm0644 "${REPO_ROOT}/desktop/session/ade-mimeapps.list" "${ROOTFS}/usr/share/asiros/xdg/ade-mimeapps.list"
     install -Dm0644 "${REPO_ROOT}/desktop/session/ade-mimeapps.list" "${ROOTFS}/etc/xdg/ade-mimeapps.list"
     chroot "${ROOTFS}" update-desktop-database -q /usr/share/applications
     # Live ISO only: the live user (locked password) may install apps; target-setup removes this.

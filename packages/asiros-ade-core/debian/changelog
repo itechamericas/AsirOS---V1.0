@@ -1,0 +1,5 @@
+asiros-ade-core (1.0.0~alpha1) dawn; urgency=medium
+
+  * Standalone minimal AsirOS ADE metapackage (OS-preserving).
+
+ -- AsirOS Release Engineering <release@asiros.org>  Fri, 18 Dec 2026 09:50:00 -0800

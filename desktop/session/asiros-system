@@ -49,13 +49,22 @@ def read(path):
 
 
 def os_info():
-    pretty = "Ubuntu"
+    pretty = "Linux"
+    distro_id = "linux"
+    codename = ""
     for line in (read("/etc/os-release") or "").splitlines():
         if line.startswith("PRETTY_NAME="):
             pretty = line.split("=", 1)[1].strip().strip('"')
+        elif line.startswith("ID="):
+            distro_id = line.split("=", 1)[1].strip().strip('"').lower()
+        elif line.startswith("VERSION_CODENAME="):
+            codename = line.split("=", 1)[1].strip().strip('"').lower()
     uptime = read("/proc/uptime")
     return {
         "name": pretty,
+        "id": distro_id,
+        "codename": codename,
+        "standalone_ade": distro_id != "asiros",
         "kernel": os.uname().release,
         "host": os.uname().nodename,
         "uptime_s": int(float(uptime.split()[0])) if uptime else 0,
@@ -120,13 +129,63 @@ def _valid_dns_list(dns_str):
     return bool(tokens) and all(_valid_ipv4(t) for t in tokens)
 
 
+def _network_fallback():
+    """Read-only interface telemetry for systems managed by systemd-networkd / netplan / ifupdown."""
+    networkd_active = run("systemctl", "is-active", "systemd-networkd.service") == "active"
+    backend = "systemd-networkd" if networkd_active else "iproute2"
+    interfaces = []
+    primary_conn = ""
+    primary_type = ""
+    raw = run("ip", "-j", "addr", "show")
+    if raw:
+        try:
+            items = json.loads(raw)
+        except ValueError:
+            items = []
+        for item in items:
+            dev = item.get("ifname", "")
+            if not dev or dev == "lo":
+                continue
+            oper = (item.get("operstate") or "unknown").lower()
+            mac = item.get("address", "")
+            ip4 = ""
+            for addr in item.get("addr_info", []):
+                if addr.get("family") == "inet" and addr.get("local"):
+                    ip4 = f"{addr['local']}/{addr.get('prefixlen', 24)}"
+                    break
+            kind = "wifi" if os.path.isdir(f"/sys/class/net/{dev}/wireless") else "ethernet"
+            dstate = "connected" if oper == "up" and ip4 else oper
+            if dstate == "connected" and not primary_conn:
+                primary_conn, primary_type = dev, kind
+            interfaces.append({
+                "device": dev,
+                "type": kind,
+                "state": dstate,
+                "connection": "",
+                "mac": mac,
+                "method": "external",
+                "ip4": ip4,
+                "gateway": "",
+                "dns": "",
+                "carrier": oper,
+            })
+    return {
+        "ok": bool(interfaces),
+        "backend": backend,
+        "mutable": False,
+        "state": "connected" if primary_conn else "unavailable",
+        "connection": primary_conn,
+        "type": primary_type,
+        "wifi": False,
+        "interfaces": interfaces,
+        "wifiNetworks": [],
+    }
+
+
 def network():
     state = run("nmcli", "-t", "-f", "STATE", "general")
     if state is None:
-        return {
-            "ok": False, "state": "unavailable", "connection": "", "type": "",
-            "wifi": False, "interfaces": [], "wifiNetworks": [],
-        }
+        return _network_fallback()
     conn, ctype = "", ""
     for line in (run("nmcli", "-t", "-f", "NAME,TYPE", "connection", "show", "--active") or "").splitlines():
         name, _, kind = line.rpartition(":")
@@ -197,6 +256,8 @@ def network():
 
     return {
         "ok": True,
+        "backend": "NetworkManager",
+        "mutable": True,
         "state": state,
         "connection": conn,
         "type": ctype,

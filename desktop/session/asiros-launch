@@ -17,12 +17,22 @@ if [[ ! "${id}" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]; then
 fi
 
 data_home="${XDG_DATA_HOME:-${HOME}/.local/share}"
-for dir in "${data_home}/applications" \
-           "${data_home}/flatpak/exports/share/applications" \
-           /usr/local/share/applications \
-           /usr/share/applications \
-           /var/lib/flatpak/exports/share/applications \
-           /var/lib/snapd/desktop/applications; do
+search_dirs=(
+    "${data_home}/applications"
+    "${data_home}/flatpak/exports/share/applications"
+)
+IFS=':' read -r -a xdg_dirs <<< "${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+for base in "${xdg_dirs[@]}"; do
+    [[ -n "${base}" ]] && search_dirs+=("${base%/}/applications")
+done
+search_dirs+=(
+    /usr/local/share/applications
+    /usr/share/applications
+    /var/lib/flatpak/exports/share/applications
+    /var/lib/snapd/desktop/applications
+)
+
+for dir in "${search_dirs[@]}"; do
     entry="${dir}/${id}.desktop"
     if [[ -f "${entry}" ]]; then
         exec gio launch "${entry}"
