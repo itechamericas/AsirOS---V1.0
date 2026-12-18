@@ -144,6 +144,15 @@
       "backend": "procfs / sysfs / systemd",
       "phase": 6,
       "status": "implemented"
+    },
+    {
+      "id": "asir-calculator",
+      "name": "Asir Calculator",
+      "role": "Standard & scientific calculator with history",
+      "toolkit": "Qt6/QML",
+      "backend": "Qt6 Core / Clipboard",
+      "phase": 6,
+      "status": "implemented"
     }
   ]
 }

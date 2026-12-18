@@ -1,4 +1,5 @@
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -6,6 +7,8 @@
 #include <QProcess>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
+#include <QStandardPaths>
+#include <QStorageInfo>
 #include <QUrl>
 #include <QVariantList>
 #include <QVariantMap>
@@ -18,14 +21,33 @@ static QString humanSize(qint64 bytes)
     return QString::number(bytes / (1024.0 * 1024.0 * 1024.0), 'f', 2) + QStringLiteral(" GB");
 }
 
+static QString formatPermissions(QFileDevice::Permissions p)
+{
+    QString s;
+    s += (p & QFileDevice::ReadOwner)  ? QLatin1Char('r') : QLatin1Char('-');
+    s += (p & QFileDevice::WriteOwner) ? QLatin1Char('w') : QLatin1Char('-');
+    s += (p & QFileDevice::ExeOwner)   ? QLatin1Char('x') : QLatin1Char('-');
+    s += (p & QFileDevice::ReadGroup)  ? QLatin1Char('r') : QLatin1Char('-');
+    s += (p & QFileDevice::WriteGroup) ? QLatin1Char('w') : QLatin1Char('-');
+    s += (p & QFileDevice::ExeGroup)   ? QLatin1Char('x') : QLatin1Char('-');
+    s += (p & QFileDevice::ReadOther)  ? QLatin1Char('r') : QLatin1Char('-');
+    s += (p & QFileDevice::WriteOther) ? QLatin1Char('w') : QLatin1Char('-');
+    s += (p & QFileDevice::ExeOther)   ? QLatin1Char('x') : QLatin1Char('-');
+    return s;
+}
+
 class FilesBackend : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(QString path READ path NOTIFY entriesChanged)
     Q_PROPERTY(QVariantList entries READ entries NOTIFY entriesChanged)
+    Q_PROPERTY(QVariantList favorites READ favorites CONSTANT)
+    Q_PROPERTY(QVariantList volumes READ volumes NOTIFY entriesChanged)
     Q_PROPERTY(QString status READ status NOTIFY entriesChanged)
     Q_PROPERTY(bool showHidden READ showHidden WRITE setShowHidden NOTIFY entriesChanged)
+    Q_PROPERTY(QString filterQuery READ filterQuery WRITE setFilterQuery NOTIFY entriesChanged)
     Q_PROPERTY(QString selectedPath READ selectedPath WRITE setSelectedPath NOTIFY selectionChanged)
+    Q_PROPERTY(QVariantMap selectedInfo READ selectedInfo NOTIFY selectionChanged)
 
 public:
     explicit FilesBackend(QObject *parent = nullptr) : QObject(parent)
@@ -37,12 +59,91 @@ public:
     QVariantList entries() const { return m_entries; }
     QString status() const { return m_status; }
     bool showHidden() const { return m_showHidden; }
+    QString filterQuery() const { return m_filterQuery; }
     QString selectedPath() const { return m_selectedPath; }
+
+    QVariantList favorites() const
+    {
+        QVariantList favs;
+        auto add = [&favs](const QString &label, const QString &icon, const QString &dirPath) {
+            if (!dirPath.isEmpty() && QDir(dirPath).exists()) {
+                QVariantMap m;
+                m.insert(QStringLiteral("label"), label);
+                m.insert(QStringLiteral("icon"), icon);
+                m.insert(QStringLiteral("path"), dirPath);
+                favs.append(m);
+            }
+        };
+        add(QStringLiteral("Home"), QStringLiteral("⌂"), QDir::homePath());
+        add(QStringLiteral("Desktop"), QStringLiteral("▣"), QStandardPaths::writableLocation(QStandardPaths::DesktopLocation));
+        add(QStringLiteral("Documents"), QStringLiteral("▤"), QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation));
+        add(QStringLiteral("Downloads"), QStringLiteral("↓"), QStandardPaths::writableLocation(QStandardPaths::DownloadLocation));
+        add(QStringLiteral("Pictures"), QStringLiteral("◫"), QStandardPaths::writableLocation(QStandardPaths::PicturesLocation));
+        add(QStringLiteral("Music"), QStringLiteral("♪"), QStandardPaths::writableLocation(QStandardPaths::MusicLocation));
+        add(QStringLiteral("Videos"), QStringLiteral("▶"), QStandardPaths::writableLocation(QStandardPaths::MoviesLocation));
+        return favs;
+    }
+
+    QVariantList volumes() const
+    {
+        QVariantList list;
+        for (const QStorageInfo &st : QStorageInfo::mountedVolumes()) {
+            if (!st.isValid() || !st.isReady())
+                continue;
+            const QString root = st.rootPath();
+            if (root.startsWith(QLatin1String("/proc")) || root.startsWith(QLatin1String("/sys"))
+                || root.startsWith(QLatin1String("/dev")) || root.startsWith(QLatin1String("/snap"))
+                || root.startsWith(QLatin1String("/run/credentials")))
+                continue;
+            QVariantMap m;
+            m.insert(QStringLiteral("label"), st.displayName().isEmpty() ? root : st.displayName());
+            m.insert(QStringLiteral("path"), root);
+            m.insert(QStringLiteral("free"), humanSize(st.bytesAvailable()));
+            list.append(m);
+        }
+        return list;
+    }
+
+    QVariantMap selectedInfo() const
+    {
+        QVariantMap infoMap;
+        if (m_selectedPath.isEmpty())
+            return infoMap;
+        const QFileInfo fi(m_selectedPath);
+        if (!fi.exists())
+            return infoMap;
+        infoMap.insert(QStringLiteral("name"), fi.fileName());
+        infoMap.insert(QStringLiteral("path"), fi.absoluteFilePath());
+        infoMap.insert(QStringLiteral("isDir"), fi.isDir());
+        infoMap.insert(QStringLiteral("size"), fi.isDir() ? QStringLiteral("Folder") : humanSize(fi.size()));
+        infoMap.insert(QStringLiteral("permissions"), formatPermissions(fi.permissions()));
+        infoMap.insert(QStringLiteral("owner"), fi.owner() + QLatin1String(":") + fi.group());
+        infoMap.insert(QStringLiteral("modified"), fi.lastModified().toString(QStringLiteral("yyyy-MM-dd HH:mm")));
+
+        QString preview;
+        if (fi.isFile() && fi.size() > 0 && fi.size() < 65536) {
+            QFile f(m_selectedPath);
+            if (f.open(QIODevice::ReadOnly)) {
+                const QByteArray bytes = f.read(2048);
+                if (!bytes.contains('\0'))
+                    preview = QString::fromUtf8(bytes);
+            }
+        }
+        infoMap.insert(QStringLiteral("preview"), preview);
+        return infoMap;
+    }
 
     void setShowHidden(bool on)
     {
         if (m_showHidden == on) return;
         m_showHidden = on;
+        open(m_path);
+    }
+
+    void setFilterQuery(const QString &q)
+    {
+        if (m_filterQuery == q) return;
+        m_filterQuery = q;
         open(m_path);
     }
 
@@ -67,12 +168,17 @@ public:
         if (m_showHidden)
             filters |= QDir::Hidden;
         const auto infos = dir.entryInfoList(filters, QDir::DirsFirst | QDir::Name | QDir::IgnoreCase);
+        const QString needle = m_filterQuery.trimmed();
         for (const QFileInfo &info : infos) {
+            if (!needle.isEmpty() && !info.fileName().contains(needle, Qt::CaseInsensitive))
+                continue;
             QVariantMap row;
             row.insert(QStringLiteral("name"), info.fileName());
             row.insert(QStringLiteral("path"), info.absoluteFilePath());
             row.insert(QStringLiteral("dir"), info.isDir());
             row.insert(QStringLiteral("size"), info.isDir() ? QStringLiteral("Folder") : humanSize(info.size()));
+            row.insert(QStringLiteral("permissions"), formatPermissions(info.permissions()));
+            row.insert(QStringLiteral("modified"), info.lastModified().toString(QStringLiteral("yyyy-MM-dd HH:mm")));
             m_entries.append(row);
         }
         m_status = QString::number(m_entries.size()) + QStringLiteral(" items");
@@ -120,7 +226,8 @@ public:
             emit entriesChanged();
             return;
         }
-        const QString dest = info.dir().filePath(info.completeBaseName() + QStringLiteral("-copy.") + info.suffix());
+        const QString suffix = info.suffix().isEmpty() ? QString() : (QLatin1Char('.') + info.suffix());
+        const QString dest = info.dir().filePath(info.completeBaseName() + QStringLiteral("-copy") + suffix);
         m_status = QFile::copy(m_selectedPath, dest) ? QStringLiteral("Copied") : QStringLiteral("Copy failed");
         open(m_path);
     }
@@ -141,6 +248,21 @@ public:
         open(m_path);
     }
 
+    Q_INVOKABLE void archiveSelected()
+    {
+        if (m_selectedPath.isEmpty()) return;
+        const QFileInfo info(m_selectedPath);
+        const QString outPath = info.dir().filePath(info.fileName() + QStringLiteral(".tar.gz"));
+        const int rc = QProcess::execute(QStringLiteral("tar"), {
+            QStringLiteral("-czf"), outPath,
+            QStringLiteral("-C"), info.absolutePath(),
+            info.fileName()
+        });
+        m_status = (rc == 0) ? QStringLiteral("Created archive ") + QFileInfo(outPath).fileName()
+                             : QStringLiteral("Archive creation failed");
+        open(m_path);
+    }
+
     Q_INVOKABLE void trashSelected()
     {
         if (m_selectedPath.isEmpty()) return;
@@ -158,6 +280,7 @@ signals:
 private:
     QString m_path;
     QString m_status;
+    QString m_filterQuery;
     QString m_selectedPath;
     bool m_showHidden = false;
     QVariantList m_entries;

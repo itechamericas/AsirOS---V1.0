@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Asir Calculator
+GenericName=Calculator
+Comment=Native Qt 6 Fusion scientific and standard calculator for AsirOS
+Exec=asir-calculator
+Icon=accessories-calculator
+Terminal=false
+Categories=Utility;Calculator;Qt;
+Keywords=calculator;math;scientific;arithmetic;asir;
+StartupNotify=true

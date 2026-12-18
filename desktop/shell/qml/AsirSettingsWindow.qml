@@ -260,8 +260,8 @@ Window {
     Component {
         id: appearancePage
         ColumnLayout {
-            spacing: 10
-            SectionTitle { text: "Official AsirOS Themes (9 Presets)" }
+            spacing: 12
+            SectionTitle { text: "Asir Atmosphere — Official Fusion Themes (5)" }
             GridLayout {
                 Layout.fillWidth: true
                 columns: 3
@@ -275,16 +275,16 @@ Window {
                         spacing: 5
                         Rectangle {
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 86
+                            Layout.preferredHeight: 84
                             radius: 14
                             clip: true
                             color: modelData.canvas
                             border.width: AsirTheme.themeId === modelData.id ? 3 : 1
                             border.color: AsirTheme.themeId === modelData.id ? modelData.accent : AsirTheme.border
-                            Rectangle { x: 8; y: 8; width: parent.width - 16; height: 9; radius: 4; color: modelData.surface; opacity: 0.9 }
-                            Rectangle { x: 14; y: 24; width: parent.width * 0.56; height: 38; radius: 8; color: modelData.surface }
+                            Rectangle { x: 8; y: 8; width: parent.width - 16; height: 9; radius: 4; color: modelData.surface; opacity: 0.92 }
+                            Rectangle { x: 14; y: 24; width: parent.width * 0.56; height: 36; radius: 8; color: modelData.surface }
                             Rectangle { x: parent.width - 28; y: 26; width: 16; height: 16; radius: 8; color: modelData.accent }
-                            Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: parent.height - 16; width: parent.width * 0.48; height: 9; radius: 4; color: modelData.surface; opacity: 0.9 }
+                            Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: parent.height - 16; width: parent.width * 0.48; height: 9; radius: 4; color: modelData.surface; opacity: 0.92 }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: AsirTheme.setTheme(modelData.id) }
                         }
                         Text {
@@ -298,32 +298,88 @@ Window {
                     }
                 }
             }
-            SectionTitle { text: "Accent color" }
+            SectionTitle { text: "Accent color (or Adaptive wallpaper accent)" }
             Row {
-                spacing: 12
+                spacing: 10
                 Repeater {
                     model: [
-                        { key: "asir", hex: "#F95700" }, { key: "sapphire", hex: "#4C8DFF" },
-                        { key: "emerald", hex: "#10B981" }, { key: "amethyst", hex: "#8B5CF6" },
-                        { key: "amber", hex: "#F59E0B" }, { key: "crimson", hex: "#F43F5E" },
+                        { key: "glacier", hex: "#0284C7" }, { key: "platinum", hex: "#60A5FA" },
+                        { key: "emerald", hex: "#14B8A6" }, { key: "amethyst", hex: "#8B5CF6" },
+                        { key: "amber", hex: "#F59E0B" },   { key: "crimson", hex: "#E11D48" },
                         { key: "graphite", hex: "#64748B" }
                     ]
                     delegate: Rectangle {
                         required property var modelData
-                        width: 34; height: 34; radius: 17
+                        width: 32; height: 32; radius: 16
                         color: modelData.hex
                         border.width: AsirTheme.accentKey === modelData.key ? 3 : 0
                         border.color: AsirTheme.textPrimary
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: AsirTheme.accentKey = modelData.key }
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                AsirTheme.accentKey = modelData.key;
+                                AsirTheme.setAdaptiveAccent(modelData.hex);
+                            }
+                        }
                     }
                 }
             }
-            SectionTitle { text: "Effects" }
+            SectionTitle { text: "Asir Adaptive Taskbar & Easy Mode" }
             Card {
                 Row_ {
-                    label: "Frosted glass"
-                    detail: "Blur what is behind the top bar, dock and pop-ups (KWin)."
+                    label: "Asir Easy Mode"
+                    detail: "Larger buttons, clear taskbar labels, and simplified beginner-friendly controls."
+                    AsirSwitch { checked: AsirTheme.easyMode; onToggled: AsirTheme.easyMode = checked }
+                }
+                Divider {}
+                Row_ {
+                    label: "Taskbar position"
+                    detail: "Place the Adaptive Taskbar along any screen edge."
+                    Row {
+                        spacing: 6
+                        Button { text: "Bottom"; checkable: true; checked: AsirTheme.taskbarPosition === "bottom"; onClicked: AsirTheme.taskbarPosition = "bottom" }
+                        Button { text: "Top";    checkable: true; checked: AsirTheme.taskbarPosition === "top";    onClicked: AsirTheme.taskbarPosition = "top" }
+                        Button { text: "Left";   checkable: true; checked: AsirTheme.taskbarPosition === "left";   onClicked: AsirTheme.taskbarPosition = "left" }
+                        Button { text: "Right";  checkable: true; checked: AsirTheme.taskbarPosition === "right";  onClicked: AsirTheme.taskbarPosition = "right" }
+                    }
+                }
+                Divider {}
+                Row_ {
+                    label: "Taskbar density"
+                    detail: "Balance compact workspace area with comfortable touch and mouse targets."
+                    Row {
+                        spacing: 6
+                        Button { text: "Compact";     checkable: true; checked: AsirTheme.taskbarDensity === "compact";     onClicked: AsirTheme.taskbarDensity = "compact" }
+                        Button { text: "Comfortable"; checkable: true; checked: AsirTheme.taskbarDensity === "comfortable"; onClicked: AsirTheme.taskbarDensity = "comfortable" }
+                        Button { text: "Spacious";    checkable: true; checked: AsirTheme.taskbarDensity === "spacious";    onClicked: AsirTheme.taskbarDensity = "spacious" }
+                    }
+                }
+                Divider {}
+                Row_ {
+                    label: "Floating taskbar"
+                    detail: "Switch between an adaptive floating taskbar and an edge-to-edge panel."
+                    AsirSwitch { checked: AsirTheme.dockFloating; onToggled: AsirTheme.dockFloating = checked }
+                }
+                Divider {}
+                Row_ {
+                    label: "Auto-hide taskbar"
+                    detail: "Tuck the taskbar out of the way until your pointer reaches the edge."
+                    AsirSwitch { checked: AsirTheme.edgeDock; onToggled: AsirTheme.edgeDock = checked }
+                }
+            }
+            SectionTitle { text: "Visual Effects & Accessibility" }
+            Card {
+                Row_ {
+                    label: "Subtle transparency & blur"
+                    detail: "Translucent surfaces behind the top bar, taskbar, and pop-ups (KWin)."
                     AsirSwitch { checked: AsirTheme.blurEnabled; onToggled: AsirTheme.blurEnabled = checked }
+                }
+                Divider {}
+                Row_ {
+                    label: "High contrast borders"
+                    detail: "Increase surface edge contrast for improved visual legibility."
+                    AsirSwitch { checked: AsirTheme.highContrast; onToggled: AsirTheme.highContrast = checked }
                 }
                 Divider {}
                 Row_ {
@@ -333,44 +389,32 @@ Window {
                 }
                 Divider {}
                 Row_ {
-                    label: "Auto Day / Night theme"
-                    detail: "Automatically switch between Light Mode (07:00) and Dark Mode (19:00)."
+                    label: "Auto Day / Night schedule"
+                    detail: "Automatically switch between Light (07:00) and Midnight (19:00)."
                     AsirSwitch { checked: AsirTheme.autoThemeSchedule; onToggled: AsirTheme.autoThemeSchedule = checked }
                 }
                 Divider {}
                 Row_ {
-                    label: "Auto-hide dock"
-                    detail: "Tuck the dock cleanly out of the way until your pointer reaches the bottom edge."
-                    AsirSwitch { checked: AsirTheme.edgeDock; onToggled: AsirTheme.edgeDock = checked }
-                }
-                Divider {}
-                Row_ {
-                    label: "Floating dock"
-                    detail: "Switch between a floating pill dock and a full-width edge-to-edge panel."
-                    AsirSwitch { checked: AsirTheme.dockFloating; onToggled: AsirTheme.dockFloating = checked }
-                }
-                Divider {}
-                Row_ {
-                    label: "Dock icon magnification"
-                    detail: "Smoothly zoom dock icons when hovered."
-                    AsirSwitch { checked: AsirTheme.dockMagnify; onToggled: AsirTheme.dockMagnify = checked }
-                }
-                Divider {}
-                Row_ {
-                    label: "Dock size"
-                    detail: "Adjust dock height without editing configuration files."
+                    label: "Animation speed"
+                    detail: "Adjust transition timing or turn animations off for low-resource hardware."
                     Row {
                         spacing: 6
-                        Button { text: "Compact"; checkable: true; checked: AsirTheme.dockSize === 52; onClicked: AsirTheme.dockSize = 52 }
-                        Button { text: "Standard"; checkable: true; checked: AsirTheme.dockSize === 62; onClicked: AsirTheme.dockSize = 62 }
-                        Button { text: "Large"; checkable: true; checked: AsirTheme.dockSize === 72; onClicked: AsirTheme.dockSize = 72 }
+                        Button { text: "Off";      checkable: true; checked: AsirTheme.reducedMotion; onClicked: AsirTheme.reducedMotion = true }
+                        Button { text: "Brisk";    checkable: true; checked: !AsirTheme.reducedMotion && AsirTheme.animationSpeed < 0.8; onClicked: { AsirTheme.reducedMotion = false; AsirTheme.animationSpeed = 0.6; } }
+                        Button { text: "Standard"; checkable: true; checked: !AsirTheme.reducedMotion && AsirTheme.animationSpeed >= 0.8 && AsirTheme.animationSpeed <= 1.2; onClicked: { AsirTheme.reducedMotion = false; AsirTheme.animationSpeed = 1.0; } }
                     }
                 }
                 Divider {}
                 Row_ {
-                    label: "Reduced motion (Accessibility)"
-                    detail: "Disable shell transition animations for comfort and performance."
-                    AsirSwitch { checked: AsirTheme.reducedMotion; onToggled: AsirTheme.reducedMotion = checked }
+                    label: "Text scaling"
+                    detail: "Scale interface typography cleanly across shell and native apps."
+                    Row {
+                        spacing: 6
+                        Button { text: "90%";  checkable: true; checked: Math.abs(AsirTheme.textScale - 0.9) < 0.05;  onClicked: AsirTheme.textScale = 0.9 }
+                        Button { text: "100%"; checkable: true; checked: Math.abs(AsirTheme.textScale - 1.0) < 0.05;  onClicked: AsirTheme.textScale = 1.0 }
+                        Button { text: "115%"; checkable: true; checked: Math.abs(AsirTheme.textScale - 1.15) < 0.05; onClicked: AsirTheme.textScale = 1.15 }
+                        Button { text: "130%"; checkable: true; checked: Math.abs(AsirTheme.textScale - 1.3) < 0.05;  onClicked: AsirTheme.textScale = 1.3 }
+                    }
                 }
                 Divider {}
                 Row_ {

@@ -4,3 +4,9 @@ AsirSurface 1.0 AsirSurface.qml
 AsirButton 1.0 AsirButton.qml
 AsirWallpaper 1.0 AsirWallpaper.qml
 AsirGlass 1.0 AsirGlass.qml
+AsirSearchField 1.0 AsirSearchField.qml
+AsirToggle 1.0 AsirToggle.qml
+AsirSlider 1.0 AsirSlider.qml
+AsirDialog 1.0 AsirDialog.qml
+AsirEmptyState 1.0 AsirEmptyState.qml
+AsirContextMenu 1.0 AsirContextMenu.qml

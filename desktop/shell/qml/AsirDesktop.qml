@@ -1,19 +1,14 @@
-// AsirOS 1.0 — ADE desktop shell (Dawn), entry point.
+// AsirOS 1.0 — ADE Fusion Desktop Shell, entry point.
 //
-// The shell is a set of Wayland layer-shell surfaces, the way Plasma and other desktops build
-// theirs: KWin keeps them in their own layers, so application windows are never hidden behind
-// the shell and never cover the top bar or the dock.
+// The shell is a set of Wayland layer-shell surfaces managed natively by KWin:
 //
-//   this window       background layer: wallpaper and desktop widgets
-//   AsirTopBar        top layer, reserves the top edge: launcher, workspaces, clock, status
-//   AsirDock          top layer, reserves the bottom edge: pinned and running applications
-//   AsirPopups        overlay layer while open: launcher, control center, calendar
+//   this window       background layer: Fusion wallpaper, real XDG Desktop shortcuts, optional widgets
+//   AsirTopBar        top layer, reserves top edge: Asir Menu, Asir Spaces, Clock, Tray & Quick Settings
+//   AsirDock          top layer, adaptive taskbar (bottom/top/left/right): pinned/running apps & previews
+//   AsirPopups        overlay layer while open: Application Menu, Command Center, Calendar, Notifications
 //   AsirLiveLock      overlay layer, live session only: password-free lock screen
 //   AsirTerminalWindow, AsirSettingsWindow, AsirWelcomeWindow
-//                     ordinary windows, managed by KWin like any application
-//
-// Run by /usr/libexec/asiros-shell through /usr/libexec/asiros-shell-bin. ShellRoot.qml is the
-// single-window shell used when the layer-shell QML module is missing.
+//                     native KWin-managed application windows
 import QtQuick
 import QtQuick.Window
 import QtCore
@@ -35,14 +30,14 @@ Window {
     width: Screen.width > 0 ? Screen.width : 1280
     height: Screen.height > 0 ? Screen.height : 800
     color: AsirTheme.canvas
-    title: "AsirOS Desktop"
+    title: "AsirOS Fusion Desktop"
 
-    // ---- Live system -------------------------------------------------------------------
+    // ---- Live native Linux services ----------------------------------------------------
     SystemStatus { id: sys }            // /proc, /sys, network interfaces (native)
     TerminalSession { id: term }        // the user's login shell on a pseudo-terminal (native)
-    DesktopTools { id: desk }           // clipboard history and home-directory search
+    DesktopTools { id: desk }           // clipboard history, XDG desktop shortcuts, recent & home search
     NotificationServer { id: notes }    // org.freedesktop.Notifications for this session
-    AsirSystem { id: ubuntu }           // Ubuntu CLI bridge: wpctl, nmcli, systemctl, busctl
+    AsirSystem { id: ubuntu }           // Linux CLI bridge: wpctl, nmcli, systemctl, busctl, kwin
 
     readonly property alias sys: sys
     readonly property alias term: term
@@ -60,6 +55,7 @@ Window {
     property string settingsPage: "appearance"
     property bool welcomeOpen: false
     property bool liveLockOpen: false
+    property var recentApps: []
     readonly property bool popupOpen: launcherOpen || controlOpen || calendarOpen || notificationsOpen
 
     // Pop-ups float over application windows. When KWin is not blurring behind them
@@ -67,11 +63,11 @@ Window {
     // through, so they switch to a near-opaque fill instead.
     property bool compositorBlur: WindowEffects.blurAvailable()
     readonly property bool solidPopups: !AsirTheme.blurEnabled || !compositorBlur
-    readonly property color popupFill: AsirTheme.darkMode ? "#F2101828" : "#F5FFFFFF"
+    readonly property color popupFill: AsirTheme.darkMode ? "#F40F1727" : "#F7FFFFFF"
     onPopupOpenChanged: if (popupOpen) compositorBlur = WindowEffects.blurAvailable()
 
-    readonly property int topBarHeight: 48      // reserved at the top (bar + margins)
-    readonly property int dockReserve: 84       // reserved at the bottom (dock + margins)
+    readonly property int topBarHeight: AsirTheme.easyMode ? 52 : 46
+    readonly property int dockReserve: AsirTheme.dockSize + (AsirTheme.dockFloating ? 20 : 4)
 
     property date now: new Date()
     Timer {
@@ -103,8 +99,16 @@ Window {
             else if (name === "notifications") notificationsOpen = true;
         }
     }
+    function recordRecentApp(appId) {
+        if (!appId) return;
+        var list = (recentApps || []).filter(function (x) { return x !== appId; });
+        list.unshift(appId);
+        if (list.length > 6) list = list.slice(0, 6);
+        recentApps = list;
+    }
     // Starts an installed application through /usr/libexec/asiros-launch (asiros-launch: URLs).
     function launchApp(appId) {
+        recordRecentApp(appId);
         closePopups();
         Qt.openUrlExternally("asiros-launch:" + appId);
     }
@@ -132,20 +136,26 @@ Window {
         id: prefs
         location: StandardPaths.writableLocation(StandardPaths.GenericConfigLocation) + "/asiros/ade.conf"
         category: "Appearance"
-        property string themeId: "aurora"
+        property string themeId: "fusion-midnight"
         property bool darkMode: true
         property bool autoThemeSchedule: false
-        property string accent: "sapphire"
+        property string accent: "platinum"
         property bool blur: true
         property bool reducedMotion: false
+        property real animationSpeed: 1.0
+        property real textScale: 1.0
+        property real transparencyLevel: 0.86
+        property bool highContrast: false
+        property bool easyMode: false
         property bool nightLight: false
-        property bool showWidgets: true
+        property bool showWidgets: false
         property bool welcomeShown: false
         property bool focusMode: false
         property bool edgeDock: false
         property bool dockFloating: true
-        property int dockSize: 62
-        property bool dockMagnify: true
+        property string taskbarPosition: "bottom"
+        property string taskbarDensity: "comfortable"
+        property bool dockMagnify: false
     }
     function applyLowResourceDefaults() {
         if (ubuntu.lowResource) {
@@ -154,21 +164,28 @@ Window {
         }
     }
     Component.onCompleted: {
-        AsirTheme.setTheme(prefs.themeId || "aurora");
+        AsirTheme.setTheme(prefs.themeId || "fusion-midnight");
         AsirTheme.darkMode = prefs.darkMode;
         AsirTheme.autoThemeSchedule = prefs.autoThemeSchedule;
-        AsirTheme.accentKey = prefs.accent;
+        AsirTheme.accentKey = prefs.accent || "platinum";
         AsirTheme.blurEnabled = prefs.blur;
         AsirTheme.reducedMotion = prefs.reducedMotion;
+        AsirTheme.animationSpeed = prefs.animationSpeed;
+        AsirTheme.textScale = prefs.textScale;
+        AsirTheme.transparencyLevel = prefs.transparencyLevel;
+        AsirTheme.highContrast = prefs.highContrast;
+        AsirTheme.easyMode = prefs.easyMode;
         AsirTheme.nightLight = prefs.nightLight;
         AsirTheme.focusMode = prefs.focusMode;
         AsirTheme.edgeDock = prefs.edgeDock;
         AsirTheme.dockFloating = prefs.dockFloating;
-        AsirTheme.dockSize = prefs.dockSize;
+        AsirTheme.taskbarPosition = prefs.taskbarPosition || "bottom";
+        AsirTheme.taskbarDensity = prefs.taskbarDensity || "comfortable";
         AsirTheme.dockMagnify = prefs.dockMagnify;
         AsirTheme.applyScheduledTheme(shell.now.getHours());
         applyLowResourceDefaults();
-        if (!prefs.welcomeShown)
+        // Clean desktop by default: only auto-show Welcome on Live ISO sessions
+        if (!prefs.welcomeShown && ubuntu.isLive)
             welcomeTimer.start();
     }
     Connections {
@@ -186,11 +203,17 @@ Window {
         function onAccentKeyChanged() { prefs.accent = AsirTheme.accentKey; }
         function onBlurEnabledChanged() { prefs.blur = AsirTheme.blurEnabled; }
         function onReducedMotionChanged() { prefs.reducedMotion = AsirTheme.reducedMotion; }
+        function onAnimationSpeedChanged() { prefs.animationSpeed = AsirTheme.animationSpeed; }
+        function onTextScaleChanged() { prefs.textScale = AsirTheme.textScale; }
+        function onTransparencyLevelChanged() { prefs.transparencyLevel = AsirTheme.transparencyLevel; }
+        function onHighContrastChanged() { prefs.highContrast = AsirTheme.highContrast; }
+        function onEasyModeChanged() { prefs.easyMode = AsirTheme.easyMode; }
         function onNightLightChanged() { prefs.nightLight = AsirTheme.nightLight; }
         function onFocusModeChanged() { prefs.focusMode = AsirTheme.focusMode; }
         function onEdgeDockChanged() { prefs.edgeDock = AsirTheme.edgeDock; }
         function onDockFloatingChanged() { prefs.dockFloating = AsirTheme.dockFloating; }
-        function onDockSizeChanged() { prefs.dockSize = AsirTheme.dockSize; }
+        function onTaskbarPositionChanged() { prefs.taskbarPosition = AsirTheme.taskbarPosition; }
+        function onTaskbarDensityChanged() { prefs.taskbarDensity = AsirTheme.taskbarDensity; }
         function onDockMagnifyChanged() { prefs.dockMagnify = AsirTheme.dockMagnify; }
     }
     property alias showWidgets: prefs.showWidgets
@@ -198,7 +221,6 @@ Window {
         prefs.welcomeShown = true;
         welcomeOpen = false;
     }
-    // First login: greet once the desktop has settled.
     Timer { id: welcomeTimer; interval: 1200; onTriggered: shell.welcomeOpen = true }
 
     // ---- Background --------------------------------------------------------------------
@@ -207,18 +229,21 @@ Window {
         anchors.fill: parent
     }
 
-    MouseArea {
+    // Real XDG Desktop shortcuts + Desktop right-click context menu
+    AsirDesktopShortcuts {
+        id: desktopIcons
         anchors.fill: parent
-        onClicked: shell.closePopups()
+        shell: shell
     }
 
+    // Optional desktop widgets (off by default — clean Fusion desktop)
     AsirDesktopWidgets {
         visible: shell.showWidgets && !AsirTheme.focusMode
         shell: shell
-        anchors.left: parent.left
+        anchors.right: parent.right
         anchors.top: parent.top
-        anchors.leftMargin: 40
-        anchors.topMargin: shell.topBarHeight + 36
+        anchors.rightMargin: 36
+        anchors.topMargin: shell.topBarHeight + 28
     }
 
     // ---- Surfaces ----------------------------------------------------------------------
