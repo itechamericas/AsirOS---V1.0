@@ -1,0 +1,14 @@
+Source: asiros-dock
+Section: x11
+Priority: optional
+Maintainer: AsirOS Release Engineering <release@asiros.org>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.6.2
+Homepage: https://github.com/itechamericas/AsirOS---V1.0
+
+Package: asiros-dock
+Architecture: all
+Depends: ${misc:Depends}, asiros-shell, asiros-design-system
+Description: AsirOS ADE 1.0 configurable floating dock component
+ Provides the ADE floating/attached dock integration (pinning, active task
+ indicators, hover magnification, and tooltips) on top of the ADE shell.

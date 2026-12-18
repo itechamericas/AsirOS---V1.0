@@ -1,0 +1,31 @@
+Source: asiros-ade-full
+Section: metapackages
+Priority: optional
+Maintainer: AsirOS Release Engineering <release@asiros.org>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.6.2
+Homepage: https://github.com/itechamericas/AsirOS---V1.0
+
+Package: asiros-ade-full
+Architecture: all
+Depends: ${misc:Depends},
+         asiros-ade,
+         asiros-connect,
+         flatpak,
+         plasma-discover-backend-flatpak,
+         appstream,
+         apt-config-icons,
+         epiphany-browser,
+         spectacle,
+         gwenview,
+         ark,
+         kcalc,
+         okular,
+         htop,
+         partitionmanager,
+         ufw
+Description: AsirOS ADE 1.0 full standalone desktop environment
+ Installs the complete standalone Asir Desktop Environment (ADE) together with
+ Flatpak/AppStream software catalog support, standard Linux desktop
+ applications, system utilities, and UFW integration without modifying host
+ OS identity or user data.

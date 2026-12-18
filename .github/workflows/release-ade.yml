@@ -1,0 +1,131 @@
+name: AsirOS ADE Release Packaging
+
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: "Release channel"
+        type: choice
+        options:
+          - stable
+          - beta
+        default: "stable"
+      release_version:
+        description: "Version tag (e.g. v1.0.0)"
+        type: string
+        required: true
+        default: "v1.0.0"
+
+permissions:
+  contents: read
+
+jobs:
+  build-release-bundles:
+    name: Build Verified ADE Bundles (${{ matrix.suite }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - suite: "noble"
+            image: "ubuntu:24.04"
+          - suite: "trixie"
+            image: "debian:trixie"
+    container:
+      image: ${{ matrix.image }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install Debian build & verification toolchain
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            bash ca-certificates debhelper devscripts dpkg-dev fakeroot gnupg gpgv lintian python3 tar
+
+      - name: Build standalone ADE packages
+        env:
+          ASIROS_BUILD_ROOT: /tmp/asiros-release
+        run: ./scripts/build-packages.sh --ade-only
+
+      - name: Package versioned release bundle & checksums
+        env:
+          CHANNEL: ${{ inputs.channel }}
+          SUITE: ${{ matrix.suite }}
+          VER: ${{ inputs.release_version }}
+        run: |
+          mkdir -p /tmp/asiros-release/dist
+          bundle="asiros-ade-${CHANNEL}-${SUITE}-amd64.tar.gz"
+          tar -C /tmp/asiros-release/debs -czf "/tmp/asiros-release/dist/${bundle}" .
+          cp install.sh update.sh uninstall.sh INSTALL.md COMPATIBILITY.md SECURITY.md CHANGELOG.md /tmp/asiros-release/dist/
+          (cd /tmp/asiros-release/dist && sha256sum "${bundle}" install.sh update.sh uninstall.sh > "SHA256SUMS.${SUITE}")
+          python3 - "/tmp/asiros-release/dist/asiros-ade-${SUITE}.sbom.cdx.json" "${VER}" "${SUITE}" "/tmp/asiros-release/debs" <<'PYEOF'
+          import datetime, hashlib, json, pathlib, sys
+          out, ver, suite, debs_dir = sys.argv[1], sys.argv[2], sys.argv[3], pathlib.Path(sys.argv[4])
+          components = []
+          for deb in sorted(debs_dir.glob("asiros-*.deb")):
+              components.append({
+                  "type": "application",
+                  "name": deb.name.split("_", 1)[0],
+                  "version": ver,
+                  "hashes": [{"alg": "SHA-256", "content": hashlib.sha256(deb.read_bytes()).hexdigest()}],
+              })
+          sbom = {
+              "bomFormat": "CycloneDX",
+              "specVersion": "1.5",
+              "version": 1,
+              "metadata": {
+                  "timestamp": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                  "component": {"type": "operating-system", "name": f"asiros-ade-{suite}", "version": ver},
+              },
+              "components": components,
+          }
+          pathlib.Path(out).write_text(json.dumps(sbom, indent=2) + "\n", encoding="utf-8")
+          PYEOF
+
+      - name: Upload unsigned release bundle artifacts for signing stage
+        uses: actions/upload-artifact@v4
+        with:
+          name: asiros-ade-bundle-${{ matrix.suite }}
+          path: /tmp/asiros-release/dist/*
+
+  sign-and-stage-release:
+    name: Verify, Sign (Protected Key) & Stage Release Assets
+    needs: build-release-bundles
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download built bundles
+        uses: actions/download-artifact@v4
+        with:
+          path: staging
+
+      - name: Consolidate checksums and sign when release GPG secret is configured
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.ASIROS_RELEASE_GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.ASIROS_RELEASE_GPG_PASSPHRASE }}
+        run: |
+          mkdir -p release-out
+          find staging -type f \( -name '*.tar.gz' -o -name '*.sbom.cdx.json' -o -name 'install.sh' -o -name 'update.sh' -o -name 'uninstall.sh' -o -name '*.md' \) -exec cp -f {} release-out/ \;
+          (cd release-out && sha256sum *.tar.gz install.sh update.sh uninstall.sh *.sbom.cdx.json > SHA256SUMS)
+          if [[ -n "${GPG_PRIVATE_KEY}" ]]; then
+            export GNUPGHOME="$(mktemp -d)"
+            chmod 0700 "${GNUPGHOME}"
+            printf '%s' "${GPG_PRIVATE_KEY}" | gpg --batch --import
+            KEY_FPR="$(gpg --batch --list-secret-keys --with-colons | awk -F: '/^fpr:/ {print $10; exit}')"
+            printf '%s' "${GPG_PASSPHRASE}" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+              --armor --detach-sign --local-user "${KEY_FPR}" \
+              --output release-out/SHA256SUMS.asc release-out/SHA256SUMS
+            gpg --batch --export "${KEY_FPR}" > release-out/asiros-archive-keyring.gpg
+            printf '%s\n' "${KEY_FPR}" > release-out/SIGNING_KEY_FINGERPRINT
+            gpgv --keyring release-out/asiros-archive-keyring.gpg release-out/SHA256SUMS.asc release-out/SHA256SUMS
+          else
+            echo "NOTE: ASIROS_RELEASE_GPG_PRIVATE_KEY secret is not configured; release artifacts staged unsigned (NOT published)."
+          fi
+
+      - name: Upload staged release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: asiros-ade-release-${{ inputs.release_version }}
+          path: release-out/*

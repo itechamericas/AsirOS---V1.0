@@ -127,10 +127,12 @@ Window {
         settingsOpen = true;
     }
 
-    // ---- Preferences (~/.config/AsirOS/asiros-shell.conf) ------------------------------
+    // ---- Preferences (~/.config/asiros/ade.conf via XDG_CONFIG_HOME) -------------------
     Settings {
         id: prefs
+        location: StandardPaths.writableLocation(StandardPaths.GenericConfigLocation) + "/asiros/ade.conf"
         category: "Appearance"
+        property string themeId: "aurora"
         property bool darkMode: true
         property bool autoThemeSchedule: false
         property string accent: "sapphire"
@@ -141,6 +143,9 @@ Window {
         property bool welcomeShown: false
         property bool focusMode: false
         property bool edgeDock: false
+        property bool dockFloating: true
+        property int dockSize: 62
+        property bool dockMagnify: true
     }
     function applyLowResourceDefaults() {
         if (ubuntu.lowResource) {
@@ -149,6 +154,7 @@ Window {
         }
     }
     Component.onCompleted: {
+        AsirTheme.setTheme(prefs.themeId || "aurora");
         AsirTheme.darkMode = prefs.darkMode;
         AsirTheme.autoThemeSchedule = prefs.autoThemeSchedule;
         AsirTheme.accentKey = prefs.accent;
@@ -157,6 +163,9 @@ Window {
         AsirTheme.nightLight = prefs.nightLight;
         AsirTheme.focusMode = prefs.focusMode;
         AsirTheme.edgeDock = prefs.edgeDock;
+        AsirTheme.dockFloating = prefs.dockFloating;
+        AsirTheme.dockSize = prefs.dockSize;
+        AsirTheme.dockMagnify = prefs.dockMagnify;
         AsirTheme.applyScheduledTheme(shell.now.getHours());
         applyLowResourceDefaults();
         if (!prefs.welcomeShown)
@@ -168,6 +177,7 @@ Window {
     }
     Connections {
         target: AsirTheme
+        function onThemeIdChanged() { prefs.themeId = AsirTheme.themeId; }
         function onDarkModeChanged() { prefs.darkMode = AsirTheme.darkMode; }
         function onAutoThemeScheduleChanged() {
             prefs.autoThemeSchedule = AsirTheme.autoThemeSchedule;
@@ -179,6 +189,9 @@ Window {
         function onNightLightChanged() { prefs.nightLight = AsirTheme.nightLight; }
         function onFocusModeChanged() { prefs.focusMode = AsirTheme.focusMode; }
         function onEdgeDockChanged() { prefs.edgeDock = AsirTheme.edgeDock; }
+        function onDockFloatingChanged() { prefs.dockFloating = AsirTheme.dockFloating; }
+        function onDockSizeChanged() { prefs.dockSize = AsirTheme.dockSize; }
+        function onDockMagnifyChanged() { prefs.dockMagnify = AsirTheme.dockMagnify; }
     }
     property alias showWidgets: prefs.showWidgets
     function finishWelcome() {

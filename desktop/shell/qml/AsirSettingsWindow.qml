@@ -430,13 +430,23 @@ Window {
 
             SectionTitle { text: "Network Administrative Center" }
             Card {
+                id: netSummaryCard
+                readonly property string netBackend: (win.ubuntu.net && win.ubuntu.net.backend) ? win.ubuntu.net.backend : "NetworkManager"
+                readonly property bool netMutable: !win.ubuntu.net || win.ubuntu.net.mutable !== false
                 Row_ {
                     label: win.ubuntu.net.connection || "Not connected"
-                    detail: "NetworkManager · " + (win.ubuntu.net.type || "auto-detecting") + " · " + netPageRoot.ifaces.length + " interface(s) detected"
+                    detail: netSummaryCard.netBackend + " · " + (win.ubuntu.net.type || "auto-detecting") + " · " + netPageRoot.ifaces.length + " interface(s) detected"
                     StatusPill { ok: win.ubuntu.net.state === "connected"; text: win.ubuntu.net.state || "unknown" }
                 }
-                Divider {}
+                Divider { visible: !netSummaryCard.netMutable }
                 Row_ {
+                    visible: !netSummaryCard.netMutable
+                    label: "External network backend preserved (" + netSummaryCard.netBackend + ")"
+                    detail: "ADE reads your existing interfaces without replacing systemd-networkd/netplan. Live editing requires NetworkManager."
+                }
+                Divider { visible: netSummaryCard.netMutable }
+                Row_ {
+                    visible: netSummaryCard.netMutable
                     label: "Wi-Fi Radio"
                     detail: "Turns the wireless radio on or off (nmcli radio wifi)."
                     Row {
@@ -845,7 +855,7 @@ Window {
                 ColumnLayout {
                     spacing: 2
                     Text { text: win.sys.osName; font.family: AsirTheme.fontFamily; font.pixelSize: 22; font.weight: Font.DemiBold; color: AsirTheme.textPrimary }
-                    Text { text: "Asir Desktop Environment on Ubuntu LTS"; font.family: AsirTheme.fontFamily; font.pixelSize: 13; color: AsirTheme.textSecondary }
+                    Text { text: "Asir Desktop Environment (ADE) 1.0"; font.family: AsirTheme.fontFamily; font.pixelSize: 13; color: AsirTheme.textSecondary }
                 }
             }
             Card {

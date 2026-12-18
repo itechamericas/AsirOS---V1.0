@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+"""AsirOS ADE — Per-user XDG configuration initializer and version-aware migrator.
+
+Creates ADE's own XDG directories (~/.config/asiros, ~/.local/share/asiros,
+~/.cache/asiros, ~/.local/state/asiros) respecting custom XDG_* environment
+variables. Never touches personal user files, never overwrites existing ADE
+settings, and never alters KDE, GNOME, Cinnamon, or XFCE configurations.
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+import sys
+from pathlib import Path
+
+CURRENT_SCHEMA_VERSION = 1
+
+
+def xdg_dir(env_name: str, fallback_rel: str) -> Path:
+    val = os.environ.get(env_name, "").strip()
+    if val and os.path.isabs(val):
+        return Path(val)
+    return Path.home() / fallback_rel
+
+
+def ensure_asiros_xdg_dirs() -> dict[str, Path]:
+    dirs = {
+        "config": xdg_dir("XDG_CONFIG_HOME", ".config") / "asiros",
+        "data": xdg_dir("XDG_DATA_HOME", ".local/share") / "asiros",
+        "cache": xdg_dir("XDG_CACHE_HOME", ".cache") / "asiros",
+        "state": xdg_dir("XDG_STATE_HOME", ".local/state") / "asiros",
+    }
+    for path in dirs.values():
+        path.mkdir(parents=True, exist_ok=True)
+        try:
+            os.chmod(path, 0o700)
+        except OSError:
+            pass
+    return dirs
+
+
+def migrate_user_config() -> Path:
+    dirs = ensure_asiros_xdg_dirs()
+    cfg_dir = dirs["config"]
+    target = cfg_dir / "ade.conf"
+    schema_file = cfg_dir / "schema-version"
+
+    # Non-destructive migration from pre-1.0 Qt Organization path (~/.config/AsirOS/asiros-shell.conf)
+    legacy = xdg_dir("XDG_CONFIG_HOME", ".config") / "AsirOS" / "asiros-shell.conf"
+    if not target.exists() and legacy.is_file():
+        shutil.copy2(legacy, target)
+
+    # First login: write minimal defaults without overwriting any existing file.
+    if not target.exists():
+        target.write_text(
+            "[Appearance]\n"
+            "themeId=aurora\n"
+            "darkMode=true\n"
+            "dockFloating=true\n"
+            "dockSize=62\n"
+            "dockMagnify=true\n"
+            "reducedMotion=false\n",
+            encoding="utf-8",
+        )
+        try:
+            os.chmod(target, 0o600)
+        except OSError:
+            pass
+
+    # Record schema version for future non-destructive upgrades.
+    existing_version = 0
+    if schema_file.is_file():
+        raw = schema_file.read_text(encoding="utf-8").strip()
+        if raw.isdigit():
+            existing_version = int(raw)
+
+    if existing_version < CURRENT_SCHEMA_VERSION:
+        schema_file.write_text(f"{CURRENT_SCHEMA_VERSION}\n", encoding="utf-8")
+        try:
+            os.chmod(schema_file, 0o600)
+        except OSError:
+            pass
+
+    return target
+
+
+def main() -> int:
+    try:
+        migrate_user_config()
+    except OSError as exc:
+        print(f"[asiros-config-migrate] warning: {exc}", file=sys.stderr)
+        return 0
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

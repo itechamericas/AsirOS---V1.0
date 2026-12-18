@@ -1,0 +1,29 @@
+Source: asiros-ade-core
+Section: metapackages
+Priority: optional
+Maintainer: AsirOS Release Engineering <release@asiros.org>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.6.2
+Homepage: https://github.com/itechamericas/AsirOS---V1.0
+
+Package: asiros-ade-core
+Architecture: all
+Depends: ${misc:Depends},
+         asiros-design-system,
+         asiros-compositor,
+         asiros-session,
+         asiros-shell,
+         asiros-themes,
+         asiros-icons,
+         asiros-wallpapers,
+         kwin-wayland,
+         xwayland,
+         xdg-desktop-portal,
+         xdg-desktop-portal-kde,
+         polkit-kde-agent-1,
+         libglib2.0-bin
+Description: AsirOS ADE 1.0 minimal Wayland desktop environment
+ Installs the minimal standalone Asir Desktop Environment (ADE) Wayland
+ session, Dawn shell, design system, compositor defaults, and themes on a
+ supported Debian or Ubuntu operating system without altering OS identity,
+ user accounts, or existing desktop environments.

@@ -1,0 +1,17 @@
+Source: asiros-compositor
+Section: x11
+Priority: optional
+Maintainer: AsirOS Release Engineering <release@asiros.org>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.6.2
+Homepage: https://github.com/itechamericas/AsirOS---V1.0
+
+Package: asiros-compositor
+Architecture: all
+Depends: ${misc:Depends},
+         kwin-wayland,
+         xwayland
+Description: AsirOS ADE 1.0 KWin Wayland compositor defaults
+ Installs ADE-scoped KWin Wayland configuration and window rules under
+ /usr/share/asiros/xdg so ADE compositor defaults apply only inside ADE
+ sessions and never overwrite existing KDE Plasma or other DE settings.
