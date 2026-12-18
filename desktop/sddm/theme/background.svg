@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#060D1C"/>
+      <stop offset="48%" stop-color="#0C1B36"/>
+      <stop offset="100%" stop-color="#071124"/>
+    </linearGradient>
+    <radialGradient id="glowA" cx="24%" cy="22%" r="55%">
+      <stop offset="0%" stop-color="#1D63ED" stop-opacity="0.42"/>
+      <stop offset="55%" stop-color="#0284C7" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#060D1C" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowB" cx="78%" cy="28%" r="50%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.30"/>
+      <stop offset="60%" stop-color="#1E3A8A" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#060D1C" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowC" cx="62%" cy="82%" r="52%">
+      <stop offset="0%" stop-color="#2563EB" stop-opacity="0.28"/>
+      <stop offset="65%" stop-color="#0F172A" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#060D1C" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ribbon1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#60A5FA" stop-opacity="0.18"/>
+      <stop offset="50%" stop-color="#38BDF8" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#0F172A" stop-opacity="0.0"/>
+    </linearGradient>
+    <linearGradient id="ribbon2" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#93C5FD" stop-opacity="0.12"/>
+      <stop offset="60%" stop-color="#1D4ED8" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#050914" stop-opacity="0.22"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1920" height="1080" fill="url(#bg)"/>
+  <rect width="1920" height="1080" fill="url(#glowA)"/>
+  <rect width="1920" height="1080" fill="url(#glowB)"/>
+  <rect width="1920" height="1080" fill="url(#glowC)"/>
+
+  <!-- Sculpted architectural enterprise light ribbons -->
+  <path d="M 0 680 C 480 510, 1140 830, 1920 560 L 1920 1080 L 0 1080 Z" fill="url(#ribbon1)"/>
+  <path d="M 0 820 C 560 690, 1280 940, 1920 710 L 1920 1080 L 0 1080 Z" fill="url(#ribbon2)"/>
+  <path d="M -80 420 C 420 260, 1180 560, 2000 320" fill="none" stroke="#93C5FD" stroke-opacity="0.10" stroke-width="2"/>
+  <path d="M -80 540 C 520 390, 1220 680, 2000 440" fill="none" stroke="#38BDF8" stroke-opacity="0.08" stroke-width="1.5"/>
+</svg>

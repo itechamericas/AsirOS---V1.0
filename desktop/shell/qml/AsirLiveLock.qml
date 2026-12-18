@@ -1,4 +1,4 @@
-// AsirOS 1.0 — lock screen for the live session.
+// AsirOS 1.0 — modern lock screen for the live session.
 //
 // The live account has no password, so KDE's screen locker (which asks for one) could never be
 // unlocked there; asiros-system refuses power/lock on the live medium for that reason. In the live
@@ -34,7 +34,7 @@ Window {
     function unlock() { lock.shell.liveLockOpen = false; }
 
     AsirWallpaper { anchors.fill: parent }
-    Rectangle { anchors.fill: parent; color: "#8C050810" }
+    Rectangle { anchors.fill: parent; color: "#58050A14" }
 
     Item {
         id: keys
@@ -47,65 +47,72 @@ Window {
         onClicked: lock.unlock()
     }
 
-    ColumnLayout {
+    Item {
         id: content
-        anchors.centerIn: parent
-        width: Math.min(parent.width - 80, 620)
-        spacing: 10
+        anchors.fill: parent
         NumberAnimation on opacity { id: fadeIn; from: 0; to: 1; duration: AsirTheme.durationSlow; running: false }
 
-        Image {
-            Layout.alignment: Qt.AlignHCenter
-            Layout.preferredWidth: 72
-            Layout.preferredHeight: 72
-            sourceSize: Qt.size(144, 144)
-            source: "file:///usr/share/asiros/branding/asiros-logo-dark.svg"
-        }
-        Text {
-            Layout.alignment: Qt.AlignHCenter
-            text: Qt.formatTime(lock.shell.now, "HH:mm")
-            font.family: AsirTheme.fontFamily
-            font.pixelSize: 96
-            font.weight: Font.Light
-            color: "#FFFFFF"
-        }
-        Text {
-            Layout.alignment: Qt.AlignHCenter
-            text: Qt.formatDate(lock.shell.now, "dddd, MMMM d")
-            font.family: AsirTheme.fontFamily
-            font.pixelSize: 20
-            color: "#E2E8F0"
-        }
-        Text {
-            Layout.alignment: Qt.AlignHCenter
-            Layout.topMargin: 6
-            text: "AsirOS live session  ·  no password needed"
-            font.family: AsirTheme.fontFamily
-            font.pixelSize: 13
-            color: "#CBD5E1"
-        }
-
-        AsirDeveloperCard {
-            Layout.fillWidth: true
-            Layout.topMargin: 28
-            blurb: "Thanks for trying AsirOS. Install it from the dock when you are ready."
-            onLinkActivated: lock.unlock()
-        }
-
-        Text {
-            Layout.alignment: Qt.AlignHCenter
-            Layout.topMargin: 22
-            text: "Click or press any key to unlock"
-            font.family: AsirTheme.fontFamily
-            font.pixelSize: 14
-            font.weight: Font.Medium
-            color: "#FFFFFF"
-            SequentialAnimation on opacity {
-                running: lock.visible && !AsirTheme.reducedMotion
-                loops: Animation.Infinite
-                NumberAnimation { from: 1; to: 0.45; duration: 1400; easing.type: Easing.InOutSine }
-                NumberAnimation { from: 0.45; to: 1; duration: 1400; easing.type: Easing.InOutSine }
+        // Top-left OS badge
+        RowLayout {
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.margins: 32
+            spacing: 10
+            Image {
+                Layout.preferredWidth: 28
+                Layout.preferredHeight: 28
+                sourceSize: Qt.size(56, 56)
+                source: "file:///usr/share/asiros/branding/asiros-logo-dark.svg"
             }
+            Text {
+                text: "AsirOS 1.0  ·  Fusion"
+                font.family: AsirTheme.fontFamily
+                font.pixelSize: 14
+                font.weight: Font.Medium
+                color: "#E2E8F0"
+            }
+        }
+
+        // Bottom-left Windows-Server-style large clock & date
+        Column {
+            anchors.left: parent.left
+            anchors.bottom: parent.bottom
+            anchors.leftMargin: 56
+            anchors.bottomMargin: 56
+            spacing: 4
+
+            Text {
+                text: Qt.formatTime(lock.shell.now, "HH:mm")
+                font.family: AsirTheme.fontFamily
+                font.pixelSize: 96
+                font.weight: Font.Light
+                font.features: { "tnum": 1 }
+                color: "#FFFFFF"
+            }
+            Text {
+                text: Qt.formatDate(lock.shell.now, "dddd, MMMM d")
+                font.family: AsirTheme.fontFamily
+                font.pixelSize: 26
+                color: "#E2E8F0"
+            }
+            Text {
+                text: "AsirOS live session  ·  no password needed  ·  Click or press any key to unlock"
+                font.family: AsirTheme.fontFamily
+                font.pixelSize: 13
+                color: "#94A3B8"
+                topPadding: 10
+            }
+        }
+
+        // Bottom-right developer card
+        AsirDeveloperCard {
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.rightMargin: 48
+            anchors.bottomMargin: 48
+            width: Math.min(parent.width - 120, 480)
+            blurb: "Live session preview. Use the installer on the taskbar when you are ready to install."
+            onLinkActivated: lock.unlock()
         }
     }
 }
