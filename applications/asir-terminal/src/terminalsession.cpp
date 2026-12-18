@@ -29,6 +29,14 @@ struct winsize makeWinSize(int columns, int rows)
 
 QByteArray keyBytes(const QString &key)
 {
+    if (key.startsWith(QLatin1String("ctrl-")) && key.size() == 6) {
+        const QChar c = key.at(5).toLower();
+        if (c >= QLatin1Char('a') && c <= QLatin1Char('z')) {
+            const char ctrl = static_cast<char>(c.unicode() - 'a' + 1);
+            return QByteArray(1, ctrl);
+        }
+    }
+
     static const QHash<QString, QByteArray> keys = {
         {QStringLiteral("enter"), QByteArray("\r")},
         {QStringLiteral("backspace"), QByteArray("\x7f")},
@@ -41,32 +49,127 @@ QByteArray keyBytes(const QString &key)
         {QStringLiteral("home"), QByteArray("\x1b[H")},
         {QStringLiteral("end"), QByteArray("\x1b[F")},
         {QStringLiteral("delete"), QByteArray("\x1b[3~")},
-        {QStringLiteral("ctrl-a"), QByteArray("\x01")},
-        {QStringLiteral("ctrl-c"), QByteArray("\x03")},
-        {QStringLiteral("ctrl-d"), QByteArray("\x04")},
-        {QStringLiteral("ctrl-e"), QByteArray("\x05")},
-        {QStringLiteral("ctrl-k"), QByteArray("\x0b")},
-        {QStringLiteral("ctrl-l"), QByteArray("\x0c")},
-        {QStringLiteral("ctrl-u"), QByteArray("\x15")},
-        {QStringLiteral("ctrl-w"), QByteArray("\x17")},
-        {QStringLiteral("ctrl-z"), QByteArray("\x1a")},
+        {QStringLiteral("insert"), QByteArray("\x1b[2~")},
+        {QStringLiteral("pageup"), QByteArray("\x1b[5~")},
+        {QStringLiteral("pagedown"), QByteArray("\x1b[6~")},
     };
     return keys.value(key);
 }
 
-// First numeric CSI parameter, or the fallback when it is empty or not a number.
-int csiParam(const QString &params, int fallback)
+int csiParamAt(const QString &params, int index, int fallback)
 {
+    const QString part = params.section(QLatin1Char(';'), index, index);
+    if (part.isEmpty())
+        return fallback;
     bool ok = false;
-    const int value = params.section(QLatin1Char(';'), 0, 0).toInt(&ok);
+    const int value = part.toInt(&ok);
     return ok ? value : fallback;
+}
+
+QString trimTrailingSpaces(const QString &line)
+{
+    qsizetype end = line.size();
+    while (end > 0 && line.at(end - 1) == QLatin1Char(' '))
+        --end;
+    return line.left(end);
 }
 
 } // namespace
 
+void TerminalSession::Screen::reset(int c, int r, bool clearScrollback)
+{
+    cols = qBound(20, c, 400);
+    rows = qBound(5, r, 200);
+    row = 0;
+    col = 0;
+    pendingWrap = false;
+    scrollTop = 0;
+    scrollBottom = rows - 1;
+    savedRow = 0;
+    savedCol = 0;
+    grid.fill(QString(cols, QLatin1Char(' ')), rows);
+    if (clearScrollback)
+        scrollback.clear();
+}
+
+void TerminalSession::Screen::resizeGrid(int c, int r)
+{
+    const int newCols = qBound(20, c, 400);
+    const int newRows = qBound(5, r, 200);
+    if (newCols == cols && newRows == rows && grid.size() == rows)
+        return;
+
+    QVector<QString> next(newRows, QString(newCols, QLatin1Char(' ')));
+    const int copyRows = qMin(grid.size(), newRows);
+    for (int i = 0; i < copyRows; ++i) {
+        const QString &src = grid.at(i);
+        const int copyCols = qMin(src.size(), newCols);
+        for (int j = 0; j < copyCols; ++j)
+            next[i][j] = src.at(j);
+    }
+
+    cols = newCols;
+    rows = newRows;
+    grid = std::move(next);
+    scrollTop = 0;
+    scrollBottom = rows - 1;
+    row = qBound(0, row, rows - 1);
+    col = qBound(0, col, cols - 1);
+    pendingWrap = false;
+}
+
+void TerminalSession::Screen::clearAll()
+{
+    for (int i = 0; i < rows; ++i)
+        grid[i].fill(QLatin1Char(' '), cols);
+    pendingWrap = false;
+}
+
+void TerminalSession::Screen::clearRow(int r)
+{
+    if (r >= 0 && r < rows)
+        grid[r].fill(QLatin1Char(' '), cols);
+}
+
+void TerminalSession::Screen::scrollUpRegion(int count, bool saveToScrollback)
+{
+    const int top = qBound(0, scrollTop, rows - 1);
+    const int bottom = qBound(top, scrollBottom, rows - 1);
+    const int height = bottom - top + 1;
+    const int n = qBound(1, count, height);
+
+    if (saveToScrollback && top == 0 && bottom == rows - 1) {
+        for (int i = 0; i < n; ++i) {
+            scrollback.append(trimTrailingSpaces(grid.at(i)));
+            if (scrollback.size() > kMaxLines)
+                scrollback.removeFirst();
+        }
+    }
+
+    for (int r = top; r <= bottom - n; ++r)
+        grid[r] = grid[r + n];
+    for (int r = bottom - n + 1; r <= bottom; ++r)
+        grid[r].fill(QLatin1Char(' '), cols);
+}
+
+void TerminalSession::Screen::scrollDownRegion(int count)
+{
+    const int top = qBound(0, scrollTop, rows - 1);
+    const int bottom = qBound(top, scrollBottom, rows - 1);
+    const int height = bottom - top + 1;
+    const int n = qBound(1, count, height);
+
+    for (int r = bottom; r >= top + n; --r)
+        grid[r] = grid[r - n];
+    for (int r = top; r < top + n; ++r)
+        grid[r].fill(QLatin1Char(' '), cols);
+}
+
 TerminalSession::TerminalSession(QObject *parent)
     : QObject(parent)
 {
+    m_primary.reset(100, 28, true);
+    m_alt.reset(100, 28, true);
 }
 
 TerminalSession::~TerminalSession()
@@ -76,16 +179,38 @@ TerminalSession::~TerminalSession()
 
 QString TerminalSession::output() const
 {
-    QString text = m_lines.join(QLatin1Char('\n'));
-    if (!m_lines.isEmpty())
-        text.append(QLatin1Char('\n'));
-    text.append(m_line);
-    return text;
+    if (m_useAlt) {
+        QStringList lines;
+        lines.reserve(m_alt.rows);
+        for (int r = 0; r < m_alt.rows; ++r)
+            lines.append(trimTrailingSpaces(m_alt.grid.at(r)));
+        return lines.join(QLatin1Char('\n'));
+    }
+
+    int lastRow = m_primary.row;
+    for (int r = m_primary.rows - 1; r > lastRow; --r) {
+        if (!trimTrailingSpaces(m_primary.grid.at(r)).isEmpty()) {
+            lastRow = r;
+            break;
+        }
+    }
+
+    QStringList lines;
+    lines.reserve(m_primary.scrollback.size() + lastRow + 1);
+    lines.append(m_primary.scrollback);
+    for (int r = 0; r <= lastRow && r < m_primary.rows; ++r)
+        lines.append(trimTrailingSpaces(m_primary.grid.at(r)));
+    return lines.join(QLatin1Char('\n'));
 }
 
 bool TerminalSession::isRunning() const
 {
     return m_masterFd >= 0;
+}
+
+bool TerminalSession::isAlternateScreen() const
+{
+    return m_useAlt;
 }
 
 void TerminalSession::start(int columns, int rows)
@@ -94,6 +219,12 @@ void TerminalSession::start(int columns, int rows)
         resize(columns, rows);
         return;
     }
+
+    m_primary.reset(columns, rows, true);
+    m_alt.reset(columns, rows, true);
+    m_useAlt = false;
+    m_parse = Parse::Normal;
+    m_csiParams.clear();
 
     struct winsize ws = makeWinSize(columns, rows);
     int master = -1;
@@ -108,7 +239,6 @@ void TerminalSession::start(int columns, int rows)
         // (Wayland, DRM, D-Bus, ...) so the shell only sees its terminal.
         for (int fd = 3; fd < 4096; ++fd)
             ::close(fd);
-        // Become the user's login shell on the pseudo-terminal.
         const char *home = std::getenv("HOME");
         if (home && *home && chdir(home) != 0) {
             // Keep the inherited working directory if the home directory is unavailable.
@@ -163,10 +293,13 @@ void TerminalSession::stop()
 
 void TerminalSession::resize(int columns, int rows)
 {
-    if (m_masterFd < 0)
-        return;
-    struct winsize ws = makeWinSize(columns, rows);
-    ioctl(m_masterFd, TIOCSWINSZ, &ws);
+    m_primary.resizeGrid(columns, rows);
+    m_alt.resizeGrid(columns, rows);
+    if (m_masterFd >= 0) {
+        struct winsize ws = makeWinSize(columns, rows);
+        ioctl(m_masterFd, TIOCSWINSZ, &ws);
+    }
+    emit outputChanged();
 }
 
 void TerminalSession::sendText(const QString &text)
@@ -198,12 +331,11 @@ void TerminalSession::writeBytes(const QByteArray &bytes)
 
 void TerminalSession::onReadable()
 {
-    char buffer[4096];
+    char buffer[8192];
     const ssize_t count = ::read(m_masterFd, buffer, sizeof buffer);
     if (count < 0 && (errno == EINTR || errno == EAGAIN))
         return;
     if (count <= 0) {
-        // EIO: the shell exited (for example `exit` or Ctrl+D at the prompt).
         feed(QStringLiteral("\r\n[shell exited]\r\n"));
         stop();
         emit outputChanged();
@@ -226,21 +358,16 @@ void TerminalSession::feed(const QString &text)
                 putChar(ch);
             break;
         case Parse::Escape:
-            if (ch == QLatin1Char('[')) {
-                m_parse = Parse::Csi;
-                m_csiParams.clear();
-            } else if (ch == QLatin1Char(']')) {
-                m_parse = Parse::Osc;
-            } else if (ch == QLatin1Char('(') || ch == QLatin1Char(')')) {
-                m_parse = Parse::Charset;
-            } else {
-                m_parse = Parse::Normal;
-            }
+            handleEscape(ch);
             break;
         case Parse::Csi:
             if (ch.unicode() >= 0x40 && ch.unicode() <= 0x7e) {
                 handleCsi(ch);
                 m_parse = Parse::Normal;
+            } else if (ch == QChar(0x1b)) {
+                m_parse = Parse::Escape;
+            } else if (ch.unicode() < 0x20) {
+                handleControl(ch);
             } else {
                 m_csiParams.append(ch);
             }
@@ -252,6 +379,15 @@ void TerminalSession::feed(const QString &text)
                 m_parse = Parse::OscEscape;
             break;
         case Parse::OscEscape:
+            m_parse = Parse::Normal;
+            break;
+        case Parse::StringSkip:
+            if (ch == QChar(0x1b))
+                m_parse = Parse::StringSkipEscape;
+            break;
+        case Parse::StringSkipEscape:
+            m_parse = Parse::Normal;
+            break;
         case Parse::Charset:
             m_parse = Parse::Normal;
             break;
@@ -261,86 +397,320 @@ void TerminalSession::feed(const QString &text)
 
 void TerminalSession::handleControl(QChar ch)
 {
+    Screen &s = scr();
     switch (ch.unicode()) {
     case '\n':
-        newLine();
+    case 0x0b: // VT
+    case 0x0c: // FF
+        lineFeed();
         break;
     case '\r':
-        m_cursor = 0;
+        s.col = 0;
+        s.pendingWrap = false;
         break;
     case '\b':
-    case 0x7f:
-        if (m_cursor > 0)
-            --m_cursor;
+        if (s.pendingWrap) {
+            s.pendingWrap = false;
+        } else if (s.col > 0) {
+            --s.col;
+        }
         break;
     case '\t': {
-        const int spaces = 8 - (m_cursor % 8);
-        for (int i = 0; i < spaces; ++i)
-            putChar(QLatin1Char(' '));
+        s.pendingWrap = false;
+        const int nextStop = ((s.col / 8) + 1) * 8;
+        s.col = qMin(s.cols - 1, nextStop);
         break;
     }
     default:
-        break; // BEL and other C0 controls are ignored
+        break;
     }
+}
+
+void TerminalSession::handleEscape(QChar ch)
+{
+    Screen &s = scr();
+    switch (ch.unicode()) {
+    case '[':
+        m_parse = Parse::Csi;
+        m_csiParams.clear();
+        return;
+    case ']':
+        m_parse = Parse::Osc;
+        return;
+    case 'P': // DCS
+    case 'X': // SOS
+    case '^': // PM
+    case '_': // APC
+        m_parse = Parse::StringSkip;
+        return;
+    case '(':
+    case ')':
+    case '*':
+    case '+':
+    case '#':
+        m_parse = Parse::Charset;
+        return;
+    case '7': // DECSC — save cursor
+        s.savedRow = s.row;
+        s.savedCol = s.col;
+        break;
+    case '8': // DECRC — restore cursor
+        s.row = qBound(0, s.savedRow, s.rows - 1);
+        s.col = qBound(0, s.savedCol, s.cols - 1);
+        s.pendingWrap = false;
+        break;
+    case 'D': // IND — index
+        lineFeed();
+        break;
+    case 'E': // NEL — next line
+        s.col = 0;
+        lineFeed();
+        break;
+    case 'M': // RI — reverse index
+        reverseIndex();
+        break;
+    case 'c': // RIS — full reset
+        m_useAlt = false;
+        m_primary.reset(m_primary.cols, m_primary.rows, true);
+        m_alt.reset(m_alt.cols, m_alt.rows, true);
+        break;
+    default:
+        break;
+    }
+    m_parse = Parse::Normal;
 }
 
 void TerminalSession::handleCsi(QChar finalChar)
 {
-    const QString &params = m_csiParams;
+    QString params = m_csiParams;
+    const bool isPrivate = params.startsWith(QLatin1Char('?'));
+    if (isPrivate)
+        params.remove(0, 1);
+
+    // Strip any trailing intermediate bytes (e.g. '>' or ' ' in cursor style).
+    if (params.startsWith(QLatin1Char('>')) || params.startsWith(QLatin1Char('=')))
+        return;
+
+    if (isPrivate) {
+        if (finalChar == QLatin1Char('h'))
+            handleDecPrivateMode(params, true);
+        else if (finalChar == QLatin1Char('l'))
+            handleDecPrivateMode(params, false);
+        return;
+    }
+
+    Screen &s = scr();
     switch (finalChar.unicode()) {
-    case 'K':
-        eraseLine(csiParam(params, 0));
+    case 'A': // CUU — cursor up
+        s.row = qMax(s.scrollTop, s.row - qMax(1, csiParamAt(params, 0, 1)));
+        s.pendingWrap = false;
         break;
-    case 'J':
-        eraseDisplay(csiParam(params, 0));
+    case 'B': // CUD — cursor down
+        s.row = qMin(s.scrollBottom, s.row + qMax(1, csiParamAt(params, 0, 1)));
+        s.pendingWrap = false;
         break;
-    case 'C':
-        m_cursor += qMax(1, csiParam(params, 1));
+    case 'C': // CUF — cursor forward
+        s.col = qMin(s.cols - 1, s.col + qMax(1, csiParamAt(params, 0, 1)));
+        s.pendingWrap = false;
         break;
-    case 'D':
-        m_cursor = qMax(0, m_cursor - qMax(1, csiParam(params, 1)));
+    case 'D': // CUB — cursor backward
+        s.col = qMax(0, s.col - qMax(1, csiParamAt(params, 0, 1)));
+        s.pendingWrap = false;
         break;
-    case 'G':
-        m_cursor = qMax(0, qMax(1, csiParam(params, 1)) - 1);
+    case 'E': // CNL — cursor next line
+        s.row = qMin(s.rows - 1, s.row + qMax(1, csiParamAt(params, 0, 1)));
+        s.col = 0;
+        s.pendingWrap = false;
+        break;
+    case 'F': // CPL — cursor previous line
+        s.row = qMax(0, s.row - qMax(1, csiParamAt(params, 0, 1)));
+        s.col = 0;
+        s.pendingWrap = false;
+        break;
+    case 'G': // CHA — cursor horizontal absolute
+    case '`':
+        s.col = qBound(0, csiParamAt(params, 0, 1) - 1, s.cols - 1);
+        s.pendingWrap = false;
+        break;
+    case 'd': // VPA — vertical line position absolute
+        s.row = qBound(0, csiParamAt(params, 0, 1) - 1, s.rows - 1);
+        s.pendingWrap = false;
+        break;
+    case 'H': // CUP — cursor position
+    case 'f': // HVP
+        s.row = qBound(0, csiParamAt(params, 0, 1) - 1, s.rows - 1);
+        s.col = qBound(0, csiParamAt(params, 1, 1) - 1, s.cols - 1);
+        s.pendingWrap = false;
+        break;
+    case 'J': // ED — erase in display
+        eraseDisplay(csiParamAt(params, 0, 0));
+        break;
+    case 'K': // EL — erase in line
+        eraseLine(csiParamAt(params, 0, 0));
+        break;
+    case '@': // ICH — insert blank characters
+        insertChars(qMax(1, csiParamAt(params, 0, 1)));
+        break;
+    case 'P': // DCH — delete characters
+        deleteChars(qMax(1, csiParamAt(params, 0, 1)));
+        break;
+    case 'X': // ECH — erase characters
+        eraseChars(qMax(1, csiParamAt(params, 0, 1)));
+        break;
+    case 'L': // IL — insert lines
+        insertLines(qMax(1, csiParamAt(params, 0, 1)));
+        break;
+    case 'M': // DL — delete lines
+        deleteLines(qMax(1, csiParamAt(params, 0, 1)));
+        break;
+    case 'S': // SU — scroll up
+        s.scrollUpRegion(qMax(1, csiParamAt(params, 0, 1)), !m_useAlt);
+        break;
+    case 'T': // SD — scroll down
+        s.scrollDownRegion(qMax(1, csiParamAt(params, 0, 1)));
+        break;
+    case 'r': { // DECSTBM — set scrolling region
+        const int top = qBound(1, csiParamAt(params, 0, 1), s.rows) - 1;
+        const int bottom = qBound(1, csiParamAt(params, 1, s.rows), s.rows) - 1;
+        if (top < bottom) {
+            s.scrollTop = top;
+            s.scrollBottom = bottom;
+        } else {
+            s.scrollTop = 0;
+            s.scrollBottom = s.rows - 1;
+        }
+        s.row = 0;
+        s.col = 0;
+        s.pendingWrap = false;
+        break;
+    }
+    case 's': // SCP — save cursor
+        s.savedRow = s.row;
+        s.savedCol = s.col;
+        break;
+    case 'u': // RCP — restore cursor
+        s.row = qBound(0, s.savedRow, s.rows - 1);
+        s.col = qBound(0, s.savedCol, s.cols - 1);
+        s.pendingWrap = false;
+        break;
+    case 'n': { // DSR — Device Status Report
+        const int mode = csiParamAt(params, 0, 0);
+        if (mode == 5) {
+            writeBytes(QByteArray("\x1b[0n"));
+        } else if (mode == 6) {
+            const QByteArray reply = QStringLiteral("\x1b[%1;%2R")
+                                         .arg(s.row + 1)
+                                         .arg(s.col + 1)
+                                         .toLatin1();
+            writeBytes(reply);
+        }
+        break;
+    }
+    case 'c': // DA — Primary Device Attributes
+        if (csiParamAt(params, 0, 0) == 0)
+            writeBytes(QByteArray("\x1b[?1;2c"));
         break;
     default:
-        break; // colours (m), cursor positioning, modes and the like are not rendered
+        break; // SGR (m) and other non-geometry sequences
+    }
+}
+
+void TerminalSession::handleDecPrivateMode(const QString &params, bool enable)
+{
+    const QStringList parts = params.split(QLatin1Char(';'), Qt::SkipEmptyParts);
+    for (const QString &part : parts) {
+        bool ok = false;
+        const int mode = part.toInt(&ok);
+        if (!ok)
+            continue;
+        if (mode == 1049) {
+            if (enable)
+                enterAltScreen(true);
+            else
+                leaveAltScreen(true);
+        } else if (mode == 1047 || mode == 47) {
+            if (enable)
+                enterAltScreen(false);
+            else
+                leaveAltScreen(false);
+        }
+    }
+}
+
+void TerminalSession::enterAltScreen(bool saveCursor)
+{
+    if (saveCursor) {
+        m_primary.savedRow = m_primary.row;
+        m_primary.savedCol = m_primary.col;
+    }
+    m_useAlt = true;
+    m_alt.reset(m_primary.cols, m_primary.rows, true);
+}
+
+void TerminalSession::leaveAltScreen(bool restoreCursor)
+{
+    m_useAlt = false;
+    if (restoreCursor) {
+        m_primary.row = qBound(0, m_primary.savedRow, m_primary.rows - 1);
+        m_primary.col = qBound(0, m_primary.savedCol, m_primary.cols - 1);
+        m_primary.pendingWrap = false;
     }
 }
 
 void TerminalSession::putChar(QChar ch)
 {
-    if (m_cursor > m_line.size())
-        m_line.append(QString(m_cursor - m_line.size(), QLatin1Char(' ')));
-    if (m_cursor < m_line.size())
-        m_line[m_cursor] = ch;
+    Screen &s = scr();
+    if (s.pendingWrap) {
+        s.col = 0;
+        lineFeed();
+        s.pendingWrap = false;
+    }
+    if (s.row >= 0 && s.row < s.rows && s.col >= 0 && s.col < s.cols)
+        s.grid[s.row][s.col] = ch;
+    if (s.col + 1 >= s.cols)
+        s.pendingWrap = true;
     else
-        m_line.append(ch);
-    ++m_cursor;
+        ++s.col;
 }
 
-void TerminalSession::newLine()
+void TerminalSession::lineFeed()
 {
-    m_lines.append(m_line);
-    m_line.clear();
-    m_cursor = 0;
-    if (m_lines.size() > kMaxLines)
-        m_lines.removeFirst();
+    Screen &s = scr();
+    s.pendingWrap = false;
+    if (s.row == s.scrollBottom) {
+        s.scrollUpRegion(1, !m_useAlt);
+    } else if (s.row < s.rows - 1) {
+        ++s.row;
+    }
+}
+
+void TerminalSession::reverseIndex()
+{
+    Screen &s = scr();
+    s.pendingWrap = false;
+    if (s.row == s.scrollTop) {
+        s.scrollDownRegion(1);
+    } else if (s.row > 0) {
+        --s.row;
+    }
 }
 
 void TerminalSession::eraseLine(int mode)
 {
+    Screen &s = scr();
+    s.pendingWrap = false;
+    QString &line = s.grid[s.row];
     switch (mode) {
     case 0: // cursor to end of line
-        if (m_cursor < m_line.size())
-            m_line.truncate(m_cursor);
+        for (int c = s.col; c < s.cols; ++c)
+            line[c] = QLatin1Char(' ');
         break;
-    case 1: // start of line to cursor
-        for (int i = 0; i < qMin(m_cursor, m_line.size()); ++i)
-            m_line[i] = QLatin1Char(' ');
+    case 1: // start of line to cursor (inclusive)
+        for (int c = 0; c <= s.col && c < s.cols; ++c)
+            line[c] = QLatin1Char(' ');
         break;
-    case 2: // whole line
-        m_line.clear();
+    case 2: // entire line
+        line.fill(QLatin1Char(' '), s.cols);
         break;
     default:
         break;
@@ -349,11 +719,85 @@ void TerminalSession::eraseLine(int mode)
 
 void TerminalSession::eraseDisplay(int mode)
 {
-    if (mode == 2 || mode == 3) {
-        m_lines.clear();
-        m_line.clear();
-        m_cursor = 0;
-    } else if (mode == 0 && m_cursor < m_line.size()) {
-        m_line.truncate(m_cursor);
+    Screen &s = scr();
+    s.pendingWrap = false;
+    switch (mode) {
+    case 0: // cursor to end of display
+        eraseLine(0);
+        for (int r = s.row + 1; r < s.rows; ++r)
+            s.clearRow(r);
+        break;
+    case 1: // start of display to cursor
+        for (int r = 0; r < s.row; ++r)
+            s.clearRow(r);
+        eraseLine(1);
+        break;
+    case 2: // entire display
+        s.clearAll();
+        break;
+    case 3: // entire display + scrollback
+        s.clearAll();
+        s.scrollback.clear();
+        break;
+    default:
+        break;
     }
+}
+
+void TerminalSession::insertChars(int count)
+{
+    Screen &s = scr();
+    s.pendingWrap = false;
+    const int n = qBound(1, count, s.cols - s.col);
+    QString &line = s.grid[s.row];
+    for (int c = s.cols - 1; c >= s.col + n; --c)
+        line[c] = line[c - n];
+    for (int c = s.col; c < s.col + n && c < s.cols; ++c)
+        line[c] = QLatin1Char(' ');
+}
+
+void TerminalSession::deleteChars(int count)
+{
+    Screen &s = scr();
+    s.pendingWrap = false;
+    const int n = qBound(1, count, s.cols - s.col);
+    QString &line = s.grid[s.row];
+    for (int c = s.col; c < s.cols - n; ++c)
+        line[c] = line[c + n];
+    for (int c = s.cols - n; c < s.cols; ++c)
+        line[c] = QLatin1Char(' ');
+}
+
+void TerminalSession::eraseChars(int count)
+{
+    Screen &s = scr();
+    s.pendingWrap = false;
+    const int n = qBound(1, count, s.cols - s.col);
+    QString &line = s.grid[s.row];
+    for (int c = s.col; c < s.col + n && c < s.cols; ++c)
+        line[c] = QLatin1Char(' ');
+}
+
+void TerminalSession::insertLines(int count)
+{
+    Screen &s = scr();
+    if (s.row < s.scrollTop || s.row > s.scrollBottom)
+        return;
+    const int n = qBound(1, count, s.scrollBottom - s.row + 1);
+    for (int r = s.scrollBottom; r >= s.row + n; --r)
+        s.grid[r] = s.grid[r - n];
+    for (int r = s.row; r < s.row + n; ++r)
+        s.clearRow(r);
+}
+
+void TerminalSession::deleteLines(int count)
+{
+    Screen &s = scr();
+    if (s.row < s.scrollTop || s.row > s.scrollBottom)
+        return;
+    const int n = qBound(1, count, s.scrollBottom - s.row + 1);
+    for (int r = s.row; r <= s.scrollBottom - n; ++r)
+        s.grid[r] = s.grid[r + n];
+    for (int r = s.scrollBottom - n + 1; r <= s.scrollBottom; ++r)
+        s.clearRow(r);
 }

@@ -49,6 +49,7 @@ AsirGlass {
                     Kirigami.Theme.textColor: tile.on ? AsirTheme.textOnAccent : AsirTheme.textPrimary
                     color: tile.on ? AsirTheme.textOnAccent : AsirTheme.textPrimary
                     source: tile.icon
+                    onColorChanged: { var s = source; source = ""; source = s; }
                 }
             }
             ColumnLayout {
@@ -236,27 +237,65 @@ AsirGlass {
                 }
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 4
+                    spacing: 6
                     Repeater {
                         model: [
-                            { key: "left", label: "Left" },
-                            { key: "right", label: "Right" },
-                            { key: "top-left", label: "Top left" },
-                            { key: "top-right", label: "Top right" },
-                            { key: "maximize", label: "Max" }
+                            { key: "left",      label: "Left",      rx: 0.0, ry: 0.0, rw: 0.5, rh: 1.0 },
+                            { key: "right",     label: "Right",     rx: 0.5, ry: 0.0, rw: 0.5, rh: 1.0 },
+                            { key: "top-left",  label: "Top L",     rx: 0.0, ry: 0.0, rw: 0.5, rh: 0.5 },
+                            { key: "top-right", label: "Top R",     rx: 0.5, ry: 0.0, rw: 0.5, rh: 0.5 },
+                            { key: "maximize",  label: "Full",      rx: 0.0, ry: 0.0, rw: 1.0, rh: 1.0 }
                         ]
-                        delegate: AsirButton {
+                        delegate: Rectangle {
+                            id: snapBtn
                             required property var modelData
                             Layout.fillWidth: true
-                            // Sized to its label, so "Top right" is not cut off next to "Max".
-                            Layout.preferredWidth: contentItem.implicitWidth + 16
-                            implicitWidth: contentItem.implicitWidth + 16
-                            implicitHeight: 30
-                            leftPadding: 4; rightPadding: 4
-                            text: modelData.label
-                            onClicked: {
-                                cc.shell.closePopups();
-                                cc.ubuntu.tileWindow(modelData.key);
+                            Layout.preferredHeight: 48
+                            radius: 10
+                            color: snapMouse.pressed ? AsirTheme.accentSoft
+                                 : snapMouse.containsMouse ? AsirTheme.surfaceHover : AsirTheme.surface
+                            border.width: 1
+                            border.color: snapMouse.containsMouse ? AsirTheme.accent : AsirTheme.border
+                            Behavior on color { ColorAnimation { duration: AsirTheme.durationFast } }
+
+                            Column {
+                                anchors.centerIn: parent
+                                spacing: 4
+                                // Miniature screen frame with highlighted snap zone
+                                Rectangle {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    width: 26; height: 16; radius: 3
+                                    color: "transparent"
+                                    border.width: 1.2
+                                    border.color: snapMouse.containsMouse ? AsirTheme.accent : AsirTheme.textMuted
+                                    Rectangle {
+                                        x: 2 + Math.round(snapBtn.modelData.rx * 22)
+                                        y: 2 + Math.round(snapBtn.modelData.ry * 12)
+                                        width: Math.max(4, Math.round(snapBtn.modelData.rw * 22) - (snapBtn.modelData.rw < 1.0 ? 1 : 0))
+                                        height: Math.max(4, Math.round(snapBtn.modelData.rh * 12) - (snapBtn.modelData.rh < 1.0 ? 1 : 0))
+                                        radius: 1.5
+                                        color: snapMouse.containsMouse ? AsirTheme.accent : AsirTheme.textPrimary
+                                        opacity: snapMouse.containsMouse ? 0.95 : 0.72
+                                    }
+                                }
+                                Text {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    text: snapBtn.modelData.label
+                                    font.family: AsirTheme.fontFamily
+                                    font.pixelSize: 10
+                                    font.weight: Font.Medium
+                                    color: snapMouse.containsMouse ? AsirTheme.accent : AsirTheme.textSecondary
+                                }
+                            }
+                            MouseArea {
+                                id: snapMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    cc.shell.closePopups();
+                                    cc.ubuntu.tileWindow(snapBtn.modelData.key);
+                                }
                             }
                         }
                     }
@@ -347,8 +386,11 @@ AsirGlass {
                         Layout.preferredWidth: 16
                         Layout.preferredHeight: 16
                         isMask: true
+                        Kirigami.Theme.inherit: false
+                        Kirigami.Theme.textColor: parent.tint
                         color: parent.tint
                         source: parent.icon
+                        onColorChanged: { var s = source; source = ""; source = s; }
                     }
                     Text {
                         text: parent.label

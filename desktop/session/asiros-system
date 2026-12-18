@@ -731,6 +731,15 @@ def window_colors(arg):
     if cfg.has_section("Colors:Selection"):
         cfg.set("Colors:Selection", "BackgroundNormal", rgb(accent))
 
+    # Select Papirus-Dark / Papirus when installed, falling back to breeze-dark / breeze.
+    preferred_icons = ("Papirus-Dark", "breeze-dark") if mode == "dark" else ("Papirus", "breeze")
+    for icon_theme in preferred_icons:
+        if os.path.isdir(f"/usr/share/icons/{icon_theme}"):
+            if not cfg.has_section("Icons"):
+                cfg.add_section("Icons")
+            cfg.set("Icons", "Theme", icon_theme)
+            break
+
     os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = f"{path}.asiros-tmp"
     with open(tmp, "w", encoding="utf-8") as handle:

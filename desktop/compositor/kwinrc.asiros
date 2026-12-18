@@ -2,7 +2,7 @@
 [Compositing]
 Backend=OpenGL
 GLCore=true
-LatencyPolicy=Low
+LatencyPolicy=Medium
 WindowsBlockCompositing=false
 
 [Plugins]

@@ -34,9 +34,10 @@ RowLayout {
 
             background: Rectangle {
                 radius: 17
-                color: btn.hovered ? AsirTheme.glassFillSubtle : "transparent"
+                color: btn.hovered ? AsirTheme.surfaceHover : AsirTheme.glassFillSubtle
                 border.width: 1
-                border.color: AsirTheme.glassBorderSubtle
+                border.color: btn.hovered ? AsirTheme.accent : AsirTheme.border
+                Behavior on color { ColorAnimation { duration: AsirTheme.durationFast } }
             }
             contentItem: Kirigami.Icon {
                 implicitWidth: 16
@@ -46,6 +47,7 @@ RowLayout {
                 Kirigami.Theme.textColor: AsirTheme.textPrimary
                 color: AsirTheme.textPrimary
                 source: btn.modelData.icon
+                onColorChanged: { var s = source; source = ""; source = s; }
             }
 
             ToolTip.visible: hovered

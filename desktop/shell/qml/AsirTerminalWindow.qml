@@ -25,9 +25,30 @@ Window {
         terminalWin.shell.terminalOpen = false;
     }
 
+    FontMetrics {
+        id: termMetrics
+        font.family: AsirTheme.fontMono
+        font.pixelSize: 13
+    }
+
+    function computeCols() {
+        var cw = Math.max(6, termMetrics.averageCharacterWidth);
+        return Math.max(40, Math.floor(termFlick.width / cw));
+    }
+
+    function computeRows() {
+        var rh = Math.max(12, termMetrics.lineSpacing);
+        return Math.max(10, Math.floor(termFlick.height / rh));
+    }
+
+    function syncSize() {
+        if (visible && termFlick.width > 0 && termFlick.height > 0)
+            term.resize(computeCols(), computeRows());
+    }
+
     onVisibleChanged: {
         if (visible) {
-            term.start(Math.max(40, Math.floor(termFlick.width / 8)), Math.max(10, Math.floor(termFlick.height / 17)));
+            term.start(computeCols(), computeRows());
             keyTarget.forceActiveFocus();
         }
     }
@@ -40,6 +61,8 @@ Window {
         contentWidth: width
         contentHeight: termText.paintedHeight
         boundsBehavior: Flickable.StopAtBounds
+        onWidthChanged: terminalWin.syncSize()
+        onHeightChanged: terminalWin.syncSize()
 
         TextEdit {
             id: termText
@@ -49,12 +72,15 @@ Window {
             activeFocusOnPress: false
             selectByMouse: false
             textFormat: TextEdit.PlainText
-            wrapMode: TextEdit.WrapAnywhere
+            wrapMode: terminalWin.term.alternateScreen ? TextEdit.NoWrap : TextEdit.WrapAnywhere
             font.family: AsirTheme.fontMono
             font.pixelSize: 13
             color: AsirTheme.darkMode ? "#E2E8F0" : "#0F172A"
             onTextChanged: Qt.callLater(function () {
-                termFlick.contentY = Math.max(0, termFlick.contentHeight - termFlick.height);
+                if (terminalWin.term.alternateScreen)
+                    termFlick.contentY = 0;
+                else
+                    termFlick.contentY = Math.max(0, termFlick.contentHeight - termFlick.height);
             })
         }
     }
@@ -78,16 +104,8 @@ Window {
         Keys.onPressed: function (event) {
             var name = "";
             if (event.modifiers & Qt.ControlModifier) {
-                switch (event.key) {
-                case Qt.Key_A: name = "ctrl-a"; break;
-                case Qt.Key_C: name = "ctrl-c"; break;
-                case Qt.Key_D: name = "ctrl-d"; break;
-                case Qt.Key_E: name = "ctrl-e"; break;
-                case Qt.Key_K: name = "ctrl-k"; break;
-                case Qt.Key_L: name = "ctrl-l"; break;
-                case Qt.Key_U: name = "ctrl-u"; break;
-                case Qt.Key_W: name = "ctrl-w"; break;
-                case Qt.Key_Z: name = "ctrl-z"; break;
+                if (event.key >= Qt.Key_A && event.key <= Qt.Key_Z) {
+                    name = "ctrl-" + String.fromCharCode(97 + (event.key - Qt.Key_A));
                 }
             } else {
                 switch (event.key) {
@@ -103,6 +121,9 @@ Window {
                 case Qt.Key_Home: name = "home"; break;
                 case Qt.Key_End: name = "end"; break;
                 case Qt.Key_Delete: name = "delete"; break;
+                case Qt.Key_Insert: name = "insert"; break;
+                case Qt.Key_PageUp: name = "pageup"; break;
+                case Qt.Key_PageDown: name = "pagedown"; break;
                 }
             }
             if (name !== "") {

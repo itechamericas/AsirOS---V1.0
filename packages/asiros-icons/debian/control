@@ -9,5 +9,6 @@ Homepage: https://asiros.org/
 Package: asiros-icons
 Architecture: all
 Depends: ${misc:Depends}, asiros-design-system
+Recommends: papirus-icon-theme, breeze-icon-theme
 Description: AsirOS 1.0 ADE icon theme metadata
- Iconography guidelines and Breeze integration for Asir Desktop Environment.
+ Iconography guidelines with Papirus and Breeze integration for Asir Desktop Environment.

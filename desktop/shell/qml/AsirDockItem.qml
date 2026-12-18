@@ -63,6 +63,7 @@ Item {
                 Kirigami.Theme.inherit: false
                 Kirigami.Theme.textColor: AsirTheme.textPrimary
                 color: AsirTheme.textPrimary
+                onColorChanged: if (item.symbolic) { var s = source; source = ""; source = s; }
                 fallback: "application-x-executable"
             }
 

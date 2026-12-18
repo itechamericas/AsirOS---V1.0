@@ -42,6 +42,15 @@ if [[ "${ASIROS_GRAPHICS_TIER:-full}" == "full" && -z "${KWIN_EFFECTS_FORCE_ANIM
     export KWIN_EFFECTS_FORCE_ANIMATIONS=1
 fi
 
+# Prevent Qt Quick / Kirigami apps (Discover, System Monitor, Settings) from flickering or pulsing
+# on virtualized GPUs (VMware, QEMU, VirtualBox, Hyper-V) and software renderers where the threaded
+# QSG render loop and DRM direct scanout race with virtualized vblank.
+if [[ "${ASIROS_GRAPHICS_TIER:-full}" != "full" ]] \
+    || (command -v systemd-detect-virt >/dev/null 2>&1 && systemd-detect-virt -q --vm); then
+    export QSG_RENDER_LOOP="${QSG_RENDER_LOOP:-basic}"
+    export KWIN_DRM_NO_DIRECT_SCANOUT="${KWIN_DRM_NO_DIRECT_SCANOUT:-1}"
+fi
+
 # Cursor theme. KWin otherwise asks for a theme called "default", which Debian does not ship,
 # and falls back to a bare cursor. KWin uses XCURSOR_THEME only together with XCURSOR_SIZE.
 # A theme the user picked (kcminputrc cursorTheme=) is left alone.

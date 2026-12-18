@@ -27,6 +27,7 @@ AbstractButton {
         Kirigami.Theme.textColor: AsirTheme.textPrimary
         color: AsirTheme.textPrimary
         source: control.iconName
+        onColorChanged: { var s = source; source = ""; source = s; }
     }
 
     background: Rectangle {
