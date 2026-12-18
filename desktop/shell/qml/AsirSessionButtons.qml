@@ -35,7 +35,9 @@ RowLayout {
             id: btn
             required property var modelData
             property bool armed: false
-            implicitWidth: 34
+            readonly property bool isLive: !!(buttons.shell.ubuntu.info && buttons.shell.ubuntu.info.os && buttons.shell.ubuntu.info.os.live)
+            visible: !(modelData.id === "lock" && isLive)
+            implicitWidth: visible ? 34 : 0
             implicitHeight: 34
             hoverEnabled: true
             focusPolicy: Qt.NoFocus
@@ -52,6 +54,8 @@ RowLayout {
                 implicitWidth: 16
                 implicitHeight: 16
                 isMask: true
+                Kirigami.Theme.inherit: false
+                Kirigami.Theme.textColor: btn.armed ? "#FFFFFF" : AsirTheme.textPrimary
                 color: btn.armed ? "#FFFFFF" : AsirTheme.textPrimary
                 source: btn.modelData.icon
             }

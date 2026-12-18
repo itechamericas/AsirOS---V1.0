@@ -53,6 +53,7 @@ def os_info():
         "host": os.uname().nodename,
         "uptime_s": int(float(uptime.split()[0])) if uptime else 0,
         "session": os.environ.get("XDG_SESSION_TYPE", ""),
+        "live": os.path.exists("/etc/sddm.conf.d/20-asiros-live-autologin.conf"),
     }
 
 
@@ -506,6 +507,8 @@ def build_action(name, arg):
     if name == "power" and arg in ("suspend", "reboot", "poweroff"):
         return ["systemctl", arg]
     if name == "power" and arg == "lock":
+        if os.path.exists("/etc/sddm.conf.d/20-asiros-live-autologin.conf"):
+            return None  # Live ISO account has no password; locking would trap the user.
         session = os.environ.get("XDG_SESSION_ID", "")
         return ["loginctl", "lock-session", session] if session else ["loginctl", "lock-session"]
     if name == "power" and arg == "logout":

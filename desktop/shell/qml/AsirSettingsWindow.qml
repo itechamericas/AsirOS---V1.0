@@ -191,6 +191,8 @@ Window {
                             Kirigami.Icon {
                                 Layout.preferredWidth: 20
                                 Layout.preferredHeight: 20
+                                Kirigami.Theme.inherit: false
+                                Kirigami.Theme.textColor: AsirTheme.textPrimary
                                 source: modelData.icon
                             }
                             Text {

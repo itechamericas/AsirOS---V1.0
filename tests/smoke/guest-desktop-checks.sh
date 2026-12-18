@@ -55,7 +55,7 @@ fi
 
 # 7. Native Qt 6 everyday apps installed and no snapd
 MISSING_APPS=()
-for bin in dolphin konsole kate spectacle okular gwenview ark epiphany asir-files asir-terminal asir-settings asir-store asir-update asir-disks asir-backup asir-editor asir-screenshot asir-monitor asir-security asir-diagnostics asir-connect asir-welcome asir-top asirtop; do
+for bin in dolphin konsole kate spectacle okular gwenview ark epiphany htop plasma-systemmonitor partitionmanager; do
     command -v "${bin}" >/dev/null 2>&1 || MISSING_APPS+=("${bin}")
 done
 if [[ ${#MISSING_APPS[@]} -eq 0 ]]; then

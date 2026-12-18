@@ -150,7 +150,8 @@ class InstallerIntegrationTests(unittest.TestCase):
             "live-boot",
             "passwd -l root",
             "update-initramfs",
-            "dpkg -i \"${grub_debs[0]}\"",
+            'dpkg -i "${grub_debs[@]}"',
+            "grub-gfxpayload-lists_*.deb",
         ):
             with self.subTest(needle=needle):
                 self.assertIn(needle, text)
@@ -160,7 +161,7 @@ class InstallerIntegrationTests(unittest.TestCase):
         # the step if that fails; the Calamares bootloader module installs GRUB afterwards.
         text = TARGET_SETUP.read_text(encoding="utf-8")
         empty = text.index("printf 'grub-pc grub-pc/install_devices multiselect\\n' | debconf-set-selections")
-        dpkg_pc = text.index('dpkg -i "${grub_debs[0]}"', text.index("if ! pkg_installed grub-pc; then"))
+        dpkg_pc = text.index('dpkg -i "${grub_debs[@]}"', text.index("if ! pkg_installed grub-pc; then"))
         record = text.index('printf \'grub-pc grub-pc/install_devices multiselect %s\\n\' "${grub_pc_device}"')
         self.assertLess(empty, dpkg_pc)
         self.assertLess(dpkg_pc, record)
@@ -193,7 +194,7 @@ class InstallerIntegrationTests(unittest.TestCase):
     def test_rootfs_build_wires_installer(self) -> None:
         build = (REPO_ROOT / "scripts/build-rootfs.sh").read_text(encoding="utf-8")
         for needle in ("installer-live.list", "installer-target.list", "asiros-installer.service",
-                       "apt-get download grub-pc grub-efi-amd64"):
+                       "apt-get download grub-pc grub-gfxpayload-lists grub-efi-amd64"):
             with self.subTest(needle=needle):
                 self.assertIn(needle, build)
 

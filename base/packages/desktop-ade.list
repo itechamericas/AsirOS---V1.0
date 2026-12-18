@@ -58,6 +58,9 @@ upower
 power-profiles-daemon
 bluez
 ufw
+htop
+plasma-systemmonitor
+partitionmanager
 plymouth
 plymouth-themes
 
@@ -67,6 +70,8 @@ plymouth-themes
 plasma-discover
 plasma-discover-backend-flatpak
 packagekit
+appstream
+apt-config-icons
 # Password prompts for the App Store; started by asiros-shell (ADE does not run XDG autostart).
 polkit-kde-agent-1
 # ADE launcher: asiros-launch starts apps with "gio launch"; the All Applications grid needs
