@@ -1,0 +1,21 @@
+AsirOS
+Copyright 2026 AsirOS Project Contributors
+
+This product includes original AsirOS software: build scripts, installers,
+configurations, design assets, Qt/QML desktop shell, native applications,
+and packaging, licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Third-Party & Upstream Licensing Notice:
+
+AsirOS 1.0 is an independent GNU/Linux distribution derived from Ubuntu LTS
+and incorporates upstream open-source packages (including Linux kernel under
+GPL-2.0-only, GNU utilities under GPL-3.0-or-later, systemd under LGPL-2.1+,
+Qt 6 under LGPL-3.0/GPL-3.0, KWin/KDE Frameworks under GPL/LGPL, and Mesa
+under MIT). Each upstream package retains its original license and source
+distribution obligations, recorded in the generated Software Bill of Materials
+(SBOM) and Debian copyright manifests (/usr/share/doc/*/copyright).
+
+"Ubuntu" and "Canonical" are trademarks of Canonical Ltd. "Qt" is a trademark
+of The Qt Company. "KDE" and "Plasma" are trademarks of KDE e.V. "Debian" is a
+trademark of Software in the Public Interest, Inc. Their use here identifies
+upstream origin only and does not imply endorsement.

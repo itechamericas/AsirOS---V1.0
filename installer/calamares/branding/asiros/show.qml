@@ -1,5 +1,6 @@
 /* AsirOS 1.0 — installation slideshow shown while Calamares copies the system.
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright 2026 AsirOS Project Contributors
+ * SPDX-License-Identifier: Apache-2.0
  */
 import QtQuick 2.0;
 import calamares.slideshow 1.0;

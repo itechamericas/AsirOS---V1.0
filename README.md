@@ -132,4 +132,4 @@ Output artifacts are written to `${ASIROS_BUILD_ROOT}/out/` (`AsirOS-1.0-amd64.i
 
 ## License
 
-Original AsirOS build scripts, installers, configurations, design assets, and native code are licensed under the [Apache License 2.0](LICENSE). Upstream Linux, Ubuntu, Debian, Qt, and KDE components remain under their respective open-source licenses.
+Original AsirOS build scripts, installers, configurations, design assets, and native code are licensed under the [Apache License 2.0](LICENSE). See [`NOTICE`](NOTICE) for attribution and third-party notices. Upstream Linux, Ubuntu, Debian, Qt, and KDE components remain under their respective open-source licenses.
