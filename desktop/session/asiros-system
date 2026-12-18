@@ -279,6 +279,22 @@ def ufw_status():
     }
 
 
+def brightness():
+    """Read real display backlight percentage from /sys/class/backlight."""
+    base = "/sys/class/backlight"
+    try:
+        entries = sorted(os.listdir(base))
+    except OSError:
+        entries = []
+    if not entries:
+        return {"present": False, "pct": 100}
+    cur = read(f"{base}/{entries[0]}/brightness")
+    mx = read(f"{base}/{entries[0]}/max_brightness")
+    if cur and mx and cur.isdigit() and mx.isdigit() and int(mx) > 0:
+        return {"present": True, "pct": max(5, min(100, round(100 * int(cur) / int(mx))))}
+    return {"present": False, "pct": 100}
+
+
 def battery():
     base = "/sys/class/power_supply"
     try:
@@ -409,6 +425,7 @@ def snapshot():
         "net": network(),
         "bluetooth": bluetooth(),
         "ufw": ufw_status(),
+        "brightness": brightness(),
         "battery": battery(),
         "security": security(),
         "compliance": compliance(),
@@ -445,6 +462,10 @@ def build_action(name, arg):
         return ["wpctl", "set-mute", SINK, "toggle"]
     if name == "wifi" and arg in ("on", "off"):
         return ["nmcli", "radio", "wifi", arg]
+    if name == "airplane" and arg in ("on", "off"):
+        return ["rfkill", "block" if arg == "on" else "unblock", "all"]
+    if name == "brightness" and re.fullmatch(r"\d{1,3}", arg) and 5 <= int(arg) <= 100:
+        return ["brightnessctl", "set", f"{int(arg)}%"]
     if name == "net":
         sub, _, rest = arg.partition("/")
         if sub == "wifi-scan":

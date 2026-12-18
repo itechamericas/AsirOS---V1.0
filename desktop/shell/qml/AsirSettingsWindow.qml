@@ -261,37 +261,39 @@ Window {
         id: appearancePage
         ColumnLayout {
             spacing: 10
-            SectionTitle { text: "Style" }
-            RowLayout {
+            SectionTitle { text: "Official AsirOS Themes (9 Presets)" }
+            GridLayout {
                 Layout.fillWidth: true
-                spacing: 14
+                columns: 3
+                columnSpacing: 12
+                rowSpacing: 12
                 Repeater {
-                    model: [ { dark: false, label: "Light" }, { dark: true, label: "Dark" } ]
+                    model: AsirTheme.officialThemes
                     delegate: ColumnLayout {
                         required property var modelData
-                        spacing: 6
+                        Layout.fillWidth: true
+                        spacing: 5
                         Rectangle {
-                            Layout.preferredWidth: 190
-                            Layout.preferredHeight: 118
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 86
                             radius: 14
                             clip: true
-                            border.width: AsirTheme.darkMode === modelData.dark ? 3 : 1
-                            border.color: AsirTheme.darkMode === modelData.dark ? AsirTheme.accent : AsirTheme.border
-                            gradient: Gradient {
-                                GradientStop { position: 0; color: modelData.dark ? "#0B1328" : "#DCEBFF" }
-                                GradientStop { position: 1; color: modelData.dark ? "#2A1B4D" : "#F3E8FF" }
-                            }
-                            Rectangle { x: 10; y: 8; width: parent.width - 20; height: 10; radius: 5; color: modelData.dark ? "#33FFFFFF" : "#B3FFFFFF" }
-                            Rectangle { x: 30; y: 30; width: 100; height: 62; radius: 8; color: modelData.dark ? "#1B2538" : "#FFFFFF" }
-                            Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: parent.height - 20; width: 70; height: 12; radius: 6; color: modelData.dark ? "#33FFFFFF" : "#B3FFFFFF" }
-                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: AsirTheme.darkMode = modelData.dark }
+                            color: modelData.canvas
+                            border.width: AsirTheme.themeId === modelData.id ? 3 : 1
+                            border.color: AsirTheme.themeId === modelData.id ? modelData.accent : AsirTheme.border
+                            Rectangle { x: 8; y: 8; width: parent.width - 16; height: 9; radius: 4; color: modelData.surface; opacity: 0.9 }
+                            Rectangle { x: 14; y: 24; width: parent.width * 0.56; height: 38; radius: 8; color: modelData.surface }
+                            Rectangle { x: parent.width - 28; y: 26; width: 16; height: 16; radius: 8; color: modelData.accent }
+                            Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: parent.height - 16; width: parent.width * 0.48; height: 9; radius: 4; color: modelData.surface; opacity: 0.9 }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: AsirTheme.setTheme(modelData.id) }
                         }
                         Text {
                             Layout.alignment: Qt.AlignHCenter
-                            text: modelData.label
+                            text: modelData.name + " · " + modelData.tag
                             font.family: AsirTheme.fontFamily
-                            font.pixelSize: 12
-                            color: AsirTheme.textSecondary
+                            font.pixelSize: 11
+                            font.weight: AsirTheme.themeId === modelData.id ? Font.DemiBold : Font.Normal
+                            color: AsirTheme.themeId === modelData.id ? AsirTheme.textPrimary : AsirTheme.textSecondary
                         }
                     }
                 }
@@ -301,9 +303,10 @@ Window {
                 spacing: 12
                 Repeater {
                     model: [
-                        { key: "sapphire", hex: "#4C8DFF" }, { key: "emerald", hex: "#10B981" },
-                        { key: "amethyst", hex: "#8B5CF6" }, { key: "amber", hex: "#F59E0B" },
-                        { key: "crimson", hex: "#F43F5E" }, { key: "graphite", hex: "#64748B" }
+                        { key: "asir", hex: "#F95700" }, { key: "sapphire", hex: "#4C8DFF" },
+                        { key: "emerald", hex: "#10B981" }, { key: "amethyst", hex: "#8B5CF6" },
+                        { key: "amber", hex: "#F59E0B" }, { key: "crimson", hex: "#F43F5E" },
+                        { key: "graphite", hex: "#64748B" }
                     ]
                     delegate: Rectangle {
                         required property var modelData
@@ -327,6 +330,47 @@ Window {
                     label: "Night light"
                     detail: "Warm tint over the whole screen to reduce blue light."
                     AsirSwitch { checked: AsirTheme.nightLight; onToggled: AsirTheme.nightLight = checked }
+                }
+                Divider {}
+                Row_ {
+                    label: "Auto Day / Night theme"
+                    detail: "Automatically switch between Light Mode (07:00) and Dark Mode (19:00)."
+                    AsirSwitch { checked: AsirTheme.autoThemeSchedule; onToggled: AsirTheme.autoThemeSchedule = checked }
+                }
+                Divider {}
+                Row_ {
+                    label: "Auto-hide dock"
+                    detail: "Tuck the dock cleanly out of the way until your pointer reaches the bottom edge."
+                    AsirSwitch { checked: AsirTheme.edgeDock; onToggled: AsirTheme.edgeDock = checked }
+                }
+                Divider {}
+                Row_ {
+                    label: "Floating dock"
+                    detail: "Switch between a floating pill dock and a full-width edge-to-edge panel."
+                    AsirSwitch { checked: AsirTheme.dockFloating; onToggled: AsirTheme.dockFloating = checked }
+                }
+                Divider {}
+                Row_ {
+                    label: "Dock icon magnification"
+                    detail: "Smoothly zoom dock icons when hovered."
+                    AsirSwitch { checked: AsirTheme.dockMagnify; onToggled: AsirTheme.dockMagnify = checked }
+                }
+                Divider {}
+                Row_ {
+                    label: "Dock size"
+                    detail: "Adjust dock height without editing configuration files."
+                    Row {
+                        spacing: 6
+                        Button { text: "Compact"; checkable: true; checked: AsirTheme.dockSize === 52; onClicked: AsirTheme.dockSize = 52 }
+                        Button { text: "Standard"; checkable: true; checked: AsirTheme.dockSize === 62; onClicked: AsirTheme.dockSize = 62 }
+                        Button { text: "Large"; checkable: true; checked: AsirTheme.dockSize === 72; onClicked: AsirTheme.dockSize = 72 }
+                    }
+                }
+                Divider {}
+                Row_ {
+                    label: "Reduced motion (Accessibility)"
+                    detail: "Disable shell transition animations for comfort and performance."
+                    AsirSwitch { checked: AsirTheme.reducedMotion; onToggled: AsirTheme.reducedMotion = checked }
                 }
                 Divider {}
                 Row_ {
@@ -817,9 +861,22 @@ Window {
                 Divider {}
                 Row_ { label: "Uptime"; Value { text: win.sys.uptime } }
             }
-            SectionTitle { text: "Created by" }
+            SectionTitle { text: "The Story of AsirOS ADE" }
             Card {
-                Row_ { label: "Founder"; Value { text: "Nesar Asir" } }
+                Row_ {
+                    label: "Founded & Built by Nesar Asir"
+                    detail: "AsirOS 1.0 (Dawn) was created by Nesar Asir to combine the elegance of a custom-designed desktop environment with the full power and reliability of Ubuntu LTS and the open-source Linux community."
+                }
+                Divider {}
+                Row_ {
+                    label: "How We Built ADE (Asir Desktop Environment)"
+                    detail: "ADE is crafted from scratch using Qt 6, QML, and KWin 6 Wayland layer-shell surfaces — featuring a frosted-glass top bar, smart dock, live launcher, Network Administrative Center (multi-interface IP/Gateway/DNS), Smart Bluetooth, and a graphical UFW Firewall controller, all speaking directly to real Ubuntu CLI tools with zero mockups."
+                }
+                Divider {}
+                Row_ {
+                    label: "Open Linux Ecosystem & Privacy First"
+                    detail: "Powered by Ubuntu 26.04 LTS (resolute) with full APT (main, restricted, universe, multiverse) and Flathub support. Any app installed via Konsole or Discover appears immediately in Applications. Hardened with AppArmor, UFW/nftables, LUKS2 encryption, and strictly zero telemetry."
+                }
                 Divider {}
                 Row_ {
                     label: "Contact"

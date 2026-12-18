@@ -124,7 +124,56 @@ AsirGlass {
             Layout.fillWidth: true
             Layout.fillHeight: true
             query: search.text.toLowerCase()
-            onLaunched: closeAfterLaunch.restart()
+            onLaunched: function (appId) {
+                if (appId === "asiros-about.desktop") {
+                    launcher.shell.openSettings("about");
+                }
+                closeAfterLaunch.restart();
+            }
+        }
+
+        // Asir Spotlight Calculator: safe arithmetic evaluation with one-click copy
+        Rectangle {
+            id: calcCard
+            readonly property string expr: search.text.trim()
+            readonly property string result: {
+                if (!/^[0-9\s.+\-*/()%]+$/.test(expr) || !/[+\-*/%]/.test(expr))
+                    return "";
+                try {
+                    var v = Function("\"use strict\"; return (" + expr + ");")();
+                    if (typeof v === "number" && isFinite(v))
+                        return String(Math.round(v * 1000000) / 1000000);
+                } catch (e) {}
+                return "";
+            }
+            visible: result !== ""
+            Layout.fillWidth: true
+            Layout.preferredHeight: 44
+            radius: 12
+            color: AsirTheme.accentSoft
+            border.width: 1
+            border.color: AsirTheme.accent
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 14
+                anchors.rightMargin: 14
+                Text {
+                    text: calcCard.expr + "  =  " + calcCard.result
+                    font.family: AsirTheme.fontMono
+                    font.pixelSize: 15
+                    font.weight: Font.Bold
+                    color: AsirTheme.textPrimary
+                    Layout.fillWidth: true
+                }
+                AsirButton {
+                    text: "Copy"
+                    primary: true
+                    onClicked: {
+                        if (launcher.shell.desk) launcher.shell.desk.copyText(calcCard.result);
+                        closeAfterLaunch.restart();
+                    }
+                }
+            }
         }
 
         // Universal search: matching Settings pages

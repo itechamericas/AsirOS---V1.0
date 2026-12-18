@@ -34,10 +34,14 @@ Item {
              : mouse.containsMouse ? AsirTheme.glassFillSubtle : "transparent"
         border.width: item.active || item.attention ? 1 : 0
         border.color: item.attention ? AsirTheme.warning : AsirTheme.accent
-        scale: mouse.pressed ? 0.92 : 1.0
+        scale: mouse.pressed ? 0.90 : (AsirTheme.dockMagnify && mouse.containsMouse) ? 1.10 : 1.0
         Behavior on scale { NumberAnimation { duration: AsirTheme.durationFast; easing.type: Easing.OutCubic } }
         Behavior on anchors.verticalCenterOffset { NumberAnimation { duration: AsirTheme.durationFast; easing.type: Easing.OutCubic } }
         Behavior on color { ColorAnimation { duration: AsirTheme.durationFast } }
+
+        ToolTip.visible: mouse.containsMouse && item.label.length > 0
+        ToolTip.text: item.label
+        ToolTip.delay: 300
 
         Kirigami.Icon {
             anchors.centerIn: parent

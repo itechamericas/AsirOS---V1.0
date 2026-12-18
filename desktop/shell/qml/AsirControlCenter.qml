@@ -44,6 +44,8 @@ AsirGlass {
                     anchors.centerIn: parent
                     width: 16; height: 16
                     isMask: true
+                    Kirigami.Theme.inherit: false
+                    Kirigami.Theme.textColor: tile.on ? "#FFFFFF" : AsirTheme.textPrimary
                     color: tile.on ? "#FFFFFF" : AsirTheme.textPrimary
                     source: tile.icon
                 }
@@ -149,11 +151,31 @@ AsirGlass {
                 onToggled: cc.ubuntu.setWifi(!cc.ubuntu.net.wifi)
             }
             Tile {
-                icon: "weather-clear-night-symbolic"
-                title: "Dark Style"
-                subtitle: AsirTheme.darkMode ? "On" : "Off"
-                on: AsirTheme.darkMode
-                onToggled: AsirTheme.darkMode = !AsirTheme.darkMode
+                icon: "preferences-desktop-theme-global"
+                title: "Theme"
+                subtitle: AsirTheme.themeName
+                on: true
+                onToggled: AsirTheme.cycleTheme()
+            }
+            Tile {
+                readonly property var btInfo: (cc.ubuntu.info && cc.ubuntu.info.bluetooth) ? cc.ubuntu.info.bluetooth : ({ available: false, powered: false })
+                visible: btInfo.available === true
+                icon: "preferences-system-bluetooth"
+                title: "Bluetooth"
+                subtitle: btInfo.powered ? "On" : "Off"
+                on: btInfo.powered === true
+                onToggled: cc.ubuntu.run(btInfo.powered ? "bt/power/off" : "bt/power/on")
+            }
+            Tile {
+                property bool airplaneOn: false
+                icon: "airplane-mode-symbolic"
+                title: "Airplane"
+                subtitle: airplaneOn ? "Radios off" : "Off"
+                on: airplaneOn
+                onToggled: {
+                    airplaneOn = !airplaneOn;
+                    cc.ubuntu.run(airplaneOn ? "airplane/on" : "airplane/off");
+                }
             }
             Tile {
                 icon: "redshift-status-on"
@@ -260,6 +282,33 @@ AsirGlass {
                 Layout.preferredWidth: 38
                 horizontalAlignment: Text.AlignRight
                 text: !cc.ubuntu.audio.ok ? "—" : Math.round(volume.value * 100) + "%"
+                font.family: AsirTheme.fontFamily
+                font.pixelSize: 12
+                font.features: { "tnum": 1 }
+                color: AsirTheme.textSecondary
+            }
+        }
+
+        // Display Brightness (shown only when real /sys/class/backlight hardware exists)
+        RowLayout {
+            readonly property var br: (cc.ubuntu.info && cc.ubuntu.info.brightness) ? cc.ubuntu.info.brightness : ({ present: false, pct: 100 })
+            visible: br.present === true
+            Layout.fillWidth: true
+            spacing: 10
+            AsirBarButton { iconName: "brightness-high-symbolic"; tip: "Display Brightness"; enabled: false }
+            Slider {
+                id: brightnessSlider
+                Layout.fillWidth: true
+                from: 5
+                to: 100
+                stepSize: 5
+                value: parent.br.pct
+                onMoved: cc.ubuntu.run("brightness/" + Math.round(value))
+            }
+            Text {
+                Layout.preferredWidth: 38
+                horizontalAlignment: Text.AlignRight
+                text: Math.round(brightnessSlider.value) + "%"
                 font.family: AsirTheme.fontFamily
                 font.pixelSize: 12
                 font.features: { "tnum": 1 }
