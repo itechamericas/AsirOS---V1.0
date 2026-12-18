@@ -861,6 +861,8 @@ Window {
                 Divider {}
                 Row_ { label: "Uptime"; Value { text: win.sys.uptime } }
             }
+            SectionTitle { text: "Created by" }
+            AsirDeveloperCard { Layout.fillWidth: true }
             SectionTitle { text: "The Story of AsirOS ADE" }
             Card {
                 Row_ {

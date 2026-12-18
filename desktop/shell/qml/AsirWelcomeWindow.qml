@@ -1,4 +1,5 @@
 // AsirOS 1.0 — first-login welcome. Shown once (Settings > Desktop can show it again).
+// In the live session it also introduces the developer behind AsirOS (AsirDeveloperCard).
 import QtQuick
 import QtQuick.Window
 import QtQuick.Layouts
@@ -9,14 +10,17 @@ Window {
     id: win
     required property var shell
 
+    readonly property bool live: shell.ubuntu.isLive
+    readonly property int fixedHeight: live ? 700 : 500
+
     transientParent: null
     visible: shell.welcomeOpen
     width: 720
-    height: 500
+    height: fixedHeight
     minimumWidth: 720
-    minimumHeight: 500
+    minimumHeight: fixedHeight
     maximumWidth: 720
-    maximumHeight: 500
+    maximumHeight: fixedHeight
     title: "Welcome to AsirOS"
     color: AsirTheme.canvas
 
@@ -54,7 +58,8 @@ Window {
                     color: AsirTheme.textPrimary
                 }
                 Text {
-                    text: "A secure, Wayland-native desktop on Ubuntu LTS. Here is how to get going."
+                    text: win.live ? "You are running AsirOS live. Try everything, then install it from the dock."
+                                   : "A secure, Wayland-native desktop on Ubuntu LTS. Here is how to get going."
                     font.family: AsirTheme.fontFamily
                     font.pixelSize: 14
                     color: AsirTheme.textSecondary
@@ -126,6 +131,11 @@ Window {
                     }
                 }
             }
+        }
+
+        AsirDeveloperCard {
+            visible: win.live
+            Layout.fillWidth: true
         }
 
         RowLayout {

@@ -5,6 +5,8 @@
 # Wayland compositor & display manager
 kwin-wayland
 xwayland
+# kscreen-doctor: asiros-system display-setup picks a full-size (up to 4K) mode in VMs
+libkscreen-bin
 sddm
 libqt6core6t64
 libqt6gui6

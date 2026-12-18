@@ -300,7 +300,8 @@ BOOTLOADER_DEBS="${ROOTFS}/usr/share/asiros-installer/bootloader"
 rm -rf "${BOOTLOADER_DEBS}"
 mkdir -p "${BOOTLOADER_DEBS}"
 # apt-get download verifies each .deb against the signed archive metadata fetched above.
-# grub-pc depends on grub-gfxpayload-lists, so both must be bundled for offline BIOS installs.
+# grub-gfxpayload-lists: a grub-pc dependency that the live image does not otherwise contain;
+# without it dpkg leaves grub-pc unconfigured and every BIOS install fails.
 chroot "${ROOTFS}" bash -c 'cd /usr/share/asiros-installer/bootloader && apt-get download grub-pc grub-gfxpayload-lists grub-efi-amd64'
 for pkg in grub-pc grub-gfxpayload-lists grub-efi-amd64; do
     compgen -G "${BOOTLOADER_DEBS}/${pkg}_*.deb" >/dev/null || die "Failed to bundle ${pkg} for the installer."
@@ -359,6 +360,11 @@ if [[ "${ASIROS_PROFILE}" == "desktop" ]]; then
     # Live ISO only: no idle/resume screen lock for the password-locked live account;
     # target-setup removes this so installed systems lock as usual.
     install -Dm0644 "${REPO_ROOT}/desktop/session/kscreenlockerrc.live" "${ROOTFS}/etc/xdg/kscreenlockerrc"
+    # Live account only: Meta+L would start KDE's password locker; the shell's Lock button shows
+    # the password-free AsirLiveLock instead. removeuser deletes this home on install.
+    install -Dm0644 "${REPO_ROOT}/desktop/session/kglobalshortcutsrc.live" \
+        "${ROOTFS}/home/${ASIROS_LIVE_USER}/.config/kglobalshortcutsrc"
+    chroot "${ROOTFS}" chown -R "${ASIROS_LIVE_USER}:${ASIROS_LIVE_USER}" "/home/${ASIROS_LIVE_USER}/.config"
     # Live ISO only: "Install AsirOS" in the dock and launcher, opened once at live login; it
     # replaces Calamares' generic "Install System" entry. target-setup removes it.
     install -Dm0644 "${REPO_ROOT}/desktop/session/asiros-install.desktop" \
