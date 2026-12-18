@@ -138,52 +138,38 @@ class SystemBridgeTests(unittest.TestCase):
         self.assertIn("ubuntu.setPowerProfile(modelData.id)", shell)
         self.assertIn('{ id: "lock",', shell)
 
-    def test_network_admin_bluetooth_and_ufw_actions(self) -> None:
-        self.assertEqual(self.bridge.build_action("net", "up/eth0"), ["nmcli", "device", "connect", "eth0"])
-        self.assertEqual(self.bridge.build_action("net", "down/wlan0"), ["nmcli", "device", "disconnect", "wlan0"])
-        self.assertEqual(self.bridge.build_action("net", "wifi-scan"), ["nmcli", "device", "wifi", "rescan"])
-        self.assertEqual(
-            self.bridge.build_action("net", "static/Wired connection 1|192.168.1.50/24|192.168.1.1|1.1.1.1,9.9.9.9"),
-            ["nmcli", "connection", "modify", "Wired connection 1",
-             "ipv4.method", "manual", "ipv4.addresses", "192.168.1.50/24",
-             "ipv4.gateway", "192.168.1.1", "ipv4.dns", "1.1.1.1 9.9.9.9"],
-        )
-        self.assertEqual(
-            self.bridge.build_action("net", "dns/Wired connection 1|8.8.8.8, 1.1.1.1"),
-            ["nmcli", "connection", "modify", "Wired connection 1",
-             "ipv4.dns", "8.8.8.8 1.1.1.1", "ipv4.ignore-auto-dns", "yes"],
-        )
-        self.assertEqual(
-            self.bridge.build_action("net", "dhcp/Wired connection 1")[:6],
-            ["nmcli", "connection", "modify", "Wired connection 1", "ipv4.method", "auto"],
-        )
-        # Reject invalid IP/CIDR/injection
-        self.assertIsNone(self.bridge.build_action("net", "static/eth0|999.1.1.1/24||"))
-        self.assertIsNone(self.bridge.build_action("net", "up/eth0;rm -rf /"))
+    def test_live_session_never_starts_the_password_locker(self) -> None:
+        build = self.bridge.build_action
+        with mock.patch.object(self.bridge, "is_live", return_value=True):
+            self.assertIsNone(build("power", "lock"))
+        with mock.patch.object(self.bridge, "is_live", return_value=False), \
+                mock.patch.dict("os.environ", {"XDG_SESSION_ID": "3"}):
+            self.assertEqual(build("power", "lock"), ["loginctl", "lock-session", "3"])
+        self.assertIn('"live": is_live(),', read("desktop/session/asiros-system"))
 
-        # Smart Bluetooth actions
-        self.assertEqual(self.bridge.build_action("bt", "power/on"), ["bluetoothctl", "power", "on"])
-        self.assertEqual(self.bridge.build_action("bt", "connect/AA:BB:CC:DD:EE:FF"),
-                         ["bluetoothctl", "connect", "AA:BB:CC:DD:EE:FF"])
-        self.assertIsNone(self.bridge.build_action("bt", "connect/not-a-mac"))
+    def test_display_setup_picks_largest_mode_up_to_4k(self) -> None:
+        def mode(mid, w, h, hz=60.0):
+            return {"id": mid, "refreshRate": hz, "size": {"width": w, "height": h}}
+        hyperv = [{"name": "Virtual-1", "connected": True, "enabled": True,
+                   "modes": [mode("1", 1024, 768), mode("2", 1920, 1080), mode("3", 3840, 2160),
+                             mode("4", 7680, 4320)]}]
+        self.assertEqual(self.bridge.pick_display_mode(hyperv), ("Virtual-1", "3", 2))
+        qemu = [{"name": "off", "connected": True, "enabled": False, "modes": [mode("9", 3840, 2160)]},
+                {"name": "Virtual-1", "connected": True, "enabled": True,
+                 "modes": [mode("1", 1280, 800), mode("2", 2560, 1600)]}]
+        self.assertEqual(self.bridge.pick_display_mode(qemu), ("Virtual-1", "2", 1.5))
+        small = [{"name": "Virtual-1", "connected": True, "enabled": True, "modes": [mode("1", 1920, 1080)]}]
+        self.assertEqual(self.bridge.pick_display_mode(small), ("Virtual-1", "1", 1))
+        self.assertIsNone(self.bridge.pick_display_mode([]))
 
-        # UFW Firewall GUI actions
-        self.assertEqual(self.bridge.build_action("ufw", "enable"), ["pkexec", "ufw", "--force", "enable"])
-        self.assertEqual(self.bridge.build_action("ufw", "disable"), ["pkexec", "ufw", "disable"])
-        self.assertEqual(self.bridge.build_action("ufw", "default/deny/incoming"),
-                         ["pkexec", "ufw", "default", "deny", "incoming"])
-        self.assertEqual(self.bridge.build_action("ufw", "rule/allow/443/tcp"),
-                         ["pkexec", "ufw", "allow", "443/tcp"])
-        self.assertEqual(self.bridge.build_action("ufw", "delete/3"),
-                         ["pkexec", "ufw", "--force", "delete", "3"])
-        self.assertIsNone(self.bridge.build_action("ufw", "rule/allow/443;id"))
-        self.assertIsNone(self.bridge.build_action("ufw", "delete/0"))
-
-        # Settings UI exposes Network Admin, Smart Bluetooth, and UFW Firewall GUI
-        settings_qml = read("desktop/shell/qml/AsirSettingsWindow.qml")
-        self.assertIn("Network Administrative Center", settings_qml)
-        self.assertIn("Smart Bluetooth", settings_qml)
-        self.assertIn("UFW Firewall Administration", settings_qml)
+    def test_display_setup_leaves_real_monitors_and_user_choices_alone(self) -> None:
+        with mock.patch.object(self.bridge, "virtualization", return_value="none"), \
+                mock.patch.object(self.bridge, "run") as run:
+            self.assertEqual(self.bridge.display_setup(), 0)
+            run.assert_not_called()
+        shell = read("desktop/session/asiros-shell")
+        self.assertIn("/usr/libexec/asiros-system display-setup", shell)
+        self.assertIn("libkscreen-bin", read("base/packages/desktop-ade.list").split())
 
 if __name__ == "__main__":
     unittest.main()

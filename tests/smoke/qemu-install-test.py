@@ -62,7 +62,8 @@ CHECK_RE = re.compile(r"^CHECK (PASS|FAIL|SKIP) (.*)$", re.MULTILINE)
 NEXT = (1135, 782)
 ERASE_DISK = (206, 70)
 CONFIRM_INSTALL = (745, 427)
-FIELDS = {"name": (298, 47), "login": (298, 104), "host": (298, 161), "pw": (298, 218), "pw2": (504, 218)}
+# The users page with windowExpanding: fullscreen (branding.desc): fields are 60 px apart from y=50.
+FIELDS = {"name": (298, 50), "login": (298, 110), "host": (298, 170), "pw": (298, 230), "pw2": (504, 230)}
 
 QCODES = {" ": ["spc"], "-": ["minus"], ".": ["dot"]}
 

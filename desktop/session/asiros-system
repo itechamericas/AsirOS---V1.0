@@ -7,6 +7,7 @@
 #
 #   asiros-system state <file>   write the system state as JSON to <file> every 2 s
 #   asiros-system action <url>   run one allow-listed action from an asiros-system: URL
+#   asiros-system display-setup  first session in a VM: full-size display mode (up to 4K)
 #
 # Actions run with the session user's own rights; anything privileged (reboot, power off) is
 # decided by systemd-logind and polkit exactly as for the same command in a terminal.
@@ -22,6 +23,12 @@ from urllib.parse import unquote
 
 INTERVAL_S = 2.0
 SINK = "@DEFAULT_AUDIO_SINK@"
+LIVE_MEDIUM = "/run/live/medium"   # mounted by live-boot only on the live ISO
+DISPLAY_TARGET = (3840, 2160)      # display-setup never picks a mode larger than this
+
+
+def is_live():
+    return os.path.isdir(LIVE_MEDIUM)
 
 
 def run(*cmd, timeout=3):
@@ -53,7 +60,7 @@ def os_info():
         "host": os.uname().nodename,
         "uptime_s": int(float(uptime.split()[0])) if uptime else 0,
         "session": os.environ.get("XDG_SESSION_TYPE", ""),
-        "live": os.path.exists("/etc/sddm.conf.d/20-asiros-live-autologin.conf"),
+        "live": is_live(),
     }
 
 
@@ -507,8 +514,10 @@ def build_action(name, arg):
     if name == "power" and arg in ("suspend", "reboot", "poweroff"):
         return ["systemctl", arg]
     if name == "power" and arg == "lock":
-        if os.path.exists("/etc/sddm.conf.d/20-asiros-live-autologin.conf"):
-            return None  # Live ISO account has no password; locking would trap the user.
+        # The live account has no password, so KDE's locker could never be unlocked: the shell
+        # shows its own password-free lock screen there (AsirLiveLock.qml) and this is refused.
+        if is_live():
+            return None
         session = os.environ.get("XDG_SESSION_ID", "")
         return ["loginctl", "lock-session", session] if session else ["loginctl", "lock-session"]
     if name == "power" and arg == "logout":
@@ -598,6 +607,60 @@ def action(url):
     return rc
 
 
+def pick_display_mode(outputs, target=DISPLAY_TARGET):
+    """From kscreen-doctor -j outputs, choose (output name, mode id, scale) or None.
+
+    The largest mode that fits within target, on the first enabled, connected output. Hyper-V,
+    QEMU and other VMs offer no EDID, so KWin starts them at a small "preferred" mode (Hyper-V:
+    1024x768) instead of filling the window. Scale keeps text readable: 2 at 4K, 1.5 at 1440p+.
+    """
+    for out in outputs:
+        if not (out.get("connected") and out.get("enabled")):
+            continue
+        best = None
+        for mode in out.get("modes", []):
+            size = mode.get("size") or {}
+            w, h = int(size.get("width", 0)), int(size.get("height", 0))
+            if 0 < w <= target[0] and 0 < h <= target[1]:
+                key = (w * h, float(mode.get("refreshRate", 0)))
+                if best is None or key > best[0]:
+                    best = (key, str(mode.get("id")), w)
+        if best is None:
+            return None
+        width = best[2]
+        scale = 2 if width >= 3840 else 1.5 if width >= 2560 else 1
+        return out.get("name"), best[1], scale
+    return None
+
+
+def display_setup():
+    """First session on a VM only: switch to a full-size mode. Real monitors keep KWin's choice
+    (their native mode from EDID), and so does anyone who has run this once already, so a
+    resolution the user picks later is never overridden."""
+    config = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+    marker = os.path.join(config, "asiros", "display-configured")
+    if os.path.exists(marker) or virtualization() in ("none", "unknown"):
+        return 0
+    out = run("kscreen-doctor", "-j", timeout=10)
+    try:
+        choice = pick_display_mode(json.loads(out or "{}").get("outputs", []))
+    except (ValueError, TypeError, AttributeError):
+        choice = None
+    if choice is None:
+        return 1
+    name, mode_id, scale = choice
+    try:
+        rc = subprocess.run(["kscreen-doctor", f"output.{name}.mode.{mode_id}",
+                             f"output.{name}.scale.{scale}"], check=False, timeout=20).returncode
+    except (OSError, subprocess.TimeoutExpired):
+        return 1
+    if rc == 0:
+        os.makedirs(os.path.dirname(marker), exist_ok=True)
+        with open(marker, "w", encoding="utf-8") as handle:
+            handle.write(f"{name} {mode_id} {scale}\n")
+    return rc
+
+
 def default_state_file():
     runtime = os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"
     return os.path.join(runtime, "asiros", "state.json")
@@ -615,7 +678,10 @@ def main(argv):
     if len(argv) == 2 and argv[1] == "graphics-env":
         print("\n".join(graphics_env_lines(graphics_capability())))
         return 0
-    print("usage: asiros-system state <file> | action <asiros-system:url> | --once | graphics-env",
+    if len(argv) == 2 and argv[1] == "display-setup":
+        return display_setup()
+    print("usage: asiros-system state <file> | action <asiros-system:url> | --once | graphics-env"
+          " | display-setup",
           file=sys.stderr)
     return 64
 

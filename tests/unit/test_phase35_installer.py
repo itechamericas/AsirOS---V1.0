@@ -161,22 +161,35 @@ class InstallerIntegrationTests(unittest.TestCase):
         # the step if that fails; the Calamares bootloader module installs GRUB afterwards.
         text = TARGET_SETUP.read_text(encoding="utf-8")
         empty = text.index("printf 'grub-pc grub-pc/install_devices multiselect\\n' | debconf-set-selections")
-        dpkg_pc = text.index('dpkg -i "${grub_debs[@]}"', text.index("if ! pkg_installed grub-pc; then"))
+        dpkg_pc = text.index('dpkg -i "${gfxpayload_debs[0]}" "${grub_debs[0]}"', text.index("if ! pkg_installed grub-pc; then"))
         record = text.index('printf \'grub-pc grub-pc/install_devices multiselect %s\\n\' "${grub_pc_device}"')
         self.assertLess(empty, dpkg_pc)
         self.assertLess(dpkg_pc, record)
         self.assertLess(text.index("export DEBIAN_FRONTEND=noninteractive"), dpkg_pc)
 
-    def test_grub_menu_keeps_serial_entry_third(self) -> None:
+    def test_grub_pc_dependency_is_bundled(self) -> None:
+        # BIOS installs failed: "grub-pc depends on grub-gfxpayload-lists; however: not installed".
+        build = (REPO_ROOT / "scripts/build-rootfs.sh").read_text(encoding="utf-8")
+        self.assertIn("apt-get download grub-pc grub-gfxpayload-lists grub-efi-amd64", build)
+        self.assertIn("for pkg in grub-pc grub-gfxpayload-lists grub-efi-amd64; do", build)
+        text = TARGET_SETUP.read_text(encoding="utf-8")
+        self.assertIn('gfxpayload_debs=( "${DEBS}"/grub-gfxpayload-lists_*.deb )', text)
+        self.assertIn('pkg_installed grub-pc || die', text)
+
+    def test_grub_menu_installs_only_from_live_and_keeps_serial_second(self) -> None:
         cfg = (REPO_ROOT / "boot/grub/grub.cfg").read_text(encoding="utf-8")
         entries = re.findall(r'^menuentry "([^"]+)"', cfg, flags=re.M)
         self.assertTrue(entries[0].startswith("Try or Install AsirOS"))
-        self.assertNotIn("asiros.installer=1", cfg.split("menuentry")[1])
-        self.assertTrue(entries[1].startswith("Install AsirOS"))
-        self.assertIn("Serial Console", entries[2], "tests/smoke/qemu-boot-test.py sends Down,Down")
-        installer_lines = [l for l in cfg.splitlines() if "asiros.installer=1" in l]
-        self.assertTrue(installer_lines)
-        for line in installer_lines:
+        self.assertIn("Serial Console", entries[1], "tests/smoke/qemu-boot-test.py sends one Down")
+        # Installing happens only from the live desktop: no boot entry starts the kiosk installer.
+        linux_lines = [l for l in cfg.splitlines() if l.strip().startswith("linux ")]
+        self.assertFalse([l for l in linux_lines if "asiros.installer=1" in l])
+        self.assertFalse([e for e in entries if e.startswith("Install")])
+        boot_test = (REPO_ROOT / "tests/smoke/qemu-boot-test.py").read_text(encoding="utf-8")
+        marker = re.search(r'GRUB_MENU_MARKER = "([^"]+)"', boot_test).group(1)
+        self.assertIn(marker, entries[0])
+        self.assertIn("[GRUB_KEY_DOWN, GRUB_KEY_ENTER]", boot_test)
+        for line in linux_lines:
             self.assertIn("apparmor=1", line)
 
     def test_installer_service_is_gated_on_kernel_cmdline(self) -> None:

@@ -96,6 +96,34 @@ class LayerShellDesktopTests(unittest.TestCase):
         self.assertIn("closeAfterLaunch", read("desktop/shell/qml/AsirLauncher.qml"))
         self.assertIn("dock.shell.launchApp(id)", read("desktop/shell/qml/AsirDock.qml"))
 
+    def test_live_lock_needs_no_password(self) -> None:
+        desktop = read("desktop/shell/qml/AsirDesktop.qml")
+        self.assertIn("AsirLiveLock { shell: shell }", desktop)
+        self.assertIn("if (ubuntu.isLive)\n            liveLockOpen = true;", desktop)
+        self.assertIn("buttons.shell.lockScreen()", read("desktop/shell/qml/AsirSessionButtons.qml"))
+        lock = read("desktop/shell/qml/AsirLiveLock.qml")
+        self.assertIn("LayerShell.Window.LayerOverlay", lock)
+        self.assertIn("KeyboardInteractivityExclusive", lock)
+        self.assertNotIn("password", lock.split("Window {", 1)[1].lower().replace("no password", ""))
+        self.assertIn("osInfo.live === true", read("desktop/shell/qml/AsirSystem.qml"))
+        shortcuts = read("desktop/session/kglobalshortcutsrc.live")
+        self.assertIn("[ksmserver]", shortcuts)
+        self.assertIn("Lock Session=none,", shortcuts)
+        self.assertIn('/home/${ASIROS_LIVE_USER}/.config/kglobalshortcutsrc"', read("scripts/build-rootfs.sh"))
+
+    def test_developer_card_links(self) -> None:
+        card = read("desktop/shell/qml/AsirDeveloperCard.qml")
+        self.assertIn('"Nesar Asir"', card)
+        self.assertIn('"n.asir@it-americas.com"', card)
+        self.assertIn('"https://www.linkedin.com/in/nesar-asir-714b25183"', card)
+        self.assertIn('"https://github.com/nesar315?tab=overview&from=2026-11-01&to=2026-11-30"', card)
+        self.assertIn('label: "LinkedIn"', card)
+        self.assertIn('label: "GitHub"', card)
+        self.assertIn("AsirDeveloperCard", read("desktop/shell/qml/AsirSettingsWindow.qml"))
+        welcome = read("desktop/shell/qml/AsirWelcomeWindow.qml")
+        self.assertIn("visible: win.live", welcome)
+        self.assertIn("AsirDeveloperCard", read("desktop/shell/qml/AsirLiveLock.qml"))
+
 
 if __name__ == "__main__":
     unittest.main()

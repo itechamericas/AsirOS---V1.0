@@ -1,0 +1,7 @@
+# AsirOS 1.0 — live ISO only: the live account's global shortcuts.
+# Installed to /home/<live user>/.config/kglobalshortcutsrc by scripts/build-rootfs.sh. The live
+# account has no password, so KDE's screen locker (Meta+L) could never be unlocked; Lock in the
+# shell shows AsirOS's password-free live lock screen instead (AsirLiveLock.qml). The installer's
+# removeuser step deletes the live account, so installed systems keep Meta+L.
+[ksmserver]
+Lock Session=none,Meta+L\tScreensaver,Lock Session
