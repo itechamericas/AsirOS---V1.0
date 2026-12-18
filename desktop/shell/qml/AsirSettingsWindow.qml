@@ -917,21 +917,37 @@ Window {
             }
             SectionTitle { text: "Created by" }
             AsirDeveloperCard { Layout.fillWidth: true }
-            SectionTitle { text: "The Story of AsirOS ADE" }
+            SectionTitle { text: "About AsirOS ADE" }
             Card {
                 Row_ {
-                    label: "Founded & Built by Nesar Asir"
-                    detail: "AsirOS 1.0 (Dawn) was created by Nesar Asir to combine the elegance of a custom-designed desktop environment with the full power and reliability of Ubuntu LTS and the open-source Linux community."
+                    label: "Asir Desktop Environment"
+                    detail: "ADE 1.0 is a Wayland desktop environment built with Qt 6 and QML on KWin 6. It runs as a native graphical session on Ubuntu and Debian-based distributions."
                 }
                 Divider {}
                 Row_ {
-                    label: "How We Built ADE (Asir Desktop Environment)"
-                    detail: "ADE is crafted from scratch using Qt 6, QML, and KWin 6 Wayland layer-shell surfaces — featuring a frosted-glass top bar, smart dock, live launcher, Network Administrative Center (multi-interface IP/Gateway/DNS), Smart Bluetooth, and a graphical UFW Firewall controller, all speaking directly to real Ubuntu CLI tools with zero mockups."
+                    label: "System integration"
+                    detail: "Network, Bluetooth, audio, power, and security controls connect to NetworkManager, PipeWire, UPower, UFW, and AppArmor through a fixed allow-list. No system information is simulated."
                 }
                 Divider {}
                 Row_ {
-                    label: "Open Linux Ecosystem & Privacy First"
-                    detail: "Powered by Ubuntu 26.04 LTS (resolute) with full APT (main, restricted, universe, multiverse) and Flathub support. Any app installed via Konsole or Discover appears immediately in Applications. Hardened with AppArmor, UFW/nftables, LUKS2 encryption, and strictly zero telemetry."
+                    label: "Software sources"
+                    detail: "Ubuntu APT repositories (main, restricted, universe, multiverse) and Flathub are supported. Applications installed with APT, DPKG, or Flatpak appear in the application menu."
+                }
+                Divider {}
+                Row_ {
+                    label: "Security and privacy"
+                    detail: "AppArmor, UFW/nftables, and optional LUKS2 disk encryption. ADE collects no telemetry and does not transmit usage data."
+                }
+                Divider {}
+                Row_ {
+                    label: "Source code"
+                    Value {
+                        text: "<a href=\"https://github.com/itechamericas\">github.com/itechamericas</a>"
+                        textFormat: Text.StyledText
+                        linkColor: AsirTheme.accent
+                        onLinkActivated: (link) => Qt.openUrlExternally(link)
+                        HoverHandler { cursorShape: Qt.PointingHandCursor }
+                    }
                 }
                 Divider {}
                 Row_ {

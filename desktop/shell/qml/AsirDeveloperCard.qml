@@ -1,4 +1,4 @@
-// AsirOS 1.0 — "Meet the developer": the person behind AsirOS, with links to reach him.
+// AsirOS 1.0 — developer information, with links to contact and source code.
 // One component, used by the live welcome, the live lock screen and Settings > About, so the
 // details are kept in one place.
 import QtQuick
@@ -10,16 +10,16 @@ Rectangle {
     id: card
 
     readonly property string developerName: "Nesar Asir"
-    readonly property string developerRole: "Engineer · Founder and developer of AsirOS"
+    readonly property string developerRole: "Founder and Developer, iTech Americas"
     readonly property string email: "n.asir@it-americas.com"
     readonly property string linkedInUrl: "https://www.linkedin.com/in/nesar-asir-714b25183"
-    readonly property string gitHubUrl: "https://github.com/nesar315?tab=overview&from=2026-11-01&to=2026-11-30"
+    readonly property string gitHubUrl: "https://github.com/itechamericas"
 
     // Emitted when a link is clicked, before it opens (the live lock screen unlocks first).
     signal linkActivated(string url)
 
     // Short line under the name, e.g. why the card is shown.
-    property string blurb: "AsirOS is designed and built by Nesar Asir: a secure, Wayland-native desktop on Ubuntu LTS."
+    property string blurb: "AsirOS is developed and maintained by Nesar Asir at iTech Americas, and released under the Apache License 2.0."
 
     implicitWidth: 560
     implicitHeight: content.implicitHeight + 36
@@ -59,7 +59,7 @@ Rectangle {
             spacing: 4
 
             Text {
-                text: "Meet the developer"
+                text: "Developer"
                 font.family: AsirTheme.fontFamily
                 font.pixelSize: 11
                 font.weight: Font.DemiBold

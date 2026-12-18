@@ -1328,7 +1328,7 @@ Window {
                         Text {
                             text: "Created by Nesar Asir, engineer  •  <a href=\"mailto:n.asir@it-americas.com\">n.asir@it-americas.com</a>  •  "
                                   + "<a href=\"https://www.linkedin.com/in/nesar-asir-714b25183\">LinkedIn</a>  •  "
-                                  + "<a href=\"https://github.com/nesar315?tab=overview&amp;from=2026-11-01&amp;to=2026-11-30\">GitHub</a>"
+                                  + "<a href=\"https://github.com/itechamericas\">GitHub</a>"
                             textFormat: Text.StyledText
                             linkColor: AsirTheme.accent
                             onLinkActivated: (link) => Qt.openUrlExternally(link)
