@@ -225,6 +225,26 @@ log "Building asiros-shell .deb..."
 (cd "${SHELL_SRC}" && dpkg-buildpackage -us -uc -b)
 BUILT_PATTERNS+=("asiros-shell")
 
+# --- 7b. Compiled shell (asiros-shell-bin + AsirOS QML module) ---
+# Needs Qt >= 6.8 and KF6 (Debian 13, Ubuntu 26.04). Where they are missing (Ubuntu 24.04)
+# the package is skipped and asiros-shell falls back to its single-window QML shell.
+QT_DEV_VERSION="$(dpkg-query -W -f='${Version}' qt6-base-dev 2>/dev/null || true)"
+if [[ -n "${QT_DEV_VERSION}" ]] && dpkg --compare-versions "${QT_DEV_VERSION}" ge 6.8 \
+        && dpkg-query -W -f='${Status}' libkf6windowsystem-dev 2>/dev/null | grep -q "install ok installed"; then
+    log "Staging asiros-shell-native..."
+    NATIVE_SRC="${WORK_DIR}/asiros-shell-native"
+    mkdir -p "${NATIVE_SRC}"
+    cp -a "${REPO_ROOT}/desktop/shell/native/." "${NATIVE_SRC}/"
+    rm -rf "${NATIVE_SRC}/build"
+    cp -a "${REPO_ROOT}/packages/asiros-shell-native/debian" "${NATIVE_SRC}/debian"
+    chmod 0755 "${NATIVE_SRC}/debian/rules"
+    log "Building asiros-shell-native .deb..."
+    (cd "${NATIVE_SRC}" && dpkg-buildpackage -us -uc -b)
+    BUILT_PATTERNS+=("asiros-shell-native")
+else
+    log "Skipping asiros-shell-native: needs qt6-base-dev >= 6.8 and libkf6windowsystem-dev (found qt6-base-dev '${QT_DEV_VERSION:-none}')."
+fi
+
 # --- 8. Modular ADE component & standalone metapackages ---
 MODULAR_ADE_PKGS=(
     asiros-dock asiros-launcher asiros-control-hub asiros-control-center

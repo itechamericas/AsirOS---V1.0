@@ -64,8 +64,13 @@ bash install.sh
 | `--local-debs <dir>` | Install from a local SHA-256 verified `.deb` directory built with `./scripts/build-packages.sh --ade-only` |
 | `--apt-repo <uri>` | Configure a signed APT repository (`https://` or local `file://`) with `--keyring <file>` |
 | `--keyring <file>` | Path to GPG keyring for release/repository signature verification |
+| `--from-source` | Build the ADE packages on this machine from the source code (automatic when no signed release is available) |
+| `--release-only` | Install only from a signed GitHub release; never build from source |
+| `--source-ref <ref>` | Git branch or tag to build with `--from-source` (default: `main`) |
 
-> **Current APT repository status:** Direct `sudo apt install asiros-ade` will be advertised once the official public signed APT repository hosting is live. Until then, install from signed GitHub Release bundles or build/verify packages locally using `./scripts/build-packages.sh --ade-only` and `bash install.sh --local-debs /var/lib/asiros-build/debs`.
+> **Current APT repository status:** Direct `sudo apt install asiros-ade` will be advertised once the official public signed APT repository hosting is live. Until then, `bash install.sh` uses a signed GitHub Release when one is published and its keyring is installed; otherwise it builds the packages on your machine from the source code (it adds the Debian packaging tools and marks them auto-installed, so `sudo apt autoremove` can remove them later). You can also build them yourself with `./scripts/build-packages.sh --ade-only` and install with `bash install.sh --local-debs <build-root>/debs`.
+
+> **On AsirOS:** ADE is already part of AsirOS, so `install.sh` makes no changes there. Update with `sudo apt update && sudo apt upgrade`.
 
 ### 4. CLI-to-GUI Installations (Ubuntu Server / Debian CLI)
 

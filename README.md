@@ -17,6 +17,8 @@ bash install.sh --check
 bash install.sh
 ```
 
+Until a signed release is published, `install.sh` builds the ADE packages on your machine from the source code and installs them with APT. AsirOS already includes ADE, so the installer only applies to other Debian and Ubuntu systems.
+
 - **Preserves your OS**: Never alters `/etc/os-release`, kernel, hostname, GRUB, SSH, firewall, or network backend (`NetworkManager` / `systemd-networkd`).
 - **Preserves your accounts & files**: Uses your existing Linux username, password (PAM/NSS), UID/GID, and home directory directly. Never creates predefined users or copies your files.
 - **Per-user XDG settings**: Independent ADE preferences stored in `~/.config/asiros/` without overwriting GNOME, KDE Plasma, Cinnamon, or XFCE settings.

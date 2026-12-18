@@ -1,0 +1,26 @@
+Source: asiros-shell-native
+Section: x11
+Priority: optional
+Maintainer: AsirOS Release Engineering <release@asiros.org>
+Build-Depends: debhelper-compat (= 13),
+               cmake,
+               qt6-base-dev (>= 6.8),
+               qt6-declarative-dev (>= 6.8),
+               qt6-declarative-dev-tools,
+               libkf6windowsystem-dev
+Standards-Version: 4.6.2
+Homepage: https://github.com/itechamericas/AsirOS---V1.0
+
+Package: asiros-shell-native
+Architecture: amd64
+Depends: ${shlibs:Depends},
+         ${misc:Depends},
+         layer-shell-qt,
+         qml6-module-org-kde-layershell,
+         qml6-module-org-kde-kirigami,
+         plasma-workspace
+Description: AsirOS ADE 1.0 compiled desktop shell and AsirOS QML module
+ Provides /usr/libexec/asiros-shell-bin, the program that runs the ADE
+ layer-shell desktop (top bar, dock, pop-ups and lock screen as Wayland
+ layer surfaces), and the "AsirOS" QML module with the real PTY terminal,
+ live system status, notifications server and window effects.
