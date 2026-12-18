@@ -91,7 +91,11 @@ fi
 
 SUDO=""
 if [[ "$(id -u)" -ne 0 ]]; then
-    command -v sudo >/dev/null 2>&1 && SUDO="sudo" || die "Root or sudo privileges required."
+    if command -v sudo >/dev/null 2>&1; then
+        SUDO="sudo"
+    else
+        die "Root or sudo privileges required."
+    fi
 fi
 
 if [[ "${ASSUME_YES}" != "true" ]]; then

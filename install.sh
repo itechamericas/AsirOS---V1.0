@@ -46,10 +46,9 @@ if [[ -t 1 && -z "${NO_COLOR:-}" && "${TERM:-dumb}" != "dumb" ]]; then
     C_GREEN=$'\033[32m'
     C_YELLOW=$'\033[33m'
     C_RED=$'\033[31m'
-    C_DIM=$'\033[2m'
     C_RESET=$'\033[0m'
 else
-    C_BOLD="" C_BLUE="" C_GREEN="" C_YELLOW="" C_RED="" C_DIM="" C_RESET=""
+    C_BOLD="" C_BLUE="" C_GREEN="" C_YELLOW="" C_RED="" C_RESET=""
 fi
 
 info()  { printf '%s[INFO]%s  %s\n' "${C_BLUE}" "${C_RESET}" "$*"; }
@@ -291,7 +290,7 @@ evaluate_compatibility() {
             ;;
         *)
             COMPAT_STATUS="unsupported"
-            COMPAT_REASON="Operating system '${OS_PRETTY_NAME:-${OS_ID:-unknown}}' is not in the verified Debian/Ubuntu compatibility matrix."
+            COMPAT_REASON="Operating system '${OS_PRETTY_NAME:-${OS_ID:-unknown}}' (ID_LIKE='${OS_ID_LIKE:-none}') is not in the verified Debian/Ubuntu compatibility matrix."
             ;;
     esac
 }
