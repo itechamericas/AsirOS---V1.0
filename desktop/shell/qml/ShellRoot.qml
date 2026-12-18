@@ -1025,6 +1025,7 @@ Window {
                         font.family: AsirTheme.fontFamily; font.pixelSize: 12; color: AsirTheme.textSecondary
                     }
                     Rectangle {
+                        visible: ubuntu.net.wifiDevice === true
                         implicitWidth: wifiLabel.implicitWidth + 18; implicitHeight: 26; radius: 13
                         color: ubuntu.net.wifi ? AsirTheme.accentSoft : AsirTheme.glassFillSubtle
                         border.width: 1

@@ -16,10 +16,11 @@ Window {
 
     readonly property bool vertical: AsirTheme.taskbarPosition === "left" || AsirTheme.taskbarPosition === "right"
 
-    // Pinned desktop entries (filtered against actually installed applications — never fake)
+    // Pinned desktop entries (filtered against actually installed applications — never fake).
+    // Konsole is not pinned: the dock already has the built-in Terminal next to Start, and two
+    // identical terminal icons side by side look like a mistake. Konsole stays in the launcher.
     readonly property var wanted: [
         "asiros-install.desktop",
-        "org.kde.konsole.desktop",
         "org.kde.dolphin.desktop",
         "org.gnome.Epiphany.desktop",
         "org.kde.discover.desktop",

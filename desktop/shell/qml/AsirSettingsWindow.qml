@@ -338,10 +338,10 @@ Window {
                     detail: "Place the Adaptive Taskbar along any screen edge."
                     Row {
                         spacing: 6
-                        Button { text: "Bottom"; checkable: true; checked: AsirTheme.taskbarPosition === "bottom"; onClicked: AsirTheme.taskbarPosition = "bottom" }
-                        Button { text: "Top";    checkable: true; checked: AsirTheme.taskbarPosition === "top";    onClicked: AsirTheme.taskbarPosition = "top" }
-                        Button { text: "Left";   checkable: true; checked: AsirTheme.taskbarPosition === "left";   onClicked: AsirTheme.taskbarPosition = "left" }
-                        Button { text: "Right";  checkable: true; checked: AsirTheme.taskbarPosition === "right";  onClicked: AsirTheme.taskbarPosition = "right" }
+                        AsirButton { text: "Bottom"; checkable: true; checked: AsirTheme.taskbarPosition === "bottom"; onClicked: AsirTheme.taskbarPosition = "bottom" }
+                        AsirButton { text: "Top";    checkable: true; checked: AsirTheme.taskbarPosition === "top";    onClicked: AsirTheme.taskbarPosition = "top" }
+                        AsirButton { text: "Left";   checkable: true; checked: AsirTheme.taskbarPosition === "left";   onClicked: AsirTheme.taskbarPosition = "left" }
+                        AsirButton { text: "Right";  checkable: true; checked: AsirTheme.taskbarPosition === "right";  onClicked: AsirTheme.taskbarPosition = "right" }
                     }
                 }
                 Divider {}
@@ -350,9 +350,9 @@ Window {
                     detail: "Balance compact workspace area with comfortable touch and mouse targets."
                     Row {
                         spacing: 6
-                        Button { text: "Compact";     checkable: true; checked: AsirTheme.taskbarDensity === "compact";     onClicked: AsirTheme.taskbarDensity = "compact" }
-                        Button { text: "Comfortable"; checkable: true; checked: AsirTheme.taskbarDensity === "comfortable"; onClicked: AsirTheme.taskbarDensity = "comfortable" }
-                        Button { text: "Spacious";    checkable: true; checked: AsirTheme.taskbarDensity === "spacious";    onClicked: AsirTheme.taskbarDensity = "spacious" }
+                        AsirButton { text: "Compact";     checkable: true; checked: AsirTheme.taskbarDensity === "compact";     onClicked: AsirTheme.taskbarDensity = "compact" }
+                        AsirButton { text: "Comfortable"; checkable: true; checked: AsirTheme.taskbarDensity === "comfortable"; onClicked: AsirTheme.taskbarDensity = "comfortable" }
+                        AsirButton { text: "Spacious";    checkable: true; checked: AsirTheme.taskbarDensity === "spacious";    onClicked: AsirTheme.taskbarDensity = "spacious" }
                     }
                 }
                 Divider {}
@@ -399,9 +399,9 @@ Window {
                     detail: "Adjust transition timing or turn animations off for low-resource hardware."
                     Row {
                         spacing: 6
-                        Button { text: "Off";      checkable: true; checked: AsirTheme.reducedMotion; onClicked: AsirTheme.reducedMotion = true }
-                        Button { text: "Brisk";    checkable: true; checked: !AsirTheme.reducedMotion && AsirTheme.animationSpeed < 0.8; onClicked: { AsirTheme.reducedMotion = false; AsirTheme.animationSpeed = 0.6; } }
-                        Button { text: "Standard"; checkable: true; checked: !AsirTheme.reducedMotion && AsirTheme.animationSpeed >= 0.8 && AsirTheme.animationSpeed <= 1.2; onClicked: { AsirTheme.reducedMotion = false; AsirTheme.animationSpeed = 1.0; } }
+                        AsirButton { text: "Off";      checkable: true; checked: AsirTheme.reducedMotion; onClicked: AsirTheme.reducedMotion = true }
+                        AsirButton { text: "Brisk";    checkable: true; checked: !AsirTheme.reducedMotion && AsirTheme.animationSpeed < 0.8; onClicked: { AsirTheme.reducedMotion = false; AsirTheme.animationSpeed = 0.6; } }
+                        AsirButton { text: "Standard"; checkable: true; checked: !AsirTheme.reducedMotion && AsirTheme.animationSpeed >= 0.8 && AsirTheme.animationSpeed <= 1.2; onClicked: { AsirTheme.reducedMotion = false; AsirTheme.animationSpeed = 1.0; } }
                     }
                 }
                 Divider {}
@@ -410,10 +410,10 @@ Window {
                     detail: "Scale interface typography cleanly across shell and native apps."
                     Row {
                         spacing: 6
-                        Button { text: "90%";  checkable: true; checked: Math.abs(AsirTheme.textScale - 0.9) < 0.05;  onClicked: AsirTheme.textScale = 0.9 }
-                        Button { text: "100%"; checkable: true; checked: Math.abs(AsirTheme.textScale - 1.0) < 0.05;  onClicked: AsirTheme.textScale = 1.0 }
-                        Button { text: "115%"; checkable: true; checked: Math.abs(AsirTheme.textScale - 1.15) < 0.05; onClicked: AsirTheme.textScale = 1.15 }
-                        Button { text: "130%"; checkable: true; checked: Math.abs(AsirTheme.textScale - 1.3) < 0.05;  onClicked: AsirTheme.textScale = 1.3 }
+                        AsirButton { text: "90%";  checkable: true; checked: Math.abs(AsirTheme.textScale - 0.9) < 0.05;  onClicked: AsirTheme.textScale = 0.9 }
+                        AsirButton { text: "100%"; checkable: true; checked: Math.abs(AsirTheme.textScale - 1.0) < 0.05;  onClicked: AsirTheme.textScale = 1.0 }
+                        AsirButton { text: "115%"; checkable: true; checked: Math.abs(AsirTheme.textScale - 1.15) < 0.05; onClicked: AsirTheme.textScale = 1.15 }
+                        AsirButton { text: "130%"; checkable: true; checked: Math.abs(AsirTheme.textScale - 1.3) < 0.05;  onClicked: AsirTheme.textScale = 1.3 }
                     }
                 }
                 Divider {}
@@ -447,7 +447,7 @@ Window {
                 Row_ {
                     label: "Welcome tour"
                     detail: "Show the first-login welcome again."
-                    Button { text: "Show"; onClicked: win.shell.welcomeOpen = true }
+                    AsirButton { text: "Show"; onClicked: win.shell.welcomeOpen = true }
                 }
             }
         }
@@ -488,14 +488,14 @@ Window {
                     label: "External network backend preserved (" + netSummaryCard.netBackend + ")"
                     detail: "ADE reads your existing interfaces without replacing systemd-networkd/netplan. Live editing requires NetworkManager."
                 }
-                Divider { visible: netSummaryCard.netMutable }
+                Divider { visible: netSummaryCard.netMutable && win.ubuntu.net.wifiDevice === true }
                 Row_ {
-                    visible: netSummaryCard.netMutable
+                    visible: netSummaryCard.netMutable && win.ubuntu.net.wifiDevice === true
                     label: "Wi-Fi Radio"
                     detail: "Turns the wireless radio on or off (nmcli radio wifi)."
                     Row {
                         spacing: 8
-                        Button { text: "Scan Wi-Fi"; enabled: win.ubuntu.net.wifi === true; onClicked: win.ubuntu.run("net/wifi-scan") }
+                        AsirButton { text: "Scan Wi-Fi"; enabled: win.ubuntu.net.wifi === true; onClicked: win.ubuntu.run("net/wifi-scan") }
                         AsirSwitch { checked: win.ubuntu.net.wifi === true; onToggled: win.ubuntu.setWifi(checked) }
                     }
                 }
@@ -519,8 +519,8 @@ Window {
                             Row {
                                 spacing: 6
                                 StatusPill { ok: modelData.state === "connected"; text: modelData.state || "unknown" }
-                                Button { text: "Configure"; onClicked: netPageRoot.selectInterface(modelData) }
-                                Button {
+                                AsirButton { text: "Configure"; onClicked: netPageRoot.selectInterface(modelData) }
+                                AsirButton {
                                     text: modelData.state === "connected" ? "Disconnect" : "Connect"
                                     onClicked: win.ubuntu.run((modelData.state === "connected" ? "net/down/" : "net/up/") + modelData.device)
                                 }
@@ -541,7 +541,7 @@ Window {
                     label: "Target connection"
                     detail: netPageRoot.selectedConn ? (netPageRoot.selectedConn + " on " + netPageRoot.selectedDev)
                                                      : "Click 'Configure' on any interface above to edit IP, Gateway, and DNS."
-                    Button {
+                    AsirButton {
                         text: "Use DHCP (Auto)"
                         enabled: netPageRoot.selectedConn.length > 0
                         onClicked: {
@@ -574,7 +574,7 @@ Window {
                     detail: "Writes to NetworkManager and reapplies the interface live."
                     Row {
                         spacing: 8
-                        Button {
+                        AsirButton {
                             text: "Update DNS"
                             enabled: netPageRoot.selectedConn.length > 0
                             onClicked: {
@@ -582,7 +582,7 @@ Window {
                                 if (netPageRoot.selectedDev.length > 0) win.ubuntu.run("net/reapply/" + netPageRoot.selectedDev);
                             }
                         }
-                        Button {
+                        AsirButton {
                             text: "Apply Static IP"
                             enabled: netPageRoot.selectedConn.length > 0 && netIpField.text.trim().length > 0
                             onClicked: {
@@ -645,7 +645,7 @@ Window {
                     detail: "Allow nearby Bluetooth devices to see this computer."
                     Row {
                         spacing: 8
-                        Button { text: "Scan"; enabled: bt.powered === true; onClicked: win.ubuntu.run("bt/scan/on") }
+                        AsirButton { text: "Scan"; enabled: bt.powered === true; onClicked: win.ubuntu.run("bt/scan/on") }
                         AsirSwitch { checked: bt.discoverable === true; enabled: bt.powered === true; onToggled: win.ubuntu.run(checked ? "bt/discoverable/on" : "bt/discoverable/off") }
                     }
                 }
@@ -668,11 +668,11 @@ Window {
                             Row {
                                 spacing: 6
                                 StatusPill { ok: modelData.connected === true; text: modelData.connected ? "Connected" : "Paired" }
-                                Button {
+                                AsirButton {
                                     text: modelData.connected ? "Disconnect" : "Connect"
                                     onClicked: win.ubuntu.run((modelData.connected ? "bt/disconnect/" : "bt/connect/") + modelData.mac)
                                 }
-                                Button { text: "Remove"; onClicked: win.ubuntu.run("bt/remove/" + modelData.mac) }
+                                AsirButton { text: "Remove"; onClicked: win.ubuntu.run("bt/remove/" + modelData.mac) }
                             }
                         }
                     }
@@ -724,7 +724,7 @@ Window {
                 Repeater {
                     model: [ { id: "power-saver", label: "Power Saver" }, { id: "balanced", label: "Balanced" },
                              { id: "performance", label: "Performance" } ]
-                    delegate: Button {
+                    delegate: AsirButton {
                         required property var modelData
                         text: modelData.label
                         checkable: true
@@ -762,7 +762,7 @@ Window {
                     Row {
                         spacing: 8
                         StatusPill { ok: secPageRoot.ufw.enabled === true; text: secPageRoot.ufw.enabled ? "Enabled" : "Disabled" }
-                        Button { text: "Reload"; enabled: secPageRoot.ufw.installed === true; onClicked: win.ubuntu.run("ufw/reload") }
+                        AsirButton { text: "Reload"; enabled: secPageRoot.ufw.installed === true; onClicked: win.ubuntu.run("ufw/reload") }
                         AsirSwitch {
                             checked: secPageRoot.ufw.enabled === true
                             onToggled: win.ubuntu.run(checked ? "ufw/enable" : "ufw/disable")
@@ -775,10 +775,10 @@ Window {
                     detail: "Control traffic that does not match an explicit rule."
                     Row {
                         spacing: 6
-                        Button { text: "In: Deny"; onClicked: win.ubuntu.run("ufw/default/deny/incoming") }
-                        Button { text: "In: Reject"; onClicked: win.ubuntu.run("ufw/default/reject/incoming") }
-                        Button { text: "Out: Allow"; onClicked: win.ubuntu.run("ufw/default/allow/outgoing") }
-                        Button { text: "Out: Deny"; onClicked: win.ubuntu.run("ufw/default/deny/outgoing") }
+                        AsirButton { text: "In: Deny"; onClicked: win.ubuntu.run("ufw/default/deny/incoming") }
+                        AsirButton { text: "In: Reject"; onClicked: win.ubuntu.run("ufw/default/reject/incoming") }
+                        AsirButton { text: "Out: Allow"; onClicked: win.ubuntu.run("ufw/default/allow/outgoing") }
+                        AsirButton { text: "Out: Deny"; onClicked: win.ubuntu.run("ufw/default/deny/outgoing") }
                     }
                 }
                 Divider {}
@@ -789,7 +789,7 @@ Window {
                         spacing: 6
                         ComboBox { id: ufwActionBox; width: 92; model: ["allow", "deny", "reject"] }
                         TextField { id: ufwPortField; width: 130; placeholderText: "22/tcp" }
-                        Button {
+                        AsirButton {
                             text: "Add Rule"
                             enabled: ufwPortField.text.trim().length > 0
                             onClicked: {
@@ -805,10 +805,10 @@ Window {
                     detail: "One-click common server and workstation rules."
                     Row {
                         spacing: 6
-                        Button { text: "Allow SSH (22)"; onClicked: win.ubuntu.run("ufw/rule/allow/ssh") }
-                        Button { text: "Allow HTTP (80)"; onClicked: win.ubuntu.run("ufw/rule/allow/80/tcp") }
-                        Button { text: "Allow HTTPS (443)"; onClicked: win.ubuntu.run("ufw/rule/allow/443/tcp") }
-                        Button { text: "Deny SSH"; onClicked: win.ubuntu.run("ufw/rule/deny/ssh") }
+                        AsirButton { text: "Allow SSH (22)"; onClicked: win.ubuntu.run("ufw/rule/allow/ssh") }
+                        AsirButton { text: "Allow HTTP (80)"; onClicked: win.ubuntu.run("ufw/rule/allow/80/tcp") }
+                        AsirButton { text: "Allow HTTPS (443)"; onClicked: win.ubuntu.run("ufw/rule/allow/443/tcp") }
+                        AsirButton { text: "Deny SSH"; onClicked: win.ubuntu.run("ufw/rule/deny/ssh") }
                     }
                 }
                 Repeater {
@@ -821,7 +821,7 @@ Window {
                         Row_ {
                             label: "#" + modelData.num + "  " + modelData.to + "  (" + modelData.action + ")"
                             detail: "From: " + modelData.from
-                            Button { text: "Delete"; onClicked: win.ubuntu.run("ufw/delete/" + modelData.num) }
+                            AsirButton { text: "Delete"; onClicked: win.ubuntu.run("ufw/delete/" + modelData.num) }
                         }
                     }
                 }
@@ -985,9 +985,9 @@ Window {
                     detail: "Ask KWin to scale the first output. 100, 150 and 200 percent."
                     Row {
                         spacing: 8
-                        Button { text: "100%"; onClicked: win.ubuntu.run("display/100") }
-                        Button { text: "150%"; onClicked: win.ubuntu.run("display/150") }
-                        Button { text: "200%"; onClicked: win.ubuntu.run("display/200") }
+                        AsirButton { text: "100%"; onClicked: win.ubuntu.run("display/100") }
+                        AsirButton { text: "150%"; onClicked: win.ubuntu.run("display/150") }
+                        AsirButton { text: "200%"; onClicked: win.ubuntu.run("display/200") }
                     }
                 }
             }
@@ -1028,7 +1028,7 @@ Window {
             }
             Repeater {
                 model: win.shell.desk.clipboardHistory
-                delegate: Button {
+                delegate: AsirButton {
                     required property string modelData
                     Layout.fillWidth: true
                     text: modelData

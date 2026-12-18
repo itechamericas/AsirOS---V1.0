@@ -157,6 +157,19 @@ Window {
         property string taskbarDensity: "comfortable"
         property bool dockMagnify: false
     }
+    // Window title bars are drawn by KWin from ~/.config/kdeglobals, not by the shell: hand it
+    // the active theme's colours so they match the windows they sit on (and KDE apps follow).
+    function hex6(c) {
+        var s = c.toString();               // "#rrggbb", or "#aarrggbb" when not opaque
+        return s.length === 9 ? s.substring(3) : s.substring(1, 7);
+    }
+    Timer {
+        id: windowColorSync
+        interval: 300
+        onTriggered: shell.ubuntu.run("colors/" + (AsirTheme.darkMode ? "dark" : "light") + "/"
+                                      + shell.hex6(AsirTheme.canvas) + "/" + shell.hex6(AsirTheme.textPrimary)
+                                      + "/" + shell.hex6(AsirTheme.accent))
+    }
     function applyLowResourceDefaults() {
         if (ubuntu.lowResource) {
             AsirTheme.blurEnabled = false;
@@ -184,6 +197,7 @@ Window {
         AsirTheme.dockMagnify = prefs.dockMagnify;
         AsirTheme.applyScheduledTheme(shell.now.getHours());
         applyLowResourceDefaults();
+        windowColorSync.restart();
         // Clean desktop by default: only auto-show Welcome on Live ISO sessions
         if (!prefs.welcomeShown && ubuntu.isLive)
             welcomeTimer.start();
@@ -194,13 +208,13 @@ Window {
     }
     Connections {
         target: AsirTheme
-        function onThemeIdChanged() { prefs.themeId = AsirTheme.themeId; }
-        function onDarkModeChanged() { prefs.darkMode = AsirTheme.darkMode; }
+        function onThemeIdChanged() { prefs.themeId = AsirTheme.themeId; windowColorSync.restart(); }
+        function onDarkModeChanged() { prefs.darkMode = AsirTheme.darkMode; windowColorSync.restart(); }
         function onAutoThemeScheduleChanged() {
             prefs.autoThemeSchedule = AsirTheme.autoThemeSchedule;
             AsirTheme.applyScheduledTheme(shell.now.getHours());
         }
-        function onAccentKeyChanged() { prefs.accent = AsirTheme.accentKey; }
+        function onAccentKeyChanged() { prefs.accent = AsirTheme.accentKey; windowColorSync.restart(); }
         function onBlurEnabledChanged() { prefs.blur = AsirTheme.blurEnabled; }
         function onReducedMotionChanged() { prefs.reducedMotion = AsirTheme.reducedMotion; }
         function onAnimationSpeedChanged() { prefs.animationSpeed = AsirTheme.animationSpeed; }
