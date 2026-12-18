@@ -62,6 +62,7 @@ Window {
                 contentItem: Row {
                     spacing: 8
                     Image {
+                        fillMode: Image.PreserveAspectFit
                         anchors.verticalCenter: parent.verticalCenter
                         width: 18; height: 18
                         sourceSize: Qt.size(36, 36)

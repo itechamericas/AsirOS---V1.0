@@ -46,6 +46,7 @@ Window {
         RowLayout {
             spacing: 18
             Image {
+                fillMode: Image.PreserveAspectFit
                 Layout.preferredWidth: 64
                 Layout.preferredHeight: 64
                 sourceSize: Qt.size(128, 128)

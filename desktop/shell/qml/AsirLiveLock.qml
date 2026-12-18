@@ -55,6 +55,8 @@ Window {
         NumberAnimation on opacity { id: fadeIn; from: 0; to: 1; duration: AsirTheme.durationSlow; running: false }
 
         Image {
+
+            fillMode: Image.PreserveAspectFit
             Layout.alignment: Qt.AlignHCenter
             Layout.preferredWidth: 72
             Layout.preferredHeight: 72
