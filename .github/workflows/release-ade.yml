@@ -43,7 +43,7 @@ jobs:
         run: |
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            bash ca-certificates debhelper devscripts dpkg-dev fakeroot gnupg gpgv lintian python3 tar
+            bash build-essential ca-certificates debhelper devscripts dpkg-dev fakeroot gnupg gpgv lintian python3 tar
 
       - name: Build standalone ADE packages
         env:
