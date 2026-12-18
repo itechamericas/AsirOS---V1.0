@@ -25,6 +25,18 @@ if [[ -x /usr/libexec/asiros-system ]] && ! pgrep -u "$(id -u)" -f "asiros-syste
     /usr/libexec/asiros-system state "${STATE_FILE}" &
 fi
 
+# Compiled-QML cache. Qt reuses a cached file while its source's timestamp is unchanged, and
+# package builds give every file the same fixed timestamp, so after an ADE update the shell would
+# keep running the old code. Key the cache on the installed QML's content; drop stale caches.
+CACHE_ROOT="${XDG_CACHE_HOME:-${HOME}/.cache}/AsirOS/asiros-shell"
+qml_stamp="$( { find /usr/share/asiros -type f \( -name '*.qml' -o -name '*.js' -o -name qmldir \) -print0 2>/dev/null \
+    | sort -z | xargs -0 -r cat | md5sum | cut -c1-16; } || true)"
+if [[ -n "${qml_stamp}" ]]; then
+    export QML_DISK_CACHE_PATH="${CACHE_ROOT}/qmlcache-${qml_stamp}"
+    find "${CACHE_ROOT}" -mindepth 1 -maxdepth 1 -type d -name 'qmlcache*' ! -name "qmlcache-${qml_stamp}" \
+        -exec rm -rf {} + 2>/dev/null || true
+fi
+
 # Display: on a VM's first session, a full-size mode (up to 4K) instead of the hypervisor's small
 # default (Hyper-V starts at 1024x768). Real monitors keep their native mode. Runs once per user.
 if [[ -x /usr/libexec/asiros-system ]]; then
