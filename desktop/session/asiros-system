@@ -616,9 +616,9 @@ def build_action(name, arg):
         return ["busctl", "--user", "call", "org.kde.KWin", "/KWin", "org.kde.KWin",
                 "setCurrentDesktop", "i", arg]
     if name == "overview" and arg == "toggle":
-        # The same shortcut KWin binds to Meta+W: all windows and desktops at a glance.
+        # The AsirOS Overview effect (Meta+W): all windows and desktops at a glance.
         return ["busctl", "--user", "call", "org.kde.kglobalaccel", "/component/kwin",
-                "org.kde.kglobalaccel.Component", "invokeShortcut", "s", "Overview"]
+                "org.kde.kglobalaccel.Component", "invokeShortcut", "s", "AsirOS Overview"]
     if name == "tile" and arg in (
         "left", "right", "top", "bottom",
         "top-left", "top-right", "bottom-left", "bottom-right",

@@ -72,6 +72,9 @@ install -Dm0644 "${SRC}/branding/logos/asiros-logo-light.svg" "${ROOT}/usr/share
 log "KWin and login screen..."
 install_etc "${D}/compositor/kwinrc.asiros" /etc/xdg/kwinrc
 install_etc "${D}/compositor/kwinrulesrc.asiros" /etc/xdg/kwinrulesrc
+mkdir -p "${ROOT}/usr/share/kwin-wayland/effects"
+rm -rf "${ROOT}/usr/share/kwin-wayland/effects/asiros-overview"
+cp -a "${D}/compositor/effects/asiros-overview" "${ROOT}/usr/share/kwin-wayland/effects/"
 install_etc "${D}/sddm/10-asiros.conf" /etc/sddm.conf.d/10-asiros.conf
 mkdir -p "${ROOT}/usr/share/sddm/themes/asiros"
 cp -a "${D}/sddm/theme/." "${ROOT}/usr/share/sddm/themes/asiros/"

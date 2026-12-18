@@ -148,6 +148,8 @@ cp -a "${REPO_ROOT}/packages/asiros-compositor" "${COMP_SRC}"
 mkdir -p "${COMP_SRC}/files/usr/share/asiros/xdg"
 cp "${REPO_ROOT}/desktop/compositor/kwinrc.asiros" "${COMP_SRC}/files/usr/share/asiros/xdg/kwinrc"
 cp "${REPO_ROOT}/desktop/compositor/kwinrulesrc.asiros" "${COMP_SRC}/files/usr/share/asiros/xdg/kwinrulesrc"
+mkdir -p "${COMP_SRC}/files/usr/share/kwin-wayland/effects"
+cp -a "${REPO_ROOT}/desktop/compositor/effects/asiros-overview" "${COMP_SRC}/files/usr/share/kwin-wayland/effects/"
 chmod 0755 "${COMP_SRC}/debian/rules"
 log "Building asiros-compositor .deb..."
 (cd "${COMP_SRC}" && dpkg-buildpackage -us -uc -b)

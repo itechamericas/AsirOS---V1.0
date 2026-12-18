@@ -71,7 +71,7 @@ class LayerShellDesktopTests(unittest.TestCase):
     def test_workspace_and_overview_actions_are_allowlisted(self) -> None:
         build = load_bridge().build_action
         self.assertEqual(build("desktop", "2")[-3:], ["setCurrentDesktop", "i", "2"])
-        self.assertEqual(build("overview", "toggle")[-1], "Overview")
+        self.assertEqual(build("overview", "toggle")[-1], "AsirOS Overview")
         for name, arg in [("desktop", "0"), ("desktop", "21"), ("desktop", "2;id"), ("overview", "on")]:
             with self.subTest(name=name, arg=arg):
                 self.assertIsNone(build(name, arg))
