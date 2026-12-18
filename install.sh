@@ -40,6 +40,7 @@ OS_RELEASE_PATH="/etc/os-release"
 ARCH_OVERRIDE=""
 SOURCE_MODE="auto"        # auto | release | source
 SOURCE_REF="main"         # git branch or tag used by --from-source
+UPDATE_MODE="false"       # --update: refresh the ADE packages already installed
 
 # --- Accessible / plain-text aware formatting --------------------------------
 if [[ -t 1 && -z "${NO_COLOR:-}" && "${TERM:-dumb}" != "dumb" ]]; then
@@ -91,6 +92,8 @@ Options:
                             (default when no signed release is available)
   --release-only            Only install a signed release; never build from source
   --source-ref <ref>        Git branch or tag to build with --from-source (default: main)
+  --update                  Update an installed ADE (also on AsirOS) to the latest
+                            version; only the ADE packages already installed change
   --yes, -y                 Non-interactive confirmation (for authorized automation/CI)
 
 Package source (when neither --local-debs nor --apt-repo is given):
@@ -103,6 +106,7 @@ Package source (when neither --local-debs nor --apt-repo is given):
 
 Examples:
   bash install.sh --check
+  bash install.sh --update
   bash install.sh --dry-run --profile standard
   bash install.sh --profile full --keep-display-manager --no-reboot
   bash install.sh --local-debs /var/lib/asiros-build/debs --profile standard
@@ -179,6 +183,10 @@ while [[ $# -gt 0 ]]; do
             [[ $# -ge 2 ]] || die "--source-ref requires a branch or tag name."
             SOURCE_REF="$2"
             shift 2
+            ;;
+        --update)
+            UPDATE_MODE="true"
+            shift
             ;;
         --yes|-y)
             ASSUME_YES="true"
@@ -590,6 +598,67 @@ resolve_package_source() {
     fi
 }
 
+# --update: fetch or build the latest ADE packages and reinstall the ADE packages that are
+# already installed. Users, /home, the display manager, the boot target, /etc/os-release and
+# the install manifest are not touched. --reinstall also replaces packages whose version number
+# did not change (development builds keep 1.0.0~alpha1).
+run_update() {
+    local installed=() deb pkg update_debs=()
+    local -A is_installed=()
+    mapfile -t installed < <(dpkg-query -W -f='${db:Status-Abbrev} ${Package}\n' 'asiros-*' 'asir-*' 2>/dev/null \
+        | awk '$1 ~ /^ii/ {print $2}' | sort -u)
+    (( ${#installed[@]} > 0 )) \
+        || die "ADE is not installed on this system. Run 'bash install.sh' without --update to install it."
+    for pkg in "${installed[@]}"; do is_installed["${pkg}"]=1; done
+    if [[ -n "${APT_REPO_URI}" ]]; then
+        die "ADE from an APT repository updates with: sudo apt update && sudo apt upgrade"
+    fi
+
+    resolve_package_source
+    cat <<EOF
+${C_BOLD}Update Plan${C_RESET}
+  1. ADE packages       : ${#installed[@]} installed (${installed[*]})
+  2. Package source     : ${PKG_SOURCE_DESC}
+  3. Left unchanged     : users, /home, display manager, boot target, /etc/os-release,
+                          other desktops
+  4. Takes effect       : at your next login (log out and back in)
+
+EOF
+    if [[ "${MODE}" == "dry-run" ]]; then
+        [[ -z "${LOCAL_DEBS_DIR}" ]] || verify_local_debs_dir "${LOCAL_DEBS_DIR}"
+        ok "Dry-run completed cleanly. No system changes were made."
+        exit 0
+    fi
+
+    setup_sudo
+    confirm_action "Update the ADE packages on ${OS_PRETTY_NAME:-this system}?" \
+        || die "Update cancelled by user. No changes were made."
+    WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/asiros-ade-update.XXXXXX")"
+    trap 'rm -rf "${WORK_DIR}"' EXIT
+    if [[ "${PKG_SOURCE}" == "release" ]]; then
+        download_github_release_bundle "${WORK_DIR}"
+    elif [[ "${PKG_SOURCE}" == "source" ]]; then
+        build_from_source "${WORK_DIR}"
+    fi
+    verify_local_debs_dir "${LOCAL_DEBS_DIR}"
+
+    shopt -s nullglob
+    for deb in "${LOCAL_DEBS_DIR}"/*.deb; do
+        pkg="$(dpkg-deb -f "${deb}" Package 2>/dev/null || true)"
+        if [[ -n "${pkg}" && -n "${is_installed[${pkg}]:-}" ]]; then
+            update_debs+=("${deb}")
+        fi
+    done
+    shopt -u nullglob
+    (( ${#update_debs[@]} > 0 )) || die "The new packages do not include any of the installed ADE packages."
+
+    info "Updating ${#update_debs[@]} ADE packages..."
+    ${SUDO} apt-get update
+    ${SUDO} env DEBIAN_FRONTEND=noninteractive apt-get install -y --reinstall --no-install-recommends "${update_debs[@]}"
+    ok "ADE updated. Log out and back in to start the new version."
+    exit 0
+}
+
 # When install.sh runs from a checkout of the repository, build that tree.
 local_source_tree() {
     local here
@@ -788,10 +857,14 @@ if [[ "${MODE}" == "check" ]]; then
     exit 0
 fi
 
+if [[ "${UPDATE_MODE}" == "true" ]]; then
+    run_update
+fi
+
 # AsirOS ships ADE as its own desktop: there is nothing to install on it.
 if [[ "${OS_ID}" == "asiros" ]]; then
     ok "ADE is already part of ${OS_PRETTY_NAME:-AsirOS}; this installer is for other Debian and Ubuntu systems."
-    info "Keep ADE up to date with: sudo apt update && sudo apt upgrade"
+    info "To update ADE to the latest version: bash install.sh --update"
     info "No changes were made."
     exit 0
 fi
@@ -881,7 +954,7 @@ else
     (( ${#ADE_DEBS[@]} > 0 )) || die "No standalone asiros-*.deb packages found in ${LOCAL_DEBS_DIR}."
 
     ${SUDO} apt-get update
-    ${SUDO} env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "${ADE_DEBS[@]}"
+    ${SUDO} env DEBIAN_FRONTEND=noninteractive apt-get install -y --reinstall --no-install-recommends "${ADE_DEBS[@]}"
 fi
 
 mapfile -t INSTALLED_ADE_PKGS < <(dpkg-query -W -f='${Package}\n' 'asiros-*' 2>/dev/null | sort -u)

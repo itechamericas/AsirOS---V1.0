@@ -67,10 +67,11 @@ bash install.sh
 | `--from-source` | Build the ADE packages on this machine from the source code (automatic when no signed release is available) |
 | `--release-only` | Install only from a signed GitHub release; never build from source |
 | `--source-ref <ref>` | Git branch or tag to build with `--from-source` (default: `main`) |
+| `--update` | Update an installed ADE (also on AsirOS) to the latest version. Only the ADE packages already installed change; users, the display manager and the boot target are left alone |
 
 > **Current APT repository status:** Direct `sudo apt install asiros-ade` will be advertised once the official public signed APT repository hosting is live. Until then, `bash install.sh` uses a signed GitHub Release when one is published and its keyring is installed; otherwise it builds the packages on your machine from the source code (it adds the Debian packaging tools and marks them auto-installed, so `sudo apt autoremove` can remove them later). You can also build them yourself with `./scripts/build-packages.sh --ade-only` and install with `bash install.sh --local-debs <build-root>/debs`.
 
-> **On AsirOS:** ADE is already part of AsirOS, so `install.sh` makes no changes there. Update with `sudo apt update && sudo apt upgrade`.
+> **On AsirOS:** ADE is already part of AsirOS, so a plain `bash install.sh` makes no changes there. To update ADE to the latest version, run `bash install.sh --update`, then log out and back in.
 
 ### 4. CLI-to-GUI Installations (Ubuntu Server / Debian CLI)
 
