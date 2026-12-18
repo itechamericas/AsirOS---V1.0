@@ -607,9 +607,13 @@ run_update() {
     local -A is_installed=()
     mapfile -t installed < <(dpkg-query -W -f='${db:Status-Abbrev} ${Package}\n' 'asiros-*' 'asir-*' 2>/dev/null \
         | awk '$1 ~ /^ii/ {print $2}' | sort -u)
+    for pkg in "${installed[@]}"; do is_installed["${pkg}"]=1; done
+    # AsirOS images carry ADE as files copied in by build-rootfs.sh, not as asiros-* packages.
+    if [[ "${OS_ID}" == "asiros" && -z "${is_installed[asiros-session]:-}" ]]; then
+        update_asiros_files
+    fi
     (( ${#installed[@]} > 0 )) \
         || die "ADE is not installed on this system. Run 'bash install.sh' without --update to install it."
-    for pkg in "${installed[@]}"; do is_installed["${pkg}"]=1; done
     if [[ -n "${APT_REPO_URI}" ]]; then
         die "ADE from an APT repository updates with: sudo apt update && sudo apt upgrade"
     fi
@@ -659,6 +663,55 @@ EOF
     exit 0
 }
 
+# AsirOS: refresh the ADE files the image was built with (scripts/refresh-ade-files.sh), and
+# recompile the shell exactly as build-rootfs.sh does. Live-ISO-only files are not touched.
+SHELL_BUILD_TOOLS=(cmake make g++ qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools libkf6windowsystem-dev)
+update_asiros_files() {
+    local where="${REPO_URL}, ref '${SOURCE_REF}'"
+    [[ -z "$(local_source_tree)" ]] || where="$(local_source_tree)"
+    cat <<EOF
+${C_BOLD}Update Plan${C_RESET}
+  1. What changes       : the ADE desktop files of ${OS_PRETTY_NAME:-AsirOS} (session, shell,
+                          design system, KWin and login-screen defaults) and the compiled shell
+  2. Source             : ${where}
+  3. Build tools        : ${SHELL_BUILD_TOOLS[*]}
+                          (installed if missing, marked removable with 'sudo apt autoremove')
+  4. Left unchanged     : users, /home, your settings, installed apps, boot setup.
+                          Changed /etc files are kept as <file>.asiros-old.
+  5. Takes effect       : at your next login (log out and back in)
+
+EOF
+    if [[ "${MODE}" == "dry-run" ]]; then
+        ok "Dry-run completed cleanly. No system changes were made."
+        exit 0
+    fi
+
+    setup_sudo
+    confirm_action "Update ADE on ${OS_PRETTY_NAME:-this system}?" \
+        || die "Update cancelled by user. No changes were made."
+    WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/asiros-ade-update.XXXXXX")"
+    trap 'rm -rf "${WORK_DIR}"' EXIT
+    install_build_tools "${SHELL_BUILD_TOOLS[@]}"
+    fetch_source_tree "${WORK_DIR}"
+    [[ -x "${SRC_TREE}/scripts/refresh-ade-files.sh" ]] \
+        || die "This source version (${SOURCE_REF}) has no scripts/refresh-ade-files.sh. Nothing was changed."
+
+    info "Compiling the ADE shell (this takes a minute)..."
+    local build="${WORK_DIR}/native-build"
+    if ! { cmake -S "${SRC_TREE}/desktop/shell/native" -B "${build}" \
+               -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
+           && cmake --build "${build}" -j"$(nproc)"; } > "${WORK_DIR}/build.log" 2>&1; then
+        tail -n 25 "${WORK_DIR}/build.log" >&2
+        die "Compiling the ADE shell failed (full log above). Nothing was changed."
+    fi
+    ok "Compiled the ADE shell."
+
+    ${SUDO} bash "${SRC_TREE}/scripts/refresh-ade-files.sh" --native-build "${build}" "${SRC_TREE}" \
+        || die "Refreshing the ADE files failed."
+    ok "ADE updated. Log out and back in to start the new version."
+    exit 0
+}
+
 # When install.sh runs from a checkout of the repository, build that tree.
 local_source_tree() {
     local here
@@ -672,10 +725,40 @@ local_source_tree() {
 BUILD_TOOLS=(build-essential debhelper dpkg-dev fakeroot python3 ca-certificates curl)
 # The compiled shell (asiros-shell-native) needs Qt >= 6.8 and KF6 headers.
 NATIVE_BUILD_TOOLS=(cmake qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools libkf6windowsystem-dev)
+# Install the packages named in "$@" that are missing, marked automatic so 'apt autoremove'
+# can remove them later; nothing is removed now.
+install_build_tools() {
+    local missing=() pkg
+    for pkg in "$@"; do
+        dpkg-query -W -f='${Status}' "${pkg}" 2>/dev/null | grep -q "install ok installed" || missing+=("${pkg}")
+    done
+    if (( ${#missing[@]} > 0 )); then
+        info "Installing build tools: ${missing[*]}"
+        ${SUDO} apt-get update
+        ${SUDO} env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "${missing[@]}"
+        ${SUDO} apt-mark auto "${missing[@]}" >/dev/null
+    fi
+}
+
+# Sets SRC_TREE: this checkout when install.sh runs from one, else the downloaded SOURCE_REF.
+SRC_TREE=""
+fetch_source_tree() {
+    local work_dir="$1"
+    SRC_TREE="$(local_source_tree)"
+    [[ -z "${SRC_TREE}" ]] || return 0
+    local tarball_url="${REPO_URL}/archive/${SOURCE_REF}.tar.gz"
+    info "Downloading source code (${SOURCE_REF}) from ${REPO_URL}..."
+    curl --proto '=https' --tlsv1.2 -fsSL "${tarball_url}" -o "${work_dir}/source.tar.gz" \
+        || die "Could not download ${tarball_url}. Nothing was changed."
+    mkdir -p "${work_dir}/source"
+    tar -xzf "${work_dir}/source.tar.gz" -C "${work_dir}/source" --strip-components=1 \
+        || die "The downloaded source archive is damaged. Nothing was changed."
+    SRC_TREE="${work_dir}/source"
+}
+
 build_from_source() {
     local work_dir="$1"
     local src
-    src="$(local_source_tree)"
 
     local tools=("${BUILD_TOOLS[@]}")
     local qt_candidate
@@ -686,28 +769,9 @@ build_from_source() {
         warn "Qt 6.8 is not available here; the compiled ADE shell is skipped and ADE uses its single-window shell."
     fi
 
-    local missing=() pkg
-    for pkg in "${tools[@]}"; do
-        dpkg-query -W -f='${Status}' "${pkg}" 2>/dev/null | grep -q "install ok installed" || missing+=("${pkg}")
-    done
-    if (( ${#missing[@]} > 0 )); then
-        info "Installing build tools: ${missing[*]}"
-        ${SUDO} apt-get update
-        ${SUDO} env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "${missing[@]}"
-        # Mark them automatic so 'apt autoremove' can remove them later; nothing is removed now.
-        ${SUDO} apt-mark auto "${missing[@]}" >/dev/null
-    fi
-
-    if [[ -z "${src}" ]]; then
-        local tarball_url="${REPO_URL}/archive/${SOURCE_REF}.tar.gz"
-        info "Downloading source code (${SOURCE_REF}) from ${REPO_URL}..."
-        curl --proto '=https' --tlsv1.2 -fsSL "${tarball_url}" -o "${work_dir}/source.tar.gz" \
-            || die "Could not download ${tarball_url}. No ADE packages were installed."
-        mkdir -p "${work_dir}/source"
-        tar -xzf "${work_dir}/source.tar.gz" -C "${work_dir}/source" --strip-components=1 \
-            || die "The downloaded source archive is damaged. No ADE packages were installed."
-        src="${work_dir}/source"
-    fi
+    install_build_tools "${tools[@]}"
+    fetch_source_tree "${work_dir}"
+    src="${SRC_TREE}"
     [[ -x "${src}/scripts/build-packages.sh" ]] || die "scripts/build-packages.sh not found in ${src}."
 
     info "Building ADE packages for ${TARGET_SUITE} (this takes a minute)..."
