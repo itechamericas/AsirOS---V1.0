@@ -171,5 +171,14 @@ class SystemBridgeTests(unittest.TestCase):
         self.assertIn("/usr/libexec/asiros-system display-setup", shell)
         self.assertIn("libkscreen-bin", read("base/packages/desktop-ade.list").split())
 
+        # Command Center brightness + airplane actions and 9 Official Themes
+        self.assertEqual(self.bridge.build_action("airplane", "on"), ["rfkill", "block", "all"])
+        self.assertEqual(self.bridge.build_action("airplane", "off"), ["rfkill", "unblock", "all"])
+        self.assertEqual(self.bridge.build_action("brightness", "75"), ["brightnessctl", "set", "75%"])
+        self.assertIsNone(self.bridge.build_action("brightness", "200"))
+        theme_qml = read("desktop/design-system/qml/AsirDesign/AsirTheme.qml")
+        for tid in ("aurora", "pearl", "obsidian", "emerald", "sapphire", "sandstone", "crimson", "monochrome", "glass"):
+            self.assertIn(f'"{tid}"', theme_qml)
+
 if __name__ == "__main__":
     unittest.main()

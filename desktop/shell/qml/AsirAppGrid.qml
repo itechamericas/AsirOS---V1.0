@@ -18,6 +18,10 @@ Item {
     signal launched(string appId)
 
     function launch(appId) {
+        if (appId === "asiros-about.desktop") {
+            root.launched(appId);
+            return;
+        }
         Qt.openUrlExternally("asiros-launch:" + appId);
         root.launched(appId);
     }

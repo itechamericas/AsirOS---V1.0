@@ -58,6 +58,7 @@ ark
 # Power, hardware, firewall & boot splash
 upower
 power-profiles-daemon
+brightnessctl
 bluez
 ufw
 htop

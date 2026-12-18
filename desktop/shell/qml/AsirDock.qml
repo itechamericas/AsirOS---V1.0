@@ -88,10 +88,10 @@ Window {
         id: plate
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 10
-        width: parent.width - 20
-        height: 62
-        radius: 20
+        anchors.bottomMargin: AsirTheme.dockFloating ? 10 : 0
+        width: AsirTheme.dockFloating ? (parent.width - 20) : parent.width
+        height: AsirTheme.dockSize
+        radius: AsirTheme.dockFloating ? 20 : 0
         elevated: false
 
         RowLayout {

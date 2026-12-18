@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=About AsirOS ADE
+GenericName=About AsirOS 1.0 (Dawn)
+Comment=Meet Nesar Asir and learn how AsirOS 1.0 and the Asir Desktop Environment (ADE) were built
+Exec=asiros-launch asiros-about.desktop
+Icon=/usr/share/asiros/branding/asiros-logo-dark.svg
+Categories=System;Settings;
+Keywords=about;asiros;ade;nesar;asir;version;story;
+StartupNotify=false

@@ -336,6 +336,8 @@ if [[ "${ASIROS_PROFILE}" == "desktop" ]]; then
     # by matching the binary to this desktop file's X-KDE-Wayland-Interfaces.
     install -Dm0644 "${REPO_ROOT}/desktop/session/org.asiros.shell.desktop" \
         "${ROOTFS}/usr/share/applications/org.asiros.shell.desktop"
+    install -Dm0644 "${REPO_ROOT}/desktop/session/asiros-about.desktop" \
+        "${ROOTFS}/usr/share/applications/asiros-about.desktop"
     install -Dm0644 "${REPO_ROOT}/branding/logos/asiros-logo-dark.svg" "${ROOTFS}/usr/share/asiros/branding/asiros-logo-dark.svg"
     install -Dm0644 "${REPO_ROOT}/branding/logos/asiros-logo-light.svg" "${ROOTFS}/usr/share/asiros/branding/asiros-logo-light.svg"
     # plasma-workspace is installed for its libraries and QML (task manager, screen locker,
