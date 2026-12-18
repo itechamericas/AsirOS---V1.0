@@ -56,6 +56,7 @@ class DistributionScriptsAndDocsTests(unittest.TestCase):
             "--from-source",
             "--release-only",
             "--source-ref",
+            "--update",
         ):
             self.assertIn(flag, install, f"install.sh missing required flag: {flag}")
         for required_token in (
@@ -95,6 +96,23 @@ class DistributionScriptsAndDocsTests(unittest.TestCase):
         guard = install.index('if [[ "${OS_ID}" == "asiros" ]]; then')
         self.assertLess(guard, install.index("\nresolve_package_source\n"))
         self.assertIn("ADE is already part of", install)
+
+    def test_installer_update_only_reinstalls_installed_ade_packages(self) -> None:
+        install = (REPO_ROOT / "install.sh").read_text(encoding="utf-8")
+        body = install[install.index("run_update() {"):install.index("\n}\n", install.index("run_update() {"))]
+        # Same-version development builds must still replace the installed files.
+        self.assertIn("--reinstall", body)
+        self.assertIn("is_installed", body)
+        for untouched in ("write_manifest", "systemctl set-default", "sddm"):
+            self.assertNotIn(untouched, body)
+        # --update runs before the AsirOS guard, so AsirOS itself can be updated.
+        self.assertLess(install.index("\n    run_update\n"),
+                        install.index('if [[ "${OS_ID}" == "asiros" ]]; then'))
+
+    def test_shell_qml_cache_is_keyed_on_installed_qml(self) -> None:
+        launcher = (REPO_ROOT / "desktop/session/asiros-shell").read_text(encoding="utf-8")
+        self.assertIn("QML_DISK_CACHE_PATH", launcher)
+        self.assertLess(launcher.index("QML_DISK_CACHE_PATH"), launcher.index('"${SHELL_BIN}" /usr/share'))
 
     def test_uninstaller_preserves_users_and_avoids_autoremove(self) -> None:
         uninstall = (REPO_ROOT / "uninstall.sh").read_text(encoding="utf-8")
