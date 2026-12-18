@@ -4,6 +4,8 @@ import QtQuick.Controls
 AbstractButton {
     id: control
     property bool primary: false
+    // A checked toggle button (one choice of a segmented group) is drawn like a primary button.
+    readonly property bool accented: primary || (checkable && checked)
 
     leftPadding: AsirTheme.spaceLg
     rightPadding: AsirTheme.spaceLg
@@ -18,7 +20,7 @@ AbstractButton {
     background: Rectangle {
         radius: AsirTheme.radiusMd
         color: {
-            if (control.primary) {
+            if (control.accented) {
                 return control.down ? Qt.darker(AsirTheme.accentHover, 1.08)
                      : control.hovered ? AsirTheme.accentHover
                      : AsirTheme.accent;
@@ -27,7 +29,7 @@ AbstractButton {
                  : control.hovered ? AsirTheme.surfaceHover
                  : AsirTheme.surface;
         }
-        border.width: control.primary ? 0 : 1
+        border.width: control.accented ? 0 : 1
         border.color: AsirTheme.border
 
         Rectangle {
@@ -50,8 +52,8 @@ AbstractButton {
         text: control.text
         font.family: AsirTheme.fontFamily
         font.pixelSize: AsirTheme.fontBody
-        font.weight: control.primary ? Font.DemiBold : Font.Medium
-        color: control.primary ? AsirTheme.textOnAccent : AsirTheme.textPrimary
+        font.weight: control.accented ? Font.DemiBold : Font.Medium
+        color: control.accented ? AsirTheme.textOnAccent : AsirTheme.textPrimary
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight

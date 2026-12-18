@@ -144,6 +144,7 @@ AsirGlass {
             rowSpacing: 8
 
             Tile {
+                visible: cc.ubuntu.net.wifiDevice === true
                 icon: cc.ubuntu.net.wifi ? "network-wireless-symbolic" : "network-wireless-disconnected-symbolic"
                 title: "Wi-Fi"
                 subtitle: !cc.ubuntu.net.wifi ? "Off"
@@ -152,7 +153,7 @@ AsirGlass {
                 onToggled: cc.ubuntu.setWifi(!cc.ubuntu.net.wifi)
             }
             Tile {
-                icon: "preferences-desktop-theme-global"
+                icon: "preferences-desktop-theme-global-symbolic"
                 title: "Atmosphere"
                 subtitle: AsirTheme.themeName
                 on: true
@@ -168,14 +169,14 @@ AsirGlass {
                 onToggled: cc.ubuntu.run(btInfo.powered ? "bt/power/off" : "bt/power/on")
             }
             Tile {
-                icon: "preferences-desktop-accessibility"
+                icon: "preferences-desktop-accessibility-symbolic"
                 title: "Easy Mode"
                 subtitle: AsirTheme.easyMode ? "Large labels on" : "Standard UI"
                 on: AsirTheme.easyMode
                 onToggled: AsirTheme.easyMode = !AsirTheme.easyMode
             }
             Tile {
-                icon: "redshift-status-on"
+                icon: "redshift-status-on-symbolic"
                 title: "Night Light"
                 subtitle: AsirTheme.nightLight ? "Warm screen" : "Off"
                 on: AsirTheme.nightLight
@@ -184,9 +185,9 @@ AsirGlass {
             Tile {
                 readonly property var modes: ["balanced", "performance", "power-saver"]
                 readonly property var names: ({ "balanced": "Balanced", "performance": "Performance", "power-saver": "Power Saver" })
-                icon: cc.ubuntu.powerProfile === "performance" ? "power-profile-performance-symbolic"
-                    : cc.ubuntu.powerProfile === "power-saver" ? "power-profile-power-saver-symbolic"
-                    : "power-profile-balanced-symbolic"
+                icon: cc.ubuntu.powerProfile === "performance" ? "battery-profile-performance-symbolic"
+                    : cc.ubuntu.powerProfile === "power-saver" ? "battery-profile-powersave-symbolic"
+                    : "battery-profile-balanced-symbolic"
                 title: "Power Mode"
                 subtitle: names[cc.ubuntu.powerProfile] || "Unavailable"
                 on: cc.ubuntu.powerProfile === "performance"
@@ -240,8 +241,8 @@ AsirGlass {
                         model: [
                             { key: "left", label: "Left" },
                             { key: "right", label: "Right" },
-                            { key: "top-left", label: "TL" },
-                            { key: "top-right", label: "TR" },
+                            { key: "top-left", label: "Top left" },
+                            { key: "top-right", label: "Top right" },
                             { key: "maximize", label: "Max" }
                         ]
                         delegate: AsirButton {
