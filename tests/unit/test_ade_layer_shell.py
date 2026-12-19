@@ -27,6 +27,44 @@ def load_bridge():
     return module
 
 
+class NativeQmlTypeTests(unittest.TestCase):
+    def test_native_types_used_by_the_shell_are_registered(self) -> None:
+        # A native class the QML creates by name but which lacks QML_ELEMENT makes the whole
+        # shell fail to load: KWin runs, but the session is a black screen with a cursor.
+        import re
+        src = REPO_ROOT / "desktop/shell/native/src"
+        qml = "\n".join(p.read_text(encoding="utf-8") for p in QML.glob("*.qml"))
+        for header in sorted(src.glob("*.h")):
+            text = header.read_text(encoding="utf-8")
+            for name in re.findall(r"^class (\w+) : public QObject", text, re.M):
+                used = re.search(rf"(?<![\w.]){name}\s*(\{{|\.)", qml)
+                with self.subTest(type=name):
+                    if used:
+                        self.assertIn("QML_ELEMENT", text, f"{header.name}: {name} is used in QML")
+                        self.assertIn("qqmlregistration.h", text)
+
+
+class SessionEndTests(unittest.TestCase):
+    def test_logout_quits_kwin_instead_of_killing_the_session(self) -> None:
+        # terminate-session also kills sddm-helper: SDDM calls that a crash and never shows the
+        # login screen again. Logout ends KWin, the session program, so SDDM sees a normal exit.
+        bridge = load_bridge()
+        calls = []
+        bridge.run = lambda *cmd, **kw: calls.append(cmd) or None
+        self.assertIsNone(bridge.end_session())   # no KWin on the bus: caller falls back
+        self.assertIn("GetConnectionUnixProcessID", calls[0])
+        text = read("desktop/session/asiros-system")
+        self.assertIn('read(f"/proc/{pid}/comm") != "kwin_wayland"', text)
+        self.assertIn("os.kill(pid, signal.SIGTERM)", text)
+        self.assertLess(text.index("rc = end_session()"), text.index("argv = build_action(name, arg)"))
+        self.assertIn("exec /usr/bin/kwin_wayland", read("desktop/session/asiros-session"))
+
+    def test_a_desktop_that_cannot_load_does_not_restart_forever(self) -> None:
+        shell = read("desktop/session/asiros-shell")
+        self.assertIn("quick_failures >= 5", shell)
+        self.assertLess(shell.index("quick_failures >= 5"), shell.index('exec "${QML_BIN}" /usr/share/asiros/ade/ShellRoot.qml'))
+
+
 class LayerShellDesktopTests(unittest.TestCase):
     def test_session_runs_native_shell_with_fallback(self) -> None:
         shell = read("desktop/session/asiros-shell")

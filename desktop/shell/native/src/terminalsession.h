@@ -5,6 +5,7 @@
 #include <QStringDecoder>
 #include <QStringList>
 #include <QVector>
+#include <QtQml/qqmlregistration.h>
 
 #include <sys/types.h>
 
@@ -18,6 +19,9 @@ class QSocketNotifier;
 class TerminalSession : public QObject
 {
     Q_OBJECT
+    // AsirDesktop.qml and ShellRoot.qml create it as `TerminalSession { }`: without QML_ELEMENT the
+    // shell's QML fails to load and the session shows only a black screen.
+    QML_ELEMENT
     Q_PROPERTY(QString output READ output NOTIFY outputChanged)
     Q_PROPERTY(bool running READ isRunning NOTIFY runningChanged)
     Q_PROPERTY(bool alternateScreen READ isAlternateScreen NOTIFY outputChanged)
