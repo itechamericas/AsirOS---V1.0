@@ -780,6 +780,30 @@ def record(arg):
     return 0
 
 
+def end_session():
+    """Log out the way SDDM expects: KWin, the session's main process, quits cleanly.
+
+    asiros-session runs KWin as the session program, so KWin ending is the session ending: SDDM's
+    helper sees a normal exit and shows the login screen again. "loginctl terminate-session"
+    instead kills every process of the session, SDDM's helper included; SDDM then reports
+    "sddm-helper crashed" and never brings the login screen back (a black screen).
+    Returns None when this session's KWin cannot be found (the caller falls back to loginctl).
+    """
+    out = run("busctl", "--user", "call", "org.freedesktop.DBus", "/", "org.freedesktop.DBus",
+              "GetConnectionUnixProcessID", "s", "org.kde.KWin")
+    match = re.fullmatch(r"u (\d+)", out or "")
+    if not match:
+        return None
+    pid = int(match.group(1))
+    try:
+        if read(f"/proc/{pid}/comm") != "kwin_wayland" or os.stat(f"/proc/{pid}").st_uid != os.getuid():
+            return None
+        os.kill(pid, signal.SIGTERM)
+    except OSError:
+        return None
+    return 0
+
+
 def action(url):
     body = url.split(":", 1)[1] if url.startswith("asiros-system:") else ""
     body = unquote(body)
@@ -789,6 +813,10 @@ def action(url):
         return record(arg)
     if name == "colors":
         return window_colors(arg)
+    if name == "power" and arg == "logout":
+        rc = end_session()
+        if rc is not None:
+            return rc
     argv = build_action(name, arg)
     if argv is None:
         print(f"[asiros-system] refused: {url!r}", file=sys.stderr)

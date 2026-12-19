@@ -60,8 +60,13 @@ QML_DIR="/usr/lib/x86_64-linux-gnu/qt6/qml"
 SHELL_BIN="/usr/libexec/asiros-shell-bin"
 if [[ -x "${SHELL_BIN}" && -f "${QML_DIR}/org/kde/layershell/qmldir" && -f "${QML_DIR}/org/kde/taskmanager/qmldir" \
       && -f /usr/share/asiros/ade/AsirDesktop.qml ]]; then
-    # A crash (non-zero) brings the desktop back. Exit 0 is a real session end.
+    # A crash (non-zero) brings the desktop back. Exit 0 is a real session end. A desktop that
+    # cannot even load (a QML error) fails within seconds every time: after five such quick
+    # failures in a row, stop retrying and use the single-window shell below, instead of
+    # restarting forever behind a black screen.
+    quick_failures=0
     while true; do
+        started=${SECONDS}
         set +e
         "${SHELL_BIN}" /usr/share/asiros/ade/AsirDesktop.qml -- "--asiros-state=${STATE_FILE}"
         rc=$?
@@ -69,11 +74,21 @@ if [[ -x "${SHELL_BIN}" && -f "${QML_DIR}/org/kde/layershell/qmldir" && -f "${QM
         if [[ "${rc}" -eq 0 ]]; then
             exit 0
         fi
+        if (( SECONDS - started < 30 )); then
+            quick_failures=$((quick_failures + 1))
+        else
+            quick_failures=0
+        fi
+        if (( quick_failures >= 5 )); then
+            echo "[asiros-shell] desktop failed to start ${quick_failures} times; using the single-window shell" >&2
+            break
+        fi
         echo "[asiros-shell] desktop exited ${rc}; restarting" >&2
         sleep 1
     done
+else
+    echo "[asiros-shell] layer-shell desktop unavailable; starting the single-window shell." >&2
 fi
-echo "[asiros-shell] layer-shell desktop unavailable; starting the single-window shell." >&2
 
 QML_BIN="/usr/lib/qt6/bin/qml"
 if [[ ! -x "${QML_BIN}" ]]; then
