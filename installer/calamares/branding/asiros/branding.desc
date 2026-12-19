@@ -31,9 +31,9 @@ slideshow: "show.qml"
 slideshowAPI: 2
 
 style:
-  SidebarBackground: "#0B101B"
-  SidebarText: "#F1F5F9"
+  SidebarBackground: "#0A0F1C"
+  SidebarText: "#CBD5E1"
   SidebarTextCurrent: "#FFFFFF"
-  SidebarBackgroundCurrent: "#1D63ED"
+  SidebarBackgroundCurrent: "#2563EB"
 
 # No log upload server: installation logs never leave the machine.
