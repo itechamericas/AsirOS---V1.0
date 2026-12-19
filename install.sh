@@ -47,7 +47,6 @@ UI_START_TS="$(date +%s)"
 if [[ -t 1 && -z "${NO_COLOR:-}" && "${TERM:-dumb}" != "dumb" ]]; then
     UI_FANCY="true"
     C_BOLD=$'\033[1m'
-    C_DIM=$'\033[2m'
     C_BLUE=$'\033[38;5;75m'
     C_CYAN=$'\033[38;5;81m'
     C_GREEN=$'\033[38;5;78m'
@@ -57,7 +56,7 @@ if [[ -t 1 && -z "${NO_COLOR:-}" && "${TERM:-dumb}" != "dumb" ]]; then
     C_RESET=$'\033[0m'
 else
     UI_FANCY="false"
-    C_BOLD="" C_DIM="" C_BLUE="" C_CYAN="" C_GREEN="" C_YELLOW="" C_RED="" C_MUTED="" C_RESET=""
+    C_BOLD="" C_BLUE="" C_CYAN="" C_GREEN="" C_YELLOW="" C_RED="" C_MUTED="" C_RESET=""
 fi
 
 info()  { printf '%s[INFO]%s  %s\n' "${C_BLUE}" "${C_RESET}" "$*"; }
@@ -1155,7 +1154,8 @@ OS_REL_SHA_AFTER="$(sha256sum /etc/os-release | awk '{print $1}')"
 [[ -x /usr/libexec/asiros-session && -x /usr/libexec/asiros-shell ]] \
     || die "Verification failed: ADE session binaries missing in /usr/libexec."
 
-ok "Verification PASSED: ADE Wayland session registered and host /etc/os-release preserved intact."
+TOTAL_ELAPSED=$(( $(date +%s) - UI_START_TS ))
+ok "Verification PASSED: ADE Wayland session registered and host /etc/os-release preserved intact (${TOTAL_ELAPSED}s)."
 
 cat <<EOF
 
