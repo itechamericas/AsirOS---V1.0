@@ -42,16 +42,22 @@ SOURCE_MODE="auto"        # auto | release | source
 SOURCE_REF="main"         # git branch or tag used by --from-source
 UPDATE_MODE="false"       # --update: refresh the ADE packages already installed
 
-# --- Accessible / plain-text aware formatting --------------------------------
+# --- Modern Fusion Terminal UI (plain-text / CI / NO_COLOR aware) ------------
+UI_START_TS="$(date +%s)"
 if [[ -t 1 && -z "${NO_COLOR:-}" && "${TERM:-dumb}" != "dumb" ]]; then
+    UI_FANCY="true"
     C_BOLD=$'\033[1m'
+    C_DIM=$'\033[2m'
     C_BLUE=$'\033[38;5;75m'
-    C_GREEN=$'\033[32m'
-    C_YELLOW=$'\033[33m'
-    C_RED=$'\033[31m'
+    C_CYAN=$'\033[38;5;81m'
+    C_GREEN=$'\033[38;5;78m'
+    C_YELLOW=$'\033[38;5;221m'
+    C_RED=$'\033[38;5;203m'
+    C_MUTED=$'\033[38;5;245m'
     C_RESET=$'\033[0m'
 else
-    C_BOLD="" C_BLUE="" C_GREEN="" C_YELLOW="" C_RED="" C_RESET=""
+    UI_FANCY="false"
+    C_BOLD="" C_DIM="" C_BLUE="" C_CYAN="" C_GREEN="" C_YELLOW="" C_RED="" C_MUTED="" C_RESET=""
 fi
 
 info()  { printf '%s[INFO]%s  %s\n' "${C_BLUE}" "${C_RESET}" "$*"; }
@@ -60,14 +66,87 @@ warn()  { printf '%s[WARN]%s  %s\n' "${C_YELLOW}" "${C_RESET}" "$*" >&2; }
 err()   { printf '%s[ERROR]%s %s\n' "${C_RED}" "${C_RESET}" "$*" >&2; }
 die()   { err "$*"; exit 1; }
 
+progress_bar() {
+    local step="$1" total="$2" label="$3"
+    local pct=$(( step * 100 / total ))
+    local width=24
+    local filled=$(( pct * width / 100 ))
+    local empty=$(( width - filled ))
+    local bar_fill="" bar_empty="" i
+    if [[ "${UI_FANCY}" == "true" ]]; then
+        for ((i = 0; i < filled; i++)); do bar_fill+="━"; done
+        for ((i = 0; i < empty; i++)); do bar_empty+="─"; done
+        printf '\n%s[%s%s%s%s%s]%s %s%3d%%%s  %sStep %d/%d%s · %s%s%s\n' \
+            "${C_MUTED}" "${C_CYAN}" "${bar_fill}" "${C_MUTED}" "${bar_empty}" "${C_MUTED}" "${C_RESET}" \
+            "${C_BOLD}" "${pct}" "${C_RESET}" \
+            "${C_BLUE}" "${step}" "${total}" "${C_RESET}" \
+            "${C_BOLD}" "${label}" "${C_RESET}"
+    else
+        for ((i = 0; i < filled; i++)); do bar_fill+="#"; done
+        for ((i = 0; i < empty; i++)); do bar_empty+="-"; done
+        printf '\n[%s%s] %3d%%  Step %d/%d - %s\n' "${bar_fill}" "${bar_empty}" "${pct}" "${step}" "${total}" "${label}"
+    fi
+}
+
+run_step() {
+    local label="$1"
+    shift
+    if [[ "${UI_FANCY}" != "true" ]]; then
+        info "${label}..."
+        "$@"
+        return $?
+    fi
+    local log_file
+    log_file="$(mktemp "${TMPDIR:-/tmp}/asiros-step.XXXXXX.log")"
+    local start_ts
+    start_ts="$(date +%s)"
+    local frames=('⠋' '⠙' '⠹' '⠸' '⠼' '⠴' '⠦' '⠧' '⠇' '⠏')
+    local idx=0
+    "$@" >"${log_file}" 2>&1 &
+    local pid=$!
+    while kill -0 "${pid}" 2>/dev/null; do
+        local elapsed=$(( $(date +%s) - start_ts ))
+        printf '\r  %s%s%s %s %s(%ds)%s\033[K' \
+            "${C_CYAN}" "${frames[idx]}" "${C_RESET}" "${label}" "${C_MUTED}" "${elapsed}" "${C_RESET}"
+        idx=$(( (idx + 1) % ${#frames[@]} ))
+        sleep 0.1
+    done
+    local rc=0
+    wait "${pid}" || rc=$?
+    local elapsed=$(( $(date +%s) - start_ts ))
+    if (( rc == 0 )); then
+        printf '\r  %s✓%s %s %s(%ds)%s\033[K\n' \
+            "${C_GREEN}" "${C_RESET}" "${label}" "${C_MUTED}" "${elapsed}" "${C_RESET}"
+        rm -f "${log_file}"
+        return 0
+    else
+        printf '\r  %s✗%s %s %s(failed after %ds)%s\033[K\n' \
+            "${C_RED}" "${C_RESET}" "${label}" "${C_MUTED}" "${elapsed}" "${C_RESET}" >&2
+        tail -n 25 "${log_file}" >&2 || true
+        rm -f "${log_file}"
+        return "${rc}"
+    fi
+}
+
 banner() {
-    cat <<EOF
-${C_BOLD}======================================================================
+    if [[ "${UI_FANCY}" == "true" ]]; then
+        cat <<EOF
+${C_BLUE}╭────────────────────────────────────────────────────────────────────╮${C_RESET}
+${C_BLUE}│${C_RESET}  ${C_BOLD}${C_CYAN}◆ AsirOS ADE ${ADE_VERSION}${C_RESET}  ${C_MUTED}—  Asir Fusion Desktop Environment Installer${C_RESET}     ${C_BLUE}│${C_RESET}
+${C_BLUE}├────────────────────────────────────────────────────────────────────┤${C_RESET}
+${C_BLUE}│${C_RESET}  ${C_MUTED}Repository${C_RESET} : ${REPO_URL}
+${C_BLUE}│${C_RESET}  ${C_MUTED}Guarantee${C_RESET}  : ${C_GREEN}Preserves your OS, users, home data, SSH & apps${C_RESET}
+${C_BLUE}╰────────────────────────────────────────────────────────────────────╯${C_RESET}
+EOF
+    else
+        cat <<EOF
+======================================================================
   AsirOS ADE ${ADE_VERSION} — Official Standalone Desktop Environment Installer
-======================================================================${C_RESET}
+======================================================================
   Repository : ${REPO_URL}
   Guarantee  : Preserves your OS, user accounts, home data, SSH & apps
 EOF
+    fi
 }
 
 usage() {
@@ -988,19 +1067,22 @@ REPO_CONFIGURED="false"
 INSTALLED_ADE_PKGS=()
 
 if [[ -n "${APT_REPO_URI}" ]]; then
+    progress_bar 1 4 "Configuring signed ADE APT repository"
     configure_signed_apt_repo "${APT_REPO_URI}" "${KEYRING_PATH}"
     REPO_CONFIGURED="true"
-    info "Updating APT metadata..."
-    ${SUDO} apt-get update
-    info "Installing ${META_PACKAGE} via native APT..."
-    ${SUDO} env DEBIAN_FRONTEND=noninteractive apt-get install -y "${META_PACKAGE}"
+    progress_bar 2 4 "Updating APT package index"
+    run_step "Refreshing APT metadata" ${SUDO} apt-get update
+    progress_bar 3 4 "Installing ${META_PACKAGE}"
+    run_step "Installing ${META_PACKAGE} via native APT" ${SUDO} env DEBIAN_FRONTEND=noninteractive apt-get install -y "${META_PACKAGE}"
 else
+    progress_bar 1 4 "Acquiring & verifying ADE packages"
     if [[ "${PKG_SOURCE}" == "release" ]]; then
         download_github_release_bundle "${WORK_DIR}"
     elif [[ "${PKG_SOURCE}" == "source" ]]; then
         build_from_source "${WORK_DIR}"
     fi
     verify_local_debs_dir "${LOCAL_DEBS_DIR}"
+    progress_bar 2 4 "Selecting standalone ADE packages"
     info "Installing verified ADE packages from ${LOCAL_DEBS_DIR}..."
     shopt -s nullglob
     ADE_DEBS=()
@@ -1017,9 +1099,11 @@ else
     shopt -u nullglob
     (( ${#ADE_DEBS[@]} > 0 )) || die "No standalone asiros-*.deb packages found in ${LOCAL_DEBS_DIR}."
 
-    ${SUDO} apt-get update
-    ${SUDO} env DEBIAN_FRONTEND=noninteractive apt-get install -y --reinstall --no-install-recommends "${ADE_DEBS[@]}"
+    progress_bar 3 4 "Installing ${#ADE_DEBS[@]} verified ADE package(s)"
+    run_step "Refreshing APT metadata" ${SUDO} apt-get update
+    run_step "Installing ${#ADE_DEBS[@]} ADE packages via native APT" ${SUDO} env DEBIAN_FRONTEND=noninteractive apt-get install -y --reinstall --no-install-recommends "${ADE_DEBS[@]}"
 fi
+progress_bar 4 4 "Finalizing desktop session & integrity checks"
 
 mapfile -t INSTALLED_ADE_PKGS < <(dpkg-query -W -f='${Package}\n' 'asiros-*' 2>/dev/null | sort -u)
 
